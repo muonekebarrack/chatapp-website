@@ -1,0 +1,99 @@
+# ChatApp — Version 1
+
+Real chat app (not a demo): sign up, find people by username, 1-on-1 and group
+chats, image and voice-note messages, sent/delivered/read ticks, online and
+typing indicators, 24-hour Status updates, and Channels/Broadcasts with
+followers. Communities lists the groups and channels you belong to.
+
+Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
+website. No build step.
+
+## Run locally
+
+```bash
+node server.js
+# open http://localhost:3000
+```
+
+Environment variables (optional): `PORT`, `DATA_DIR` (where the JSON database
+lives; default `./data`). There are no secrets to configure — user passwords
+are hashed with scrypt and never stored in plain text.
+
+## Install on a phone (Chrome)
+
+ChatApp is a PWA. **Install works from the deployed https link** (Chrome
+requires https for install; localhost also works for testing):
+
+1. Open the ChatApp link in **Chrome**
+2. Tap the **three dots ⋮** at the top right
+3. Tap **Install and create shortcut** (or **Install app**)
+4. Tap **Add** / **Install**
+5. The ChatApp icon appears on the home screen and opens full-screen
+
+No Play Store or Apple Store is needed. The app also has an in-app Install
+help screen (⬇ button / menu) with these exact steps.
+
+## Deploy (GitHub + Railway, like Zubic)
+
+1. Create a GitHub repository (e.g. `chatapp-website`) and upload these files.
+   `.gitignore` already excludes `data/` and `.env` — never upload the
+   database or any secret.
+2. On Railway: **New Project → Deploy from GitHub repo**, choose the repo.
+3. Build command: `echo "No build needed"` — Start command: `node server.js`
+4. Railway gives a public https link. Share that link; people sign up with a
+   username and password, then install from Chrome as above.
+5. After deployment, replace `YOUR-CHATAPP-DOMAIN` in `public/sitemap.xml`
+   with the real domain if you want Google indexing.
+
+`render.yaml` is included if Render is preferred instead.
+
+## Database schema (JSON file, `data/chatapp.json` or `$DATA_DIR`)
+
+Tables exactly as specified, plus only the extra tables/fields needed:
+
+- `profiles` — `id, username, display_name, avatar_url, last_seen_at`
+- `conversations` — `id, is_group, title, created_at`
+- `conversation_members` — `conversation_id, user_id, role, last_read_at`
+  (plus `last_delivered_at`, used for delivered ticks)
+- `messages` — `id, conversation_id, sender_id, type (text|image|voice),
+  content, media_url, created_at`
+- `statuses` — `id, user_id, media_url, caption, expires_at`
+  (plus `created_at`; expires 24 hours after posting)
+- Extra: `credentials` (user_id, username, salt, password_hash — kept separate
+  from profiles), `sessions` (hashed token, user_id, expires_at),
+  `channels`, `channel_followers`, `channel_posts`.
+- Presence (online) and typing indicators are kept in server memory.
+- Ticks: ✓ sent, ✓✓ delivered (recipient fetched the chat list or is
+  online), blue ✓✓ read (from `last_read_at`; in groups, when all other
+  members have read).
+
+## How it works
+
+- Auth: username + password (scrypt-hashed), optional profile photo, session
+  token valid 30 days. **Phone OTP is a later version** — SMS codes cost
+  money, so Version 1 deliberately uses username/password and does not fake
+  OTP.
+- Live updates use simple polling every ~2 seconds (messages, ticks, typing,
+  online). Robust and simple; no WebSocket server needed.
+- Media is sent as data URLs with size limits: profile photo ~0.5 MB,
+  image/voice/status/channel photo ~1.4 MB each.
+- Security: authorization checked on every conversation, message, status and
+  channel action; user content is escaped in the UI; auth attempts are
+  rate-limited; session tokens are stored hashed.
+
+## Honest limits
+
+- **JSON database on trial hosting may not persist across redeploys.** On a
+  free/trial Railway service without a volume, redeploying can wipe accounts
+  and chats. Attach a Railway volume and set `DATA_DIR` to it, or move to a
+  real database, before relying on it for many users.
+- One server instance only (presence/typing are in memory; JSON file writes
+  are not safe across multiple instances).
+- Media lives inside the JSON database as data URLs — fine for Version 1,
+  move to file/object storage as usage grows.
+- **Version 2 (not in Version 1):** voice/video calls (WebRTC or a managed
+  SDK like LiveKit/Agora — may cost money), end-to-end encryption (Signal
+  Protocol; Version 1 uses TLS on the deployed https link + strict server
+  authorization), multi-device desktop syncing, phone OTP sign-in.
+- The Calls tab honestly says calls are coming in Version 2 — there is no
+  fake calling.
