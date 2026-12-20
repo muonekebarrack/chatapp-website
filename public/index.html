@@ -135,6 +135,25 @@ nav.bottom button.active .ic{background:#d9fdd3}
 .note{color:var(--muted);line-height:1.55}
 #statusView img.big{width:100%;border-radius:14px}
 .bigstatus{background:var(--teal);color:#fff;border-radius:14px;padding:44px 22px;text-align:center;font-size:22px;font-weight:600;line-height:1.45}
+.bubble{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bubble .quote{background:rgba(0,0,0,.06);border-left:3.5px solid var(--teal2);border-radius:6px;padding:5px 8px;margin-bottom:5px;font-size:13.5px;color:#3b4a54;overflow:hidden}
+.bubble.me .quote{background:rgba(255,255,255,.45)}
+.bubble .quote b{color:var(--teal);display:block;font-size:12.5px}
+.bubble .quote span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bubble.deleted{color:#667781;font-style:italic}
+#replyBar{margin:0 8px;background:#fff;border-radius:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12);border-left:4px solid var(--teal2)}
+#replyBar .rb-mid{flex:1;min-width:0}
+#replyBar .rb-name{color:var(--teal);font-weight:700;font-size:13px}
+#replyBar .rb-text{color:#54656f;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actionbtn{display:flex;width:100%;text-align:left;padding:15px 6px;font-size:16px;border-bottom:1px solid #eef1f2;align-items:center;gap:14px}
+.actionbtn svg{width:22px;height:22px;color:#54656f;flex:none}
+.actionbtn.danger{color:#b3261e}.actionbtn.danger svg{color:#b3261e}
+.profile-head{text-align:center;padding:6px 0 18px}
+.profile-head .avatar{width:96px;height:96px;font-size:36px;margin:0 auto 12px}
+.profile-head h2{margin-bottom:3px}
+.own-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:var(--teal2);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0}
+.own-avatar img{width:100%;height:100%;object-fit:cover}
+.search-empty{text-align:center;color:var(--muted);padding:26px 24px;line-height:1.55}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#111b21;color:#fff;padding:11px 18px;border-radius:22px;z-index:50;font-size:14px;max-width:90%;text-align:center}
 </style>
 </head>
@@ -162,6 +181,7 @@ nav.bottom button.active .ic{background:#d9fdd3}
       <h1>ChatApp</h1>
       <button class="iconbtn" id="searchBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
       <button class="iconbtn" id="cameraTopBtn" title="Status camera" aria-label="Add status photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>
+      <button class="own-avatar" id="ownAvatarBtn" title="My profile" aria-label="My profile"></button>
       <button class="iconbtn" id="menuBtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
     </header>
     <nav class="tabs" id="tabs">
@@ -192,6 +212,8 @@ nav.bottom button.active .ic{background:#d9fdd3}
     <button class="iconbtn" id="convMenu" aria-label="Chat menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   </header>
   <div id="msgs"></div>
+  <div id="replyBar" class="hidden"><div class="rb-mid"><div class="rb-name" id="replyName"></div><div class="rb-text" id="replyText"></div></div>
+    <button class="iconbtn" id="replyCancel" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="composer">
     <div class="box">
       <button class="iconbtn" id="emojiBtn" aria-label="Emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c.8 1.2 2 1.8 3.5 1.8s2.7-.6 3.5-1.8"/><circle cx="9" cy="9.8" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r=".9" fill="currentColor" stroke="none"/></svg></button>
@@ -218,7 +240,7 @@ const CHAN_COLORS=['#7c5cd6','#1d7fd1','#0aa37e','#e07b39','#d64570','#54656f'];
 function chanColor(title){let h=0;for(const ch of String(title||''))h=(h*31+ch.charCodeAt(0))>>>0;return CHAN_COLORS[h%CHAN_COLORS.length];}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let token=localStorage.getItem('chatapp_token')||'';
-let me=null,tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false;
+let me=null,tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
@@ -239,11 +261,16 @@ function tickHTML(tick){if(tick==='read')return'<span class="ticks">✓✓</span
   if(tick==='delivered')return'<span class="ticks grey">✓✓</span>';
   return'<span class="ticks grey">✓</span>';}
 function lastText(c){const m=c.last_message;if(!m)return'Tap to start chatting';
+  if(m.deleted)return'<i>This message was deleted</i>';
   const pre=(c.is_group&&m.sender_id!==me.id)?esc(m.sender_name)+': ':'';
   const body=m.type==='image'?svgIcon('<path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>')+' Photo'
     :m.type==='voice'?svgIcon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')+' Voice note'
     :esc(m.content);
   return pre+body;}
+function msgSnippet(m){if(!m)return'';if(m.deleted)return'This message was deleted';
+  if(m.type==='image')return m.content||'Photo';if(m.type==='voice')return'Voice note';return m.content||'';}
+function updateHeaderAvatar(){const b=$('#ownAvatarBtn');if(!b||!me)return;
+  b.innerHTML=me.avatar_url?`<img src="${esc(me.avatar_url)}" alt="">`:esc(initials(me.display_name));}
 function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(!file)return resolve('');
   if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
@@ -265,7 +292,7 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value}});
     token=data.token;me=data.profile;localStorage.setItem('chatapp_token',token);enterApp();
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
-async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');
+async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
   await refresh();startPolling();}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>{
   if(currentConv)await loadMessages(false);
@@ -287,13 +314,18 @@ function chatRow(c){return `<button class="row" data-conv="${c.id}">${avatarHTML
     :(c.last_message&&c.last_message.sender_id===me.id?`<br>${tickHTML(c.last_message.tick)}`:'')}</span></button>`;}
 async function render(){const v=$('#view');
   if(tab==='chats'||tab==='groups'){const list=conversations.filter(c=>tab==='groups'?c.is_group:!c.is_group);
-    v.innerHTML=`<div class="searchbar hidden" id="listSearchWrap">${SEARCH_ICON}<input id="listSearch" placeholder="Search"></div>`+
+    v.innerHTML=`<div class="searchbar hidden" id="listSearchWrap">${SEARCH_ICON}<input id="listSearch" placeholder="Search chats"></div>`+
       (list.length?list.map(chatRow).join('')
-        :`<div class="empty"><b>${tab==='groups'?'No groups yet':'No chats yet'}</b><br>${tab==='groups'?'Tap the green button to create a group with people on ChatApp.':'Tap the green button, search a username, and start chatting.'}</div>`);
+        :`<div class="empty"><b>${tab==='groups'?'No groups yet':'No chats yet'}</b><br>${tab==='groups'?'Tap the green button to create a group with people on ChatApp.':'Tap the green button, search a username, and start chatting.'}</div>`)+
+      `<div class="search-empty hidden" id="listSearchEmpty">No chats match your search.<br>
+        <button class="linkbtn" id="searchPeopleBtn" style="margin-top:10px">Search people to start a new chat</button></div>`;
     v.querySelectorAll('[data-conv]').forEach(el=>el.onclick=()=>openConv(el.dataset.conv));
-    const s=$('#listSearch');s.oninput=()=>{const q=s.value.toLowerCase();
+    const sp=$('#searchPeopleBtn');if(sp)sp.onclick=()=>tab==='groups'?groupComposer():newChatSheet();
+    const s=$('#listSearch');s.oninput=()=>{const q=s.value.trim().toLowerCase();let shown=0;
       v.querySelectorAll('[data-conv]').forEach(el=>{const c=conversations.find(x=>x.id===el.dataset.conv);
-        el.style.display=c&&c.title.toLowerCase().includes(q)?'':'none';});};
+        const hay=c?(c.title+' '+(c.last_message?(c.last_message.deleted?'This message was deleted':(c.last_message.content||'')+' '+(c.last_message.sender_name||'')):'')).toLowerCase():'';
+        const match=!q||hay.includes(q);el.style.display=match?'':'none';if(match)shown++;});
+      const em=$('#listSearchEmpty');if(em)em.classList.toggle('hidden',!(q&&shown===0));};
     return;}
   if(tab==='calls'){v.innerHTML=`<div class="empty"><div style="width:72px;height:72px;border-radius:50%;background:#d9fdd3;color:var(--teal);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>').replace('<svg','<svg width="34" height="34"')}</div><b>Voice and video calls</b><br><br>
     Calls are coming in <b>Version 2</b> of ChatApp.<br>
@@ -425,18 +457,33 @@ $('#searchBtn').onclick=()=>{const w=$('#listSearchWrap');
   if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#listSearch').focus();}
   else newChatSheet();};
 $('#cameraTopBtn').onclick=()=>statusComposer();
-$('#menuBtn').onclick=()=>{sheet(`<h2>${esc(me.display_name)}</h2>
-  <p class="note" style="margin-bottom:16px">@${esc(me.username)}</p>
-  <button class="primary" id="mInstall" style="margin-bottom:10px">Install app</button>
+function profileSheet(){sheet(`
+  <div class="profile-head">${avatarHTML(me.avatar_url,me.display_name)}
+    <h2>${esc(me.display_name)}</h2>
+    <p class="note">@${esc(me.username)}</p>
+    ${me.about?`<p style="margin-top:8px">${esc(me.about)}</p>`:''}
+  </div>
+  <div class="field"><label>Display name</label><input id="pfName" maxlength="60" value="${esc(me.display_name)}"></div>
+  <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
+  <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
+  <button class="primary" id="pfSave" style="margin-bottom:10px">Save profile</button>
+  <button class="primary" id="mInstall" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
-  $('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;};
+  $('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
+  $('#pfSave').onclick=async()=>{try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value};
+      const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
+      const d=await api('/api/me',{method:'PATCH',body});me=d.profile;updateHeaderAvatar();
+      toast('Profile saved.');profileSheet();if(tab==='updates')render();
+    }catch(e){toast(e.message);}};}
+$('#menuBtn').onclick=profileSheet;
+$('#ownAvatarBtn').onclick=profileSheet;
 async function logout(){try{await api('/api/auth/logout',{method:'POST'});}catch{}
   token='';me=null;localStorage.removeItem('chatapp_token');clearInterval(pollTimer);
   $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();}
 
 /* ---------- conversation ---------- */
-async function openConv(id){currentConv=id;$('#conv').classList.remove('hidden');await loadMessages(true);}
-$('#convBack').onclick=()=>{currentConv=null;$('#conv').classList.add('hidden');refresh();};
+async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');await loadMessages(true);}
+$('#convBack').onclick=()=>{currentConv=null;clearReply();$('#conv').classList.add('hidden');refresh();};
 document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>toast('Voice and video calls are coming in Version 2.'));
 $('#convMenu').onclick=()=>{sheet(`<h2>${esc($('#convName').textContent)}</h2>
   <p class="note" style="margin-bottom:16px">${esc($('#convSub').textContent)}</p>
@@ -452,20 +499,56 @@ async function loadMessages(scroll){if(!currentConv)return;
       :c.is_group?c.members.length+' members'
       :(others[0]&&others[0].online?'online':others[0]?'last seen '+fmtTime(others[0].last_seen_at):'');
     const box=$('#msgs');const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
+    currentMessages=d.messages;
     box.innerHTML='<div class="daypill"><span>Today</span></div>'+d.messages.map(m=>`
-      <div class="bubble ${m.sender_id===me.id?'me':''}">
-        ${c.is_group&&m.sender_id!==me.id?`<div class="sender">${esc(m.sender_name)}</div>`:''}
-        ${m.type==='image'?`<img src="${esc(m.media_url)}" alt="Photo">`:''}
-        ${m.type==='voice'?`<audio controls src="${esc(m.media_url)}"></audio>`:''}
-        ${m.content?esc(m.content):''}
+      <div class="bubble ${m.sender_id===me.id?'me':''} ${m.deleted?'deleted':''}" data-mid="${m.id}">
+        ${c.is_group&&m.sender_id!==me.id&&!m.deleted?`<div class="sender">${esc(m.sender_name)}</div>`:''}
+        ${m.reply_to&&!m.deleted?`<div class="quote"><b>${esc(m.reply_to.sender_id===me.id?'You':m.reply_to.sender_name)}</b><span>${esc(msgSnippet(m.reply_to))}</span></div>`:''}
+        ${!m.deleted&&m.type==='image'?`<img src="${esc(m.media_url)}" alt="Photo">`:''}
+        ${!m.deleted&&m.type==='voice'?`<audio controls src="${esc(m.media_url)}"></audio>`:''}
+        ${m.deleted?'This message was deleted':(m.content?esc(m.content):'')}
         <span class="meta">${fmtTime(m.created_at)} ${m.sender_id===me.id?tickHTML(m.tick):''}</span>
       </div>`).join('')+'<div style="clear:both"></div>';
+    box.querySelectorAll('[data-mid]').forEach(el=>{
+      let pressTimer=null,longPressed=false;
+      el.addEventListener('contextmenu',e=>{e.preventDefault();
+        const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);});
+      el.addEventListener('pointerdown',()=>{longPressed=false;
+        pressTimer=setTimeout(()=>{longPressed=true;
+          const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);},550);});
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(pressTimer)));
+      el.addEventListener('click',e=>{if(longPressed)return;
+        if(e.target.closest('audio'))return;
+        const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);});
+    });
     if(scroll||nearBottom)box.scrollTop=box.scrollHeight;
   }catch(e){toast(e.message);}}
 const input=$('#msgInput');
 input.oninput=()=>{$('#micBtn').innerHTML=input.value.trim()?SEND_ICON:MIC_ICON;
   if(currentConv)api(`/api/conversations/${currentConv}/typing`,{method:'POST'}).catch(()=>{});};
-async function sendMessage(body){await api(`/api/conversations/${currentConv}/messages`,{method:'POST',body});await loadMessages(true);}
+function clearReply(){replyTo=null;const b=$('#replyBar');if(b)b.classList.add('hidden');}
+function setReply(m){replyTo=m;
+  $('#replyName').textContent=m.sender_id===me.id?'Replying to yourself':'Replying to '+m.sender_name;
+  $('#replyText').textContent=msgSnippet(m);
+  $('#replyBar').classList.remove('hidden');input.focus();}
+$('#replyCancel').onclick=clearReply;
+function messageActions(m){if(m.deleted)return;
+  sheet(`<div class="quote" style="background:#f0f2f5;border-left:3.5px solid var(--teal2);border-radius:6px;padding:8px 10px;margin-bottom:8px">
+      <b style="color:var(--teal)">${esc(m.sender_id===me.id?'You':m.sender_name)}</b><br>${esc(msgSnippet(m))}</div>
+    <button class="actionbtn" id="actReply">${svgIcon('<path d="M9 17l-5-5 5-5M4 12h9a7 7 0 0 1 7 7v1"/>')}Reply</button>
+    ${m.sender_id===me.id?`<button class="actionbtn danger" id="actDelete">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Delete for everyone</button>`:''}
+    <button class="actionbtn" id="actCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  $('#actReply').onclick=()=>{closeSheet();setReply(m);};
+  $('#actCancel').onclick=closeSheet;
+  const del=$('#actDelete');if(del)del.onclick=async()=>{
+    if(!confirm('Delete this message for everyone?'))return;
+    try{await api(`/api/conversations/${currentConv}/messages/${m.id}`,{method:'DELETE'});
+      if(replyTo&&replyTo.id===m.id)clearReply();
+      closeSheet();await loadMessages(false);refresh(false);
+    }catch(e){toast(e.message);}};}
+async function sendMessage(body){if(replyTo)body={...body,reply_to_id:replyTo.id};
+  await api(`/api/conversations/${currentConv}/messages`,{method:'POST',body});
+  clearReply();await loadMessages(true);}
 $('#micBtn').onclick=async()=>{
   if(input.value.trim()){const text=input.value.trim();input.value='';$('#micBtn').innerHTML=MIC_ICON;
     try{await sendMessage({type:'text',content:text});}catch(e){toast(e.message);input.value=text;}return;}
