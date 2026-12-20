@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace the domain below with the deployed https address after deployment. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://YOUR-CHATAPP-DOMAIN/</loc></url>
+  <url><loc>https://chatapp-website-production.up.railway.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
 </urlset>

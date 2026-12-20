@@ -3,13 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ChatApp</title>
-<meta name="description" content="ChatApp — chat, groups, status updates and channels.">
+<title>ChatApp — Chat, Groups, Status, Voice &amp; Video Calls</title>
+<meta name="description" content="ChatApp is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls with people in any country. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
+<meta name="author" content="Muoneke Azubuike Barrack">
+<meta name="creator" content="Muoneke Azubuike Barrack">
 <meta name="theme-color" content="#008069">
-<meta property="og:title" content="ChatApp">
-<meta property="og:description" content="Chat, groups, status updates and channels.">
+<link rel="canonical" href="https://chatapp-website-production.up.railway.app/">
+<meta property="og:site_name" content="ChatApp">
+<meta property="og:title" content="ChatApp — Chat, Groups, Status, Voice &amp; Video Calls">
+<meta property="og:description" content="Chat by phone number, groups, broadcast, status, channels, voice notes and voice/video calls worldwide. Install free from Chrome.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/assets/icon-512.png">
+<meta property="og:url" content="https://chatapp-website-production.up.railway.app/">
+<meta property="og:image" content="https://chatapp-website-production.up.railway.app/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ChatApp — Chat, Groups, Status, Voice &amp; Video Calls">
+<meta name="twitter:description" content="Chat by phone number, groups, broadcast, status, channels, voice notes and voice/video calls worldwide. Install free from Chrome.">
+<meta name="twitter:image" content="https://chatapp-website-production.up.railway.app/assets/icon-512.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"ChatApp",
+"url":"https://chatapp-website-production.up.railway.app/",
+"description":"Free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls with people in any country. Install free from Chrome.",
+"author":{"@type":"Person","name":"Muoneke Azubuike Barrack","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country."},
+"creator":{"@type":"Person","name":"Muoneke Azubuike Barrack","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country."},
+"applicationCategory":"CommunicationApplication","operatingSystem":"Any (web browser)",
+"browserRequirements":"Requires a modern web browser and internet connection",
+"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+"image":"https://chatapp-website-production.up.railway.app/assets/icon-512.png"}
+</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -769,9 +789,93 @@ html[data-theme="light"] .device-row .sub{color:#667781}
   body.conv-open #desktopPlaceholder{display:none}
   body.no-session #desktopPlaceholder{display:none}
   .sheet .card{border-radius:20px;margin-bottom:24px}
+  .wa-menu{right:auto;left:calc(max(0px,calc(50% - 640px)) + 90px)}
   #callScreen{max-width:1280px}
   .contact-screen,.status-screen{max-width:560px;box-shadow:0 0 40px rgba(0,0,0,.45)}
 }
+
+/* ---- three-dots menu + Settings + About (WhatsApp-style) ---- */
+.wa-menu-wrap{position:fixed;inset:0;z-index:75}
+.wa-menu{position:absolute;top:calc(10px + env(safe-area-inset-top));right:max(8px,calc(50% - 252px));width:min(302px,86vw);background:#1f2c34;color:#e9edef;border-radius:18px;padding:10px 0;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.wa-menu button{display:block;width:100%;text-align:left;padding:15px 22px;font-size:16.5px;color:#e9edef}
+.wa-menu button:active{background:#2a3942}
+html[data-theme="light"] .wa-menu{background:#fff;color:#111b21}
+html[data-theme="light"] .wa-menu button{color:#111b21}
+html[data-theme="light"] .wa-menu button:active{background:#f0f2f5}
+.set-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.set-head{position:relative;padding:calc(12px + env(safe-area-inset-top)) 12px 26px;background:#0b141a;overflow:hidden}
+.set-doodles{position:absolute;inset:0;opacity:.13;font-size:30px;line-height:1.9;letter-spacing:26px;word-break:break-all;pointer-events:none;color:#aebac1}
+.set-topbar{position:relative;display:flex;align-items:center;gap:4px}
+.set-topbar .spacer{flex:1}
+.set-about-bubble{position:relative;display:block;margin:26px auto 4px;background:#1f2c34;color:#e9edef;border-radius:18px;padding:11px 18px;font-size:15.5px;max-width:84%;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.set-about-bubble::after{content:'';position:absolute;left:50%;bottom:-7px;width:16px;height:16px;background:#1f2c34;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+.set-about-bubble .dim{color:#aebac1}
+.set-photo-wrap{position:relative;text-align:center;margin-top:14px}
+.set-photo-btn{position:relative;width:154px;height:154px;border-radius:50%;padding:0;display:inline-block}
+.set-photo-btn .avatar{width:154px;height:154px;font-size:54px;margin:0}
+.set-name{display:block;margin:14px auto 0;font-size:29px;font-weight:600;color:#e9edef;text-align:center}
+.set-name .chev{color:#aebac1;font-size:20px;vertical-align:2px}
+.set-sub{text-align:center;color:#aebac1;font-size:14px;margin-top:4px}
+.set-search{margin:4px 16px 10px;background:#1f2c34;border-radius:24px;display:flex;align-items:center;padding:0 14px;gap:8px;color:#aebac1}
+.set-search svg{width:19px;height:19px;flex:none}
+.set-search input{flex:1;border:0;background:none;padding:11px 0;outline:none;color:#e9edef;min-width:0}
+.set-row{display:flex;gap:20px;align-items:center;width:100%;text-align:left;padding:17px 22px;color:#e9edef}
+.set-row:active{background:#111b21}
+.set-row .s-ic{color:#aebac1;display:flex;flex:none}
+.set-row .s-ic svg{width:25px;height:25px}
+.set-row .s-mid{flex:1;min-width:0}
+.set-row .s-title{font-size:16.5px;display:block}
+.set-row .s-sub{color:#aebac1;font-size:13.5px;display:block;margin-top:2px;line-height:1.4}
+.set-row.danger{color:#ff6b60}.set-row.danger .s-ic{color:#ff6b60}
+.set-section{padding:16px 22px 4px;color:#25d366;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.set-theme{padding:6px 22px 4px}
+html[data-theme="light"] .set-head{background:#fff}
+html[data-theme="light"] .set-about-bubble{background:#f0f2f5;color:#111b21}
+html[data-theme="light"] .set-about-bubble::after{background:#f0f2f5}
+html[data-theme="light"] .set-about-bubble .dim{color:#667781}
+html[data-theme="light"] .set-name{color:#111b21}
+html[data-theme="light"] .set-sub{color:#667781}
+html[data-theme="light"] .set-search{background:#f0f2f5;color:#667781}
+html[data-theme="light"] .set-search input{color:#111b21}
+html[data-theme="light"] .set-row{color:#111b21}
+html[data-theme="light"] .set-row:active{background:#f5f6f6}
+html[data-theme="light"] .set-row .s-ic{color:#54656f}
+html[data-theme="light"] .set-row .s-sub{color:#667781}
+html[data-theme="light"] .set-section{color:var(--teal)}
+.about-head{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+.about-head h2{font-size:21px;font-weight:600}
+.about-body{flex:1;overflow-y:auto;padding:8px 16px 16px;min-height:0}
+.about-input{display:flex;align-items:center;gap:10px;border:1.5px solid #2a3942;border-radius:14px;padding:4px 14px}
+.about-input .emoji-btn{font-size:24px;flex:none;padding:4px}
+.about-input input{flex:1;background:none;border:0;outline:none;color:#e9edef;padding:14px 0;font-size:16px;min-width:0}
+.about-input input::placeholder{color:#8696a0}
+.about-emoji-row{display:flex;gap:6px;padding:10px 2px 0;font-size:24px;flex-wrap:wrap}
+.about-emoji-row button{padding:5px 7px;border-radius:10px}
+.about-emoji-row button:active{background:#1f2c34}
+.about-pills{display:flex;gap:12px;margin:18px 0 6px;flex-wrap:wrap}
+.about-pill{display:flex;align-items:center;gap:8px;border:1.5px solid #2a3942;border-radius:24px;padding:5px 8px 5px 16px;color:#e9edef;font-size:15px}
+.about-pill svg{width:19px;height:19px;color:#aebac1}
+.about-pill select{background:none;border:0;outline:none;color:#e9edef;font:inherit;padding:6px 2px}
+.about-pill select option{background:#1f2c34;color:#e9edef}
+.about-sugg-h{color:#aebac1;font-size:14.5px;margin:22px 2px 8px}
+.about-sugg{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:15px 6px;font-size:16px;color:#e9edef;border-radius:10px}
+.about-sugg:active{background:#111b21}
+.about-sugg .a-ic{width:30px;text-align:center;font-size:21px;flex:none}
+.about-preview{margin-top:auto;background:#111b21;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.about-preview .p-mid{flex:1;min-width:0}
+.about-preview .p-label{color:#aebac1;font-size:13px}
+.about-preview .p-text{color:#e9edef;font-size:15.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.about-check{width:58px;height:58px;border-radius:50%;background:#25d366;color:#06281c;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.about-check svg{width:29px;height:29px}
+html[data-theme="light"] .about-input{border-color:#cfd8dc}
+html[data-theme="light"] .about-input input{color:#111b21}
+html[data-theme="light"] .about-pill{border-color:#cfd8dc;color:#111b21}
+html[data-theme="light"] .about-pill select{color:#111b21}
+html[data-theme="light"] .about-pill select option{background:#fff;color:#111b21}
+html[data-theme="light"] .about-sugg{color:#111b21}
+html[data-theme="light"] .about-sugg:active{background:#f5f6f6}
+html[data-theme="light"] .about-preview{background:#f0f2f5}
+html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </style>
 </head>
 <body data-tab="chats">
@@ -781,6 +885,7 @@ html[data-theme="light"] .device-row .sub{color:#667781}
     <img class="logo" src="/assets/icon-192.png" alt="ChatApp">
     <h1>ChatApp</h1>
     <p class="sub">Chat with people in any country.<br>Chat, groups, status updates and channels.</p>
+    <p class="note" style="text-align:center;margin:-14px 0 20px">ChatApp by Muoneke Azubuike Barrack</p>
     <div id="authErr" class="err hidden"></div>
     <form id="authForm">
       <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
@@ -962,7 +1067,6 @@ html[data-theme="light"] .device-row .sub{color:#667781}
     <button class="ss-tool" id="ssToolCrop" aria-label="Crop / rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v13a1 1 0 0 0 1 1h13M3 7h13a1 1 0 0 1 1 1v13"/></svg></button>
     <button class="ss-tool" id="ssToolSticker" aria-label="Stickers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h14v9l-7 7H5z"/><path d="M19 13h-6a1 1 0 0 1-1-1V4" transform="translate(0 0)"/></svg></button>
     <button class="ss-tool" id="ssToolText" aria-label="Add text">Aa</button>
-    <button class="ss-tool" id="ssToolDraw" aria-label="Draw"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20h4.5L20 8.5a2.1 2.1 0 0 0-3-3L5.5 17 4 20Z"/></svg></button>
   </div>
   <div class="ss-preview" id="ssPreview"></div>
   <div class="ss-bottom">
@@ -1029,6 +1133,17 @@ html[data-theme="light"] .device-row .sub{color:#667781}
   Press <b>Enter</b> to send, <b>Shift + Enter</b> for a new line.</p>
   <p>🔒 1-on-1 chats are end-to-end encrypted.<br>Groups, channels and status are not encrypted yet.</p>
 </div>
+
+<!-- SETTINGS (full screen, WhatsApp-style) -->
+<section id="settingsScreen" class="contact-screen hidden" aria-label="Settings">
+  <div class="set-scroll" id="settingsBody"></div>
+</section>
+
+<!-- ABOUT EDITOR (full screen) -->
+<section id="aboutScreen" class="contact-screen hidden" aria-label="About">
+  <div class="set-scroll" id="aboutBody"></div>
+</section>
+
 <div id="sheetRoot"></div>
 <script>
 'use strict';
@@ -1700,7 +1815,7 @@ $('#toForgot').onclick=()=>{showAuthPart('forgot');
 $('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
   $('#usernameLabel').textContent=signup?'Username':'Username or phone number';
-  $('#username').placeholder=signup?'choose a username, e.g. muoneke_1':'username, @username or 0803 123 4567';
+  $('#username').placeholder=signup?'choose a username, e.g. yourname_1':'username, @username or 0803 123 4567';
   $('#username').maxLength=signup?24:32;
   $('#identifierHint').textContent=signup
     ?'Username is yours alone (big/small letters are the same). Your phone number below is for one account only.'
@@ -2193,9 +2308,18 @@ function renderStatusPreview(){const p=$('#ssPreview');if(!ssDraft)return;
       <audio controls src="${ssDraft.blobUrl}"></audio></div>${overlay}`;return;}
   p.innerHTML=`<img src="${ssDraft.blobUrl}" alt="" style="transform:rotate(${ssDraft.rotate||0}deg)">${overlay}`;}
 $('#ssEdClose').onclick=closeStatusEditor;
-$('#ssToolMusic').onclick=()=>toast('Music: tap Music on the Add status screen to post a song or audio as your status.');
-$('#ssToolSticker').onclick=()=>toast('Stickers are coming soon. You can add words with the Aa button.');
-$('#ssToolDraw').onclick=()=>toast('Drawing is coming soon. You can add words with the Aa button.');
+$('#ssToolMusic').onclick=()=>$('#ssMusicFile').click();
+$('#ssToolSticker').onclick=()=>{if(!ssDraft)return;
+  sheet(`<h2>Add a sticker</h2>
+    <div class="about-emoji-row" style="font-size:34px">
+    ${['😊','❤️','🙏','🔥','🎉','💯','⭐','🌙','☀️','🎵','⚽','💪'].map(e=>
+      `<button type="button" data-sticker="${e}" aria-label="Add ${e} sticker">${e}</button>`).join('')}
+    </div>
+    <button class="primary" id="stickerCancel" style="margin-top:16px;background:#1f2c34;color:#e9edef">Cancel</button>`);
+  document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{
+    ssDraft.overlay=((ssDraft.overlay||'')+' '+b.dataset.sticker).trim().slice(0,200);
+    closeSheet();renderStatusPreview();});
+  $('#stickerCancel').onclick=closeSheet;};
 $('#ssToolCrop').onclick=()=>{if(!ssDraft)return;
   if(ssDraft.kind==='image'){ssDraft.rotate=((ssDraft.rotate||0)+90)%360;renderStatusPreview();toast('Photo rotated. Tap again to rotate more.');}
   else{ssDraft.cover=!ssDraft.cover;renderStatusPreview();toast(ssDraft.cover?'Filling the screen.':'Showing the whole picture.');}};
@@ -2410,7 +2534,7 @@ function statusViewerMenu(s){pauseStatus();const own=s.user_id===me.id;
     ${own?`<button class="actionbtn" id="svmAdd">${svgIcon('<path d="M12 5v14M5 12h14"/>')}Add another status</button>
     <button class="actionbtn" id="svmViews">${svgIcon('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>')}See views</button>
     <button class="actionbtn danger" id="svmDelete">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Delete status</button>`
-    :`<button class="actionbtn" id="svmMute">${svgIcon('<path d="M4 10v4h3l5 4V6l-5 4H4Zm13 2 5-5m0 5-5-5"/>')}Mute status</button>`}
+    :''}
     <button class="actionbtn" id="svmShare">${svgIcon('<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>')}Share</button>
     ${s.media_url?`<button class="actionbtn" id="svmDownload">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M5 20h14"/>')}Download</button>`:''}
     <button class="actionbtn" id="svmCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
@@ -2419,7 +2543,6 @@ function statusViewerMenu(s){pauseStatus();const own=s.user_id===me.id;
   const bg=$('#sheetBg');if(bg)bg.onclick=e=>{if(e.target.id==='sheetBg')resume();};
   $('#svmShare').onclick=()=>{closeSheet();shareStatus(s);resumeStatus();};
   const dl=$('#svmDownload');if(dl)dl.onclick=()=>{downloadStatus(s);resume();};
-  const mute=$('#svmMute');if(mute)mute.onclick=()=>{toast('Muting a person\'s status is coming soon.');resume();};
   const add=$('#svmAdd');if(add)add.onclick=()=>{if(!requireOnline('post a status'))return;closeSheet();closeStatusViewer();statusComposer();};
   const views=$('#svmViews');if(views)views.onclick=()=>showStatusViewers(s);
   const del=$('#svmDelete');if(del)del.onclick=async()=>{if(!requireOnline('delete this status'))return;
@@ -2501,18 +2624,29 @@ async function openChannel(id){
 
 /* ---------- install + menu ---------- */
 function installSheet(){sheet(`<h2>Install ChatApp on your phone or computer</h2>
-  <p class="note" style="margin-bottom:10px">No Play Store or Apple Store needed. Install free from Chrome.
-  On a computer, just open the ChatApp link in Chrome and sign in with the same account —
-  your chats sync, and you stay signed in. See <b>Linked devices</b> in Settings to manage devices.</p>
+  <p class="note" style="margin-bottom:10px">ChatApp is free and downloadable from <b>Chrome</b>.
+  No Play Store or Apple Store needed. Open this link in Chrome:<br>
+  <b style="word-break:break-all">https://chatapp-website-production.up.railway.app/</b></p>
+  <p class="note" style="margin-bottom:6px"><b>On Android Chrome:</b></p>
   <ol class="steps">
-    <li>Open the ChatApp link in <b>Chrome</b></li>
-    <li>Tap the <b>three dots ⋮</b> at the top right</li>
-    <li>Tap <b>Install and create shortcut</b> (or <b>Install app</b>)</li>
-    <li>Tap <b>Add</b> / <b>Install</b></li>
-    <li>The ChatApp icon will be on your home screen</li>
+    <li>Open the ChatApp link above in <b>Chrome</b></li>
+    <li>Tap the <b>three dots ⋮</b> at the top right of Chrome</li>
+    <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>)</li>
+    <li>Tap <b>Install</b> / <b>Add</b> to confirm</li>
+    <li>The green ChatApp icon will be on your home screen — tap it to open ChatApp like a normal app</li>
   </ol>
-  ${deferredInstall?'<button class="primary" id="doInstall" style="margin-top:14px">Install now</button>':''}`);
-  const b=$('#doInstall');if(b)b.onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;closeSheet();};}
+  <p class="note" style="margin:12px 0 6px"><b>On computer Chrome:</b> open the link, then click the
+  <b>install icon</b> at the right end of the address bar (or Chrome menu ⋮ → <b>Install ChatApp</b>).
+  Sign in with the same account — your chats sync and you stay signed in.
+  See <b>Linked devices</b> in Settings to manage devices.</p>
+  <p class="note" style="margin-bottom:6px"><b>On iPhone Safari:</b> open the link, tap <b>Share</b>,
+  then <b>Add to Home Screen</b>.</p>
+  <p class="note">You can also search for ChatApp on Google once Google has indexed it;
+  until then, use the link above. After installing, you sign in once and stay signed in.</p>
+  ${deferredInstall?'<button class="primary" id="doInstall" style="margin-top:14px">Install now</button>':''}
+  <button class="primary" id="installClose" style="margin-top:10px;background:#1f2c34;color:#e9edef">Close</button>`);
+  const b=$('#doInstall');if(b)b.onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;closeSheet();};
+  $('#installClose').onclick=backToSettingsOrProfile;}
 $('#searchBtn').onclick=()=>{
   if(tab==='updates'){const w=$('#updatesSearchWrap');
     if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#updatesSearch').focus();}
@@ -2527,10 +2661,17 @@ const PERSON_ICON=svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3
 const INFO_ICON=svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>');
 function captureProfileDraft(){const n=$('#pfName');if(!n)return null;
   return{display_name:n.value,about:$('#pfAbout')?$('#pfAbout').value:'',phone:getPhoneValue('pfPhone')};}
+let settingsOpen=false;
+function backToProfile(draft){
+  if(settingsOpen&&!draft){closeSheet();settingsScreen();}
+  else profileSheet(draft);}
+function backToSettingsOrProfile(){
+  if(settingsOpen){closeSheet();settingsScreen();}
+  else profileSheet();}
 async function saveProfilePhoto(avatarUrl,draft,okMsg){
   const d=await api('/api/me',{method:'PATCH',offlineWhat:'change your profile picture',body:{avatar_url:avatarUrl}});
   me=d.profile;saveSession();updateHeaderAvatar();toast(okMsg);
-  profileSheet(draft);refresh(false);if(tab==='updates'||tab==='calls')render();}
+  backToProfile(draft);refresh(false);if(tab==='updates'||tab==='calls')render();}
 function profilePhotoOptions(draft){sheet(`<h2>Profile picture</h2>
   <p class="note" style="margin-bottom:8px">Take a new photo or choose one from your gallery.</p>
   <button class="actionbtn" id="pfTakePhoto">${CAMERA_ICON}Take photo</button>
@@ -2545,10 +2686,10 @@ function profilePhotoOptions(draft){sheet(`<h2>Profile picture</h2>
   const rm=$('#pfRemovePhoto');
   if(rm)rm.onclick=async()=>{if(!requireOnline('remove your profile picture'))return;
     if(!confirm('Remove your profile picture?'))return;
-    try{await saveProfilePhoto('',draft,'Profile picture removed.');}catch(e){toast(e.message);profileSheet(draft);}};
-  $('#pfPhotoCancel').onclick=()=>profileSheet(draft);}
+    try{await saveProfilePhoto('',draft,'Profile picture removed.');}catch(e){toast(e.message);backToProfile(draft);}};
+  $('#pfPhotoCancel').onclick=()=>backToProfile(draft);}
 function profilePhotoCrop(file,draft){
-  if(!file.type||!file.type.startsWith('image/')){toast('That is not a picture. Choose a photo.');profileSheet(draft);return;}
+  if(!file.type||!file.type.startsWith('image/')){toast('That is not a picture. Choose a photo.');backToProfile(draft);return;}
   const url=URL.createObjectURL(file);const img=new Image();
   img.onload=()=>{sheet(`<div class="pf-crop-wrap"><h2>Move and zoom your picture</h2>
     <p class="note">Your profile picture will be the circle. Drag the sliders to fit your face in the circle.</p>
@@ -2570,7 +2711,7 @@ function profilePhotoCrop(file,draft){
       const y=(512-h)/2+(Number($('#pfCropY').value)/100)*maxY;
       ctx.fillStyle='#1f2c34';ctx.fillRect(0,0,512,512);ctx.drawImage(img,x,y,w,h);};
     ['#pfCropZoom','#pfCropX','#pfCropY'].forEach(id=>$(id).oninput=draw);draw();
-    $('#pfCropCancel').onclick=()=>{URL.revokeObjectURL(url);profileSheet(draft);};
+    $('#pfCropCancel').onclick=()=>{URL.revokeObjectURL(url);backToProfile(draft);};
     $('#pfCropSave').onclick=async()=>{if(!requireOnline('change your profile picture'))return;
       try{let dataUrl=canvas.toDataURL('image/jpeg',0.85);
         // Compress client-side so the photo is small and fast for everyone.
@@ -2579,7 +2720,7 @@ function profilePhotoCrop(file,draft){
         URL.revokeObjectURL(url);
         await saveProfilePhoto(dataUrl,draft,'Profile picture saved.');
       }catch(e){toast(e.message);}};};
-  img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that picture. Choose another photo.');profileSheet(draft);};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that picture. Choose another photo.');backToProfile(draft);};
   img.src=url;}
 function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_name;
   const aboutVal=draft?draft.about:(me.about||'');
@@ -2626,12 +2767,12 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
   $('#pfSecurity').onclick=securityQuestionSheet;$('#pfChangePw').onclick=changePasswordSheet;
   $('#pfPhotoBtn').onclick=()=>profilePhotoOptions(captureProfileDraft());
   $('#pfNamePencil').onclick=()=>{const f=$('#pfName');f.focus();f.select();};
-  $('#pfAboutPencil').onclick=()=>{const f=$('#pfAbout');f.focus();f.select();};
+  $('#pfAboutPencil').onclick=()=>aboutEditor();
   $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;
     if(!$('#pfName').value.trim()){toast('Write your name first.');$('#pfName').focus();return;}
     try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:getPhoneValue('pfPhone')};
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
-      toast('Profile saved.');profileSheet();refresh(false);if(tab==='updates'||tab==='calls')render();
+      toast('Profile saved.');backToSettingsOrProfile();refresh(false);if(tab==='updates'||tab==='calls')render();
     }catch(e){toast(e.message);}};}
 function securityQuestionSheet(){if(!requireOnline('set your favorite question'))return;
   const cur=me.security_question||'favorite_color';
@@ -2648,14 +2789,14 @@ function securityQuestionSheet(){if(!requireOnline('set your favorite question')
   <div class="field"><label>Current password</label><input id="sqPw" type="password" autocomplete="current-password"></div>
   <button class="primary" id="sqSave" style="margin-bottom:10px">Save favorite question</button>
   <button class="primary" id="sqCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
-  $('#sqCancel').onclick=profileSheet;
+  $('#sqCancel').onclick=backToSettingsOrProfile;
   $('#sqSave').onclick=async()=>{if(!requireOnline('set your favorite question'))return;
     if($('#sqAnswer').value.trim().length<2)return toast('Enter your answer. Choose an answer only you know.');
     try{const d=await api('/api/auth/security-question',{method:'POST',offlineWhat:'set your favorite question',
         body:{password:$('#sqPw').value,security_question:$('#sqQuestion').value,security_answer:$('#sqAnswer').value}});
       if(d.profile){me=d.profile;saveSession();updatePhoneBanner();}
       toast('Favorite question saved.');
-      profileSheet();
+      backToSettingsOrProfile();
     }catch(e){toast(e.message);}};}
 function changePasswordSheet(){if(!requireOnline('change your password'))return;
   sheet(`<h2>Change password</h2>
@@ -2665,7 +2806,7 @@ function changePasswordSheet(){if(!requireOnline('change your password'))return;
   <div class="field"><label>Repeat new password</label><input id="cpNew2" type="password" autocomplete="new-password"></div>
   <button class="primary" id="cpSave" style="margin-bottom:10px">Change password</button>
   <button class="primary" id="cpCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
-  $('#cpCancel').onclick=profileSheet;
+  $('#cpCancel').onclick=backToSettingsOrProfile;
   $('#cpSave').onclick=async()=>{if(!requireOnline('change your password'))return;
     const pw=$('#cpNew').value;
     if(pw.length<6)return toast('New password must be at least 6 characters.');
@@ -2674,7 +2815,7 @@ function changePasswordSheet(){if(!requireOnline('change your password'))return;
         body:{current_password:$('#cpCurrent').value,new_password:pw}});
       if(d.profile){me=d.profile;saveSession();}
       toast('Password changed. This phone stays signed in.');
-      profileSheet();
+      backToSettingsOrProfile();
     }catch(e){toast(e.message);}};}
 
 function msgPreviewText(m){if(isE2E(m)&&!m._plain)return'🔒 Encrypted message';
@@ -2696,23 +2837,28 @@ async function starredSheet(){sheet('<h2>⭐ Starred messages</h2><p class="note
     $('#starredClose').onclick=closeSheet;
   }catch(e){sheet(`<h2>⭐ Starred messages</h2><p class="note">${esc(e.message)}</p>`);}}
 function privacySheet(){const priv=me.privacy||{last_seen:'everyone',photo:'everyone',about:'everyone',read_receipts:true};
-  const sel=(id,label,val)=>`<div class="field"><label>${label}</label>
+  const sel=(id,label,val,contacts)=>`<div class="field"><label>${label}</label>
     <select id="${id}"><option value="everyone" ${val==='everyone'?'selected':''}>Everyone</option>
+    ${contacts?`<option value="contacts" ${val==='contacts'?'selected':''}>My contacts</option>`:''}
     <option value="nobody" ${val==='nobody'?'selected':''}>Nobody</option></select></div>`;
   sheet(`<h2>Privacy</h2>
+    <p class="note" style="margin-bottom:14px">Blocked accounts, disappearing messages and who can see your information.</p>
     ${sel('pvLastSeen','Last seen and online',priv.last_seen)}
     ${sel('pvPhoto','Profile photo',priv.photo)}
-    ${sel('pvAbout','About',priv.about)}
+    ${sel('pvAbout','About',priv.about,true)}
     <label class="saved-check"><input type="checkbox" id="pvReceipts" ${priv.read_receipts?'checked':''}>
       <span><b>Read receipts</b><br><span class="note">Blue ticks when messages are read. If you turn this off, you will not send blue ticks and you will not see other people's blue ticks either.</span></span></label>
+    <button class="actionbtn" id="pvBlocked">${BLOCK_ICON}Blocked contacts</button>
+    <p class="note" style="margin:12px 2px">⏳ <b>Disappearing messages</b> are set per chat: open a chat, tap the name at the top, then Disappearing messages (Off / 24 hours / 7 days).</p>
     <button class="primary" id="pvSave" style="margin-bottom:10px">Save privacy</button>
     <button class="primary" id="pvCancel" style="background:#1f2c34;color:#e9edef">Cancel</button>`);
-  $('#pvCancel').onclick=profileSheet;
+  $('#pvBlocked').onclick=blockedSheet;
+  $('#pvCancel').onclick=backToSettingsOrProfile;
   $('#pvSave').onclick=async()=>{if(!requireOnline('save your privacy settings'))return;
     try{const d=await api('/api/me',{method:'PATCH',offlineWhat:'save your privacy settings',
         body:{privacy:{last_seen:$('#pvLastSeen').value,photo:$('#pvPhoto').value,
           about:$('#pvAbout').value,read_receipts:$('#pvReceipts').checked}}});
-      me=d.profile;saveSession();toast('Privacy saved.');profileSheet();
+      me=d.profile;saveSession();toast('Privacy saved.');backToSettingsOrProfile();
     }catch(e){toast(e.message);}};}
 async function blockedSheet(){sheet('<h2>Blocked contacts</h2><p class="note">Loading…</p>');
   try{const d=await api('/api/blocks');const list=d.blocked||[];
@@ -2729,27 +2875,353 @@ async function blockedSheet(){sheet('<h2>Blocked contacts</h2><p class="note">Lo
       try{await api(`/api/blocks/${x.user_id}`,{method:'DELETE',offlineWhat:'unblock this person'});
         toast('Unblocked '+x.profile.display_name+'.');await refresh(false);blockedSheet();
       }catch(e){toast(e.message);}});
-    $('#blockedClose').onclick=closeSheet;
+    $('#blockedClose').onclick=backToSettingsOrProfile;
   }catch(e){sheet(`<h2>Blocked contacts</h2><p class="note">${esc(e.message)}</p>`);}}
-function menuSheet(){sheet(`<h2>Menu</h2>
-  ${themeHTML()}
-  <button class="actionbtn" id="menuProfile">${svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>')}Profile / Settings</button>
-  <button class="actionbtn" id="menuStarred">${STAR_ICON}Starred messages</button>
-  <button class="actionbtn" id="menuPrivacy">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Privacy</button>
-  <button class="actionbtn" id="menuBlocked">${BLOCK_ICON}Blocked contacts</button>
-  <button class="actionbtn" id="menuDevices">${svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')}Linked devices</button>
-  <button class="actionbtn" id="menuInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>
-  <button class="actionbtn danger" id="menuLogout">${svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}Sign out</button>`);
-  bindThemeButtons();
-  $('#menuProfile').onclick=profileSheet;
-  $('#menuStarred').onclick=starredSheet;
-  $('#menuPrivacy').onclick=privacySheet;
-  $('#menuBlocked').onclick=blockedSheet;
+/* ---- three-dots menu, Settings, About, broadcast, events, read all ---- */
+function menuSheet(){
+  $('#sheetRoot').innerHTML=`<div class="wa-menu-wrap" id="waMenuBg">
+    <nav class="wa-menu" aria-label="Menu">
+      <button id="menuNewGroup">New group</button>
+      <button id="menuNewBroadcast">New broadcast</button>
+      <button id="menuDevices">Linked devices</button>
+      <button id="menuStarred">Starred</button>
+      <button id="menuReadAll">Read all</button>
+      <button id="menuEvents">Events</button>
+      <button id="menuSettings">Settings</button>
+    </nav></div>`;
+  $('#waMenuBg').onclick=e=>{if(e.target.id==='waMenuBg')closeSheet();};
+  $('#menuNewGroup').onclick=()=>{closeSheet();groupComposer();};
+  $('#menuNewBroadcast').onclick=()=>broadcastSheet();
   $('#menuDevices').onclick=linkedDevicesSheet;
-  $('#menuInstall').onclick=installSheet;
-  $('#menuLogout').onclick=logout;}
+  $('#menuStarred').onclick=starredSheet;
+  $('#menuReadAll').onclick=readAllChats;
+  $('#menuEvents').onclick=eventsSheet;
+  $('#menuSettings').onclick=()=>{closeSheet();settingsScreen();};}
 $('#menuBtn').onclick=menuSheet;
-$('#ownAvatarBtn').onclick=profileSheet;
+$('#ownAvatarBtn').onclick=()=>settingsScreen();
+async function readAllChats(){
+  if(!requireOnline('mark chats as read'))return;
+  try{const d=await api('/api/conversations/read-all',{method:'POST',body:{},
+      offlineWhat:'mark chats as read'});
+    closeSheet();await refresh(true);
+    toast(d.chats_read?'All chats marked as read.':'No chats yet.');
+  }catch(e){toast(e.message);}}
+async function eventsSheet(){
+  sheet('<h2>Events</h2><p class="note">Loading…</p>');
+  try{const d=await api('/api/events');const list=d.events||[];
+    sheet(`<h2>Events</h2>
+      ${list.length?list.map((ev,i)=>`<div class="viewer-row">
+        <span style="font-size:24px">📅</span>
+        <span class="mid" style="flex:1;min-width:0"><b>${esc(ev.title)}</b><br>
+        <span class="note">${esc(ev.description||('by '+(ev.owner?ev.owner.display_name:'')))}
+        ${ev.starts_at?' · '+esc(new Date(ev.starts_at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):''}</span></span>
+        ${ev.mine?`<button class="followbtn" data-del-ev="${i}">Delete</button>`:''}</div>`).join('')
+      :'<p class="note">No events yet. Create one for your group, church, campus or business.</p>'}
+      <button class="primary" id="evNew" style="margin:16px 0 10px">New event</button>
+      <button class="primary" id="evClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+    $('#evNew').onclick=()=>eventComposer();
+    $('#evClose').onclick=closeSheet;
+    document.querySelectorAll('[data-del-ev]').forEach(el=>el.onclick=async()=>{
+      const ev=list[Number(el.dataset.delEv)];
+      if(!confirm('Delete this event?'))return;
+      try{await api('/api/events/'+ev.id,{method:'DELETE',offlineWhat:'delete this event'});
+        toast('Event deleted.');eventsSheet();}catch(e){toast(e.message);}});
+  }catch(e){sheet('<h2>Events</h2><p class="note">'+esc(e.message)+'</p>');}}
+async function broadcastSheet(){
+  if(!requireOnline('use broadcast'))return;
+  sheet('<h2>Broadcast lists</h2><p class="note">Loading…</p>');
+  try{const d=await api('/api/broadcasts');const lists=d.broadcasts||[];
+    sheet(`<h2>Broadcast lists</h2>
+      <p class="note" style="margin-bottom:12px">Send one message and it is delivered to each person in their own 1-on-1 chat. Broadcast messages are plain text and are marked “Broadcast” in the chat.</p>
+      ${lists.length?lists.map((bl,i)=>`<button class="row" data-broadcast="${i}" style="padding-left:2px;padding-right:2px">
+        <span class="chan-ic" style="background:#0d3b2e;color:#25d366">📣</span>
+        <span class="mid"><span class="name">${esc(bl.name||('Broadcast ('+bl.recipient_ids.length+')'))}</span>
+        <span class="last" style="display:block">${esc(bl.recipients.map(r=>r.display_name).join(', '))}</span></span></button>`).join('')
+      :'<p class="note">No broadcast lists yet.</p>'}
+      <button class="primary" id="bcNew" style="margin:16px 0 10px">New broadcast</button>
+      <button class="primary" id="bcClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+    $('#bcNew').onclick=()=>broadcastComposer(null);
+    $('#bcClose').onclick=closeSheet;
+    document.querySelectorAll('[data-broadcast]').forEach(el=>el.onclick=()=>
+      broadcastComposer(lists[Number(el.dataset.broadcast)]));
+  }catch(e){sheet('<h2>Broadcast lists</h2><p class="note">'+esc(e.message)+'</p>');}}
+async function broadcastComposer(list){
+  if(!requireOnline('use broadcast'))return;
+  sheet('<h2>'+(list?'Broadcast list':'New broadcast')+'</h2><p class="note">Loading people…</p>');
+  let people=[];
+  try{const [ud,cd]=await Promise.all([api('/api/users?q='),api('/api/contacts')]);
+    const byId=new Map();
+    for(const u of ud.users||[])byId.set(u.id,{id:u.id,name:u.display_name,
+      sub:'@'+u.username,avatar:u.avatar_url,online:u.online});
+    for(const c of cd.contacts||[])if(c.on_chatapp&&c.linked_user_id)
+      byId.set(c.linked_user_id,{id:c.linked_user_id,name:c.name,
+        sub:c.phone?c.phone+' · On ChatApp':'On ChatApp',
+        avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false});
+    people=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  }catch(e){sheet('<h2>New broadcast</h2><p class="note">'+esc(e.message)+'</p>');return;}
+  const chosen=new Set(list?list.recipient_ids:[]);
+  sheet(`<h2>${list?'Broadcast list':'New broadcast'}</h2>
+    <input type="text" id="bcName" placeholder="List name (optional), e.g. Customers" maxlength="80"
+      value="${esc(list?list.name||'':'')}">
+    <p class="note" style="margin-bottom:8px">Choose people. Your message goes to each person in their own chat.</p>
+    <div id="bcPeople">${people.length?people.map(u=>`<label class="checkrow">
+      <input type="checkbox" value="${u.id}" ${chosen.has(u.id)?'checked':''}>
+      ${avatarHTML(u.avatar,u.name,u.online)}
+      <span><b>${esc(u.name)}</b><br><span class="note">${esc(u.sub)}</span></span></label>`).join('')
+      :'<p class="note">No other people on ChatApp yet. Ask friends to join, then add them by phone number.</p>'}</div>
+    <textarea id="bcMessage" rows="3" placeholder="Write your broadcast message..." maxlength="4000"></textarea>
+    <button class="primary" id="bcSend" style="margin-bottom:10px">Send broadcast</button>
+    ${list?'<button class="primary" id="bcSave" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Save list only</button>':''}
+    ${list?'<button class="primary" id="bcDelete" style="margin-bottom:10px;background:#f0f2f5;color:#b3261e">Delete list</button>':''}
+    <button class="primary" id="bcCancel" style="background:#1f2c34;color:#e9edef">Cancel</button>`);
+  const picked=()=>[...document.querySelectorAll('#bcPeople input:checked')].map(x=>x.value);
+  const saveList=async()=>{
+    const ids=picked();
+    if(!ids.length)throw new Error('Choose at least one person for this broadcast.');
+    const body={name:$('#bcName').value.trim(),recipient_ids:ids};
+    if(list){const d=await api('/api/broadcasts/'+list.id,{method:'PATCH',body,
+        offlineWhat:'save this broadcast list'});return d.broadcast;}
+    const d=await api('/api/broadcasts',{method:'POST',body,
+      offlineWhat:'create this broadcast list'});return d.broadcast;};
+  $('#bcSend').onclick=async()=>{
+    const content=$('#bcMessage').value.trim();
+    if(!content)return toast('Write the broadcast message first.');
+    if(!requireOnline('send this broadcast'))return;
+    try{const bl=await saveList();
+      const d=await api('/api/broadcasts/'+bl.id+'/send',{method:'POST',
+        body:{content},offlineWhat:'send this broadcast'});
+      closeSheet();await refresh(false);
+      toast('Broadcast sent to '+d.sent_count+' '+(d.sent_count===1?'person':'people')+'.');
+    }catch(e){toast(e.message);}};
+  const sv=$('#bcSave');
+  if(sv)sv.onclick=async()=>{try{await saveList();toast('Broadcast list saved.');broadcastSheet();}
+    catch(e){toast(e.message);}};
+  const del=$('#bcDelete');
+  if(del)del.onclick=async()=>{if(!confirm('Delete this broadcast list?'))return;
+    try{await api('/api/broadcasts/'+list.id,{method:'DELETE',
+        offlineWhat:'delete this broadcast list'});
+      toast('Broadcast list deleted.');broadcastSheet();}catch(e){toast(e.message);}};
+  $('#bcCancel').onclick=broadcastSheet;}
+function disappearingSheet(c){
+  const cur=c.disappearing_seconds||0;
+  const btn=(v,label,sub)=>`<button class="actionbtn" data-disappear="${v}">
+    ${svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}
+    <span>${label}${cur===(v==='off'?0:v==='24h'?86400:604800)?' ✓':''}<br>
+    <span class="note">${sub}</span></span></button>`;
+  sheet(`<h2>Disappearing messages</h2>
+    <p class="note" style="margin-bottom:10px">New messages in this chat will disappear after the time you choose. Messages already sent stay.</p>
+    ${btn('off','Off','Messages stay in the chat')}
+    ${btn('24h','24 hours','New messages disappear after 1 day')}
+    ${btn('7d','7 days','New messages disappear after 1 week')}
+    <button class="actionbtn" id="disCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  document.querySelectorAll('[data-disappear]').forEach(b=>b.onclick=async()=>{
+    try{const d=await api('/api/conversations/'+c.id+'/prefs',{method:'PATCH',
+        body:{disappearing:b.dataset.disappear},offlineWhat:'change disappearing messages'});
+      const i=conversations.findIndex(x=>x.id===c.id);
+      if(i>=0)conversations[i]=d.conversation;
+      closeSheet();toast(b.dataset.disappear==='off'
+        ?'Disappearing messages off.':'Disappearing messages on for this chat.');
+      if(currentConv===c.id)loadMessages(false);
+    }catch(e){toast(e.message);}});
+  $('#disCancel').onclick=closeSheet;}
+function settingsScreen(){
+  settingsOpen=true;closeSheet();
+  const scr=$('#settingsScreen');scr.classList.remove('hidden');
+  const aboutText=(me&&me.about)||'';
+  const row=(id,icon,title,sub,cls)=>`<button class="set-row ${cls||''}" id="${id}" data-set-search="${esc((title+' '+(sub||'')).toLowerCase())}">
+    <span class="s-ic">${icon}</span><span class="s-mid">
+    <span class="s-title">${title}</span>${sub?`<span class="s-sub">${sub}</span>`:''}</span></button>`;
+  $('#settingsBody').innerHTML=`
+  <div class="set-head">
+    <div class="set-doodles" aria-hidden="true">✿ ♡ ☁ ✎ ♪ ☾ ✿ ♡ ☁ ✎ ♪ ☾ ✿ ♡ ☁ ✎ ♪ ☾ ✿ ♡ ☁ ✎ ♪ ☾</div>
+    <div class="set-topbar">
+      <button class="iconbtn" id="setBack" aria-label="Back">${svgIcon('<path d="M19 12H5m6-7-7 7 7 7"/>')}</button>
+      <span class="spacer"></span>
+      <button class="iconbtn" id="setSearchBtn" aria-label="Search settings">${SEARCH_ICON}</button>
+      <button class="iconbtn" id="setQrBtn" aria-label="My ChatApp code">${QR_ICON}</button>
+      <button class="iconbtn" id="setEditBtn" aria-label="Edit profile">${PENCIL_ICON}</button>
+    </div>
+    <button class="set-about-bubble" id="setAboutBubble" aria-label="Edit your About">
+      ${aboutText?esc(aboutText):'<span class="dim">Right now I\'m...</span>'}</button>
+    <div class="set-photo-wrap">
+      <button class="set-photo-btn" id="setPhotoBtn" aria-label="Change profile picture" title="Change profile picture">
+        ${avatarHTML(me.avatar_url,me.display_name)}<span class="pf-camera">${CAMERA_ICON}</span></button>
+    </div>
+    <button class="set-name" id="setNameBtn">${esc(me.display_name)} <span class="chev">⌄</span></button>
+    <div class="set-sub">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</div>
+  </div>
+  <div class="set-search hidden" id="setSearchWrap">${SEARCH_ICON}
+    <input id="setSearch" placeholder="Search settings"></div>
+  ${row('setDevices',svgIcon('<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M7 19h6M10 15v4M19 9h2v10h-2"/>'),
+    'Linked devices','Use ChatApp on other devices')}
+  ${row('setAccount',svgIcon('<circle cx="9" cy="14" r="5"/><path d="m12.5 10.5 8-8M17 5l3 3M14.5 7.5l2.5 2.5"/>'),
+    'Account','Security notifications, change number')}
+  ${row('setPrivacy',svgIcon('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+    'Privacy','Blocked accounts, disappearing messages')}
+  <div class="set-section">General</div>
+  <div class="set-theme">${themeHTML()}</div>
+  ${row('setNotifications',svgIcon('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15ZM10 21a2.2 2.2 0 0 0 4 0"/>'),
+    'Notifications','Message, group and call notifications')}
+  ${row('setStarred',STAR_ICON,'Starred messages','Messages you starred')}
+  ${row('setInstall',svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>'),
+    'Install app','Add ChatApp to your home screen')}
+  ${row('setHelp',svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17.5v.5"/>'),
+    'Help','How ChatApp works')}
+  ${row('setLogout',svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>'),
+    'Sign out','You will sign in again next time','danger')}
+  <div style="padding:18px 22px 4px;text-align:center"><p class="note" style="font-weight:700;color:inherit">About the owner</p><p class="note" style="margin-top:6px;line-height:1.6">Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.</p><p class="note" style="margin-top:8px">ChatApp by Muoneke Azubuike Barrack<br>Owner: Muoneke Azubuike Barrack</p></div>
+  <div style="height:26px"></div>`;
+  $('#setBack').onclick=closeSettings;
+  $('#setSearchBtn').onclick=()=>{const w=$('#setSearchWrap');
+    w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#setSearch').focus();};
+  $('#setSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();
+    document.querySelectorAll('[data-set-search]').forEach(el=>{
+      el.style.display=(!q||el.dataset.setSearch.includes(q))?'':'none';});};
+  $('#setQrBtn').onclick=myCodeSheet;
+  $('#setEditBtn').onclick=()=>profileSheet();
+  $('#setNameBtn').onclick=()=>profileSheet();
+  $('#setAboutBubble').onclick=()=>aboutEditor();
+  $('#setPhotoBtn').onclick=()=>profilePhotoOptions(null);
+  $('#setDevices').onclick=linkedDevicesSheet;
+  $('#setAccount').onclick=accountSheet;
+  $('#setPrivacy').onclick=privacySheet;
+  $('#setNotifications').onclick=notificationsSheet;
+  $('#setStarred').onclick=starredSheet;
+  $('#setInstall').onclick=installSheet;
+  $('#setHelp').onclick=helpSheet;
+  $('#setLogout').onclick=()=>{closeSettings();logout();};
+  bindThemeButtons($('#settingsBody'));}
+function closeSettings(){settingsOpen=false;$('#settingsScreen').classList.add('hidden');}
+function accountSheet(){
+  sheet(`<h2>Account</h2>
+  <p class="note" style="margin-bottom:14px">Security notifications, change number, password and your favorite question.</p>
+  <div class="field"><label>Change number</label><div id="accPhoneWrap"></div>
+    <div class="hint">One phone number is for one ChatApp account only. People who have your new number can add and chat you by it.</div></div>
+  <button class="primary" id="accSaveNumber" style="margin-bottom:14px">Save new number</button>
+  <button class="actionbtn" id="accSecurity">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Security notifications</button>
+  <button class="actionbtn" id="accFavorite">${svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')}${me.has_security_question?'Change favorite question':'Set favorite color/food question'}</button>
+  <button class="actionbtn" id="accChangePw">${svgIcon('<circle cx="9" cy="14" r="5"/><path d="m12.5 10.5 8-8"/>')}Change password</button>
+  <button class="primary" id="accClose" style="margin-top:14px;background:#1f2c34;color:#e9edef">Close</button>`);
+  mountPhoneField('accPhoneWrap','accPhone',me.phone||'');
+  $('#accSaveNumber').onclick=async()=>{
+    if(!requireOnline('change your number'))return;
+    const phone=getPhoneValue('accPhone');
+    if(!phone.replace(/\D/g,''))return toast('Enter your new phone number.');
+    try{const d=await api('/api/me',{method:'PATCH',body:{phone},
+        offlineWhat:'change your number'});
+      me=d.profile;saveSession();updateHeaderAvatar();
+      toast('Phone number saved.');backToSettingsOrProfile();
+    }catch(e){toast(e.message);}};
+  $('#accSecurity').onclick=()=>{sheet(`<h2>Security notifications</h2>
+    <p class="note" style="margin-bottom:14px">🔒 1-on-1 chats are end-to-end encrypted. Open a 1-on-1 chat, tap the person's name, then <b>Verify encryption</b> to compare safety numbers. ChatApp warns you in the chat if a person's encryption key changes.<br><br>Groups, channels and status are not end-to-end encrypted yet.</p>
+    <button class="primary" id="secNotifClose">Done</button>`);
+    $('#secNotifClose').onclick=accountSheet;};
+  $('#accFavorite').onclick=securityQuestionSheet;
+  $('#accChangePw').onclick=changePasswordSheet;
+  $('#accClose').onclick=backToSettingsOrProfile;}
+function notificationsSheet(){
+  const perm=('Notification' in window)?Notification.permission:'unsupported';
+  const on=storedGet('chatapp_notifications')!=='off';
+  sheet(`<h2>Notifications</h2>
+  <p class="note" style="margin-bottom:14px">ChatApp rings and vibrates for calls while the app is open.
+  If ChatApp is fully closed, calls and messages show when you open it again (push notifications are not added yet).</p>
+  <label class="saved-check"><input type="checkbox" id="notifOn" ${on?'checked':''}>
+    <span><b>Call ringing and vibration</b><br>
+    <span class="note">Ring and vibrate when someone calls you.</span></span></label>
+  <p class="note" style="margin-bottom:14px">Browser notification permission: <b>${esc(perm)}</b></p>
+  ${perm==='default'?'<button class="primary" id="notifAsk" style="margin-bottom:10px">Allow notifications</button>':''}
+  <button class="primary" id="notifClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  $('#notifOn').onchange=e=>{try{localStorage.setItem('chatapp_notifications',
+    e.target.checked?'on':'off');}catch(err){}
+    toast(e.target.checked?'Call ringing on.':'Call ringing off.');};
+  const ask=$('#notifAsk');
+  if(ask)ask.onclick=async()=>{try{await Notification.requestPermission();}catch(e){}
+    notificationsSheet();};
+  $('#notifClose').onclick=backToSettingsOrProfile;}
+function helpSheet(){
+  sheet(`<h2>Help</h2>
+  <p class="note" style="line-height:1.7;margin-bottom:14px">
+  • Tap the green <b>+</b> button to select a contact. Add people by <b>phone number</b> — username is optional.<br>
+  • One phone number creates one account only. You sign in once and stay signed in.<br>
+  • Forgot password? Answer your favorite color/food question. No code.<br>
+  • ChatApp works online only: without data you can enter and read, but you cannot send.<br>
+  • Voice/video calls and group calls (up to 5 people) work with people in other countries. Everyone needs data and ChatApp open.<br>
+  • Tap your picture in Settings to change it. Tap the About bubble to write what you are up to.</p>
+  <p class="note" style="line-height:1.6;margin-bottom:14px"><b>About the owner:</b> Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.</p>
+  <button class="primary" id="helpInstall" style="margin-bottom:10px">Install app</button>
+  <button class="primary" id="helpClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  $('#helpInstall').onclick=installSheet;
+  $('#helpClose').onclick=backToSettingsOrProfile;}
+function aboutEditor(){
+  closeSheet();
+  const scr=$('#aboutScreen');scr.classList.remove('hidden');
+  const suggestions=[
+    ['✅','Available'],['🔴','Busy'],['💼','At work'],['😴','Sleeping'],
+    ['✈️','Traveling'],['💪','At the gym'],['🌙','Away, leave a message'],
+    ['🌱','It can only get better']];
+  const dur=me.about_duration||'always';
+  const aud=me.about_audience||(me.privacy&&me.privacy.about)||'everyone';
+  $('#aboutBody').innerHTML=`
+  <div class="about-head">
+    <button class="iconbtn" id="aboutBack" aria-label="Back">${svgIcon('<path d="M19 12H5m6-7-7 7 7 7"/>')}</button>
+    <h2>About</h2>
+  </div>
+  <div class="about-body">
+    <div class="about-input">
+      <button class="emoji-btn" id="aboutEmojiBtn" aria-label="Add emoji">😊</button>
+      <input id="aboutText" maxlength="200" placeholder="Share what you're up to..."
+        value="${esc(me.about||'')}" autocomplete="off">
+    </div>
+    <div class="about-emoji-row hidden" id="aboutEmojiRow">
+      ${['😊','❤️','🙏','🔥','💼','🌙','✈️','💪','🎵','⚽'].map(e=>
+        `<button type="button" data-about-emoji="${e}" aria-label="Add ${e}">${e}</button>`).join('')}
+    </div>
+    <div class="about-pills">
+      <label class="about-pill">${svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}
+        <select id="aboutDuration" aria-label="About duration">
+          <option value="1h" ${dur==='1h'?'selected':''}>1 hour</option>
+          <option value="1day" ${dur==='1day'?'selected':''}>1 day</option>
+          <option value="1week" ${dur==='1week'?'selected':''}>1 week</option>
+          <option value="always" ${dur==='always'?'selected':''}>Always</option>
+        </select></label>
+      <label class="about-pill">${svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/>')}
+        <select id="aboutAudience" aria-label="Who can see my About">
+          <option value="everyone" ${aud==='everyone'?'selected':''}>Everyone</option>
+          <option value="contacts" ${aud==='contacts'?'selected':''}>My contacts</option>
+          <option value="nobody" ${aud==='nobody'?'selected':''}>Nobody</option>
+        </select></label>
+    </div>
+    <p class="note">Your About disappears after the time you choose. “Always” keeps it until you change it.</p>
+    <div class="about-sugg-h">Suggestions</div>
+    ${suggestions.map(([ic,text])=>`<button class="about-sugg" data-about-sugg="${esc(text)}">
+      <span class="a-ic">${ic}</span><span>${esc(text)}</span></button>`).join('')}
+  </div>
+  <div class="about-preview">
+    <div class="p-mid"><div class="p-label">Preview</div>
+      <div class="p-text" id="aboutPreview">${esc(me.about||"Right now I'm...")}</div></div>
+    <button class="about-check" id="aboutSave" aria-label="Save About">
+      ${svgIcon('<path d="m5 13 4.5 4.5L19 8"/>')}</button>
+  </div>`;
+  const input=$('#aboutText'),preview=$('#aboutPreview');
+  const paint=()=>{preview.textContent=input.value.trim()||"Right now I'm...";};
+  input.oninput=paint;paint();
+  $('#aboutBack').onclick=closeAboutEditor;
+  $('#aboutEmojiBtn').onclick=()=>$('#aboutEmojiRow').classList.toggle('hidden');
+  document.querySelectorAll('[data-about-emoji]').forEach(b=>b.onclick=()=>{
+    input.value=(input.value+b.dataset.aboutEmoji+' ').slice(0,200);paint();input.focus();});
+  document.querySelectorAll('[data-about-sugg]').forEach(b=>b.onclick=()=>{
+    input.value=b.dataset.aboutSugg;paint();input.focus();});
+  $('#aboutSave').onclick=async()=>{
+    if(!requireOnline('save your About'))return;
+    try{const d=await api('/api/me',{method:'PATCH',offlineWhat:'save your About',
+        body:{about:input.value.trim(),about_duration:$('#aboutDuration').value,
+          about_audience:$('#aboutAudience').value}});
+      me=d.profile;saveSession();toast('About saved.');
+      closeAboutEditor();
+      if(settingsOpen)settingsScreen();
+      refresh(false);
+    }catch(e){toast(e.message);}};}
+function closeAboutEditor(){$('#aboutScreen').classList.add('hidden');}
 async function logout(){ // explicit Sign out: end session on server + this phone
   if(callState||incomingCall)await endCurrentCall(true);
   const t=token;
@@ -2759,7 +3231,7 @@ async function logout(){ // explicit Sign out: end session on server + this phon
   try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||k.startsWith('chatapp_draft_'))
     .forEach(k=>localStorage.removeItem(k));}catch(e){}
   document.body.classList.remove('conv-open');document.body.classList.add('no-session');
-  $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();}
+  $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();closeSettings();closeAboutEditor();}
 
 /* ---------- conversation ---------- */
 async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');
@@ -2775,11 +3247,13 @@ function convInfoSheet(){const c=conversations.find(x=>x.id===currentConv);if(!c
     ${other&&other.about?`<p style="margin-top:8px">${esc(other.about)}</p>`:''}</div>
     <button class="actionbtn" id="ciMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
     <button class="actionbtn" id="ciArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
+    <button class="actionbtn" id="ciDisappear">${svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}Disappearing messages${c.disappearing_seconds?' · '+(c.disappearing_seconds>=604800?'7 days':'24 hours'):''}</button>
     ${c.other_user_id?`<button class="actionbtn" id="ciVerify">${LOCK_ICON}Verify encryption</button>`:''}
     ${c.is_group?'<p class="note" style="margin:8px 2px">👥 Group chats are not end-to-end encrypted yet. 1-on-1 chats are encrypted.</p>':''}
     ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="ciBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}
     <button class="actionbtn" id="ciCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
   $('#ciMute').onclick=()=>muteSheet(c);
+  $('#ciDisappear').onclick=()=>disappearingSheet(c);
   $('#ciArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
   const vf=$('#ciVerify');if(vf)vf.onclick=()=>verifyEncryptionSheet(c);
   const bl=$('#ciBlock');if(bl)bl.onclick=()=>toggleBlock(c);
@@ -2800,12 +3274,14 @@ $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
   <button class="actionbtn" id="cmArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
   <button class="actionbtn" id="cmMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
   ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="cmBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}`:''}
+  ${c?`<button class="actionbtn" id="cmDisappear">${svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}Disappearing messages</button>`:''}
   ${c&&c.other_user_id?`<button class="actionbtn" id="cmVerify">${LOCK_ICON}Verify encryption</button>`:''}
   <button class="actionbtn" id="cmCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
   <button class="actionbtn" id="cmInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>`);
   $('#cmInstall').onclick=installSheet;
   $('#cmCall').onclick=()=>callSheet($('#convName').textContent,currentConv);
   const cmv=$('#cmVerify');if(cmv&&c)cmv.onclick=()=>verifyEncryptionSheet(c);
+  const cmd=$('#cmDisappear');if(cmd&&c)cmd.onclick=()=>disappearingSheet(c);
   if(c){$('#cmPin').onclick=()=>chatPref(c,{pinned:!c.pinned});
     $('#cmFav').onclick=()=>chatPref(c,{favorite:!c.favorite});
     $('#cmArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
@@ -2935,6 +3411,7 @@ async function loadMessages(scroll){if(!currentConv)return;
     box.innerHTML='<div class="daypill"><span>Today</span></div>'+e2eBannerHTML(c)+d.messages.map(m=>`
       <div class="bubble ${m.sender_id===me.id?'me':''} ${m.deleted?'deleted':''}" data-mid="${m.id}">
         ${c.is_group&&m.sender_id!==me.id&&!m.deleted?`<div class="sender">${esc(m.sender_name)}</div>`:''}
+        ${m.broadcast&&!m.deleted?`<div class="fwd-label">📣 Broadcast</div>`:''}
         ${m.forwarded&&!m.deleted?`<div class="fwd-label">↪ Forwarded</div>`:''}
         ${m.reply_to&&!m.deleted?`<div class="quote"><b>${esc(m.reply_to.sender_id===me.id?'You':m.reply_to.sender_name)}</b><span>${esc(quoteText(m))}</span></div>`:''}
         ${!m.deleted&&isE2E(m)&&!m._plain?`<i>🔒 Encrypted message — cannot decrypt on this device. It was sent before this phone/computer was linked, or to another device. Open it on the device that received it.</i>`:''}
@@ -3261,8 +3738,8 @@ async function openSelectContact(){closeSheet();
 function renderSelectContact(q){
   const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
   const saved=contactsCache.map(c=>({kind:'contact',contact:c,
-    name:c.name,sub:c.on_chatapp?(c.phone?c.phone+' · On ChatApp'
-        :((c.profile&&c.profile.about)||('@'+(c.profile?c.profile.username:c.username))))
+    name:c.name,sub:c.on_chatapp?((c.profile&&c.profile.about)
+        ||(c.phone?c.phone+' · On ChatApp':'@'+(c.profile?c.profile.username:c.username)))
       :(c.phone||('@'+c.username))+' · not on ChatApp yet',
     avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}));
   const others=usersCache.filter(u=>!linkedIds.has(u.id)).map(u=>({kind:'user',user:u,
