@@ -4,8 +4,13 @@ Real chat app (not a demo): sign up, find people by username, 1-on-1 and group
 chats, image and voice-note messages, sent/delivered/read ticks, online and
 typing indicators, WhatsApp-style 24-hour Status (dark Add status screen
 with Text/Music/Layout/Voice, Camera + gallery, dark editor with optional
-caption, photo/video/voice/music/text/layout statuses), and Channels/Broadcasts with
-followers. Profile/Settings (display name, About line, photo, install help,
+caption, photo/video/voice/music/text/layout statuses; dark Updates screen
+with status preview cards, seen/unseen rings, Channels with unread badges;
+full-screen status viewer — tap My status card to play your statuses one
+after another, tap left/right to go back/forward, hold to pause, views
+pill + viewer list for the owner, download/share, delete own status),
+and Channels/Broadcasts with followers. Bottom navigation is
+Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
 sign out), reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. Communities lists the groups and channels you belong to.
 
@@ -65,12 +70,17 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   `deleted`/`deleted_at` for delete-for-everyone; older records still work)
 - `statuses` — `id, user_id, media_url, caption, expires_at`
   (plus `created_at`, `media_type` text|image|video|voice, `media_file`,
-  `text`, `background`, `text_overlay`; caption is always optional;
+  `text`, `background`, `text_overlay`, `music_name`; caption is always optional;
   expires exactly 24 hours after posting, then the record and its media
   file are deleted)
+- `status_views` — `id, status_id, viewer_id, viewed_at` (one record per
+  viewer per status, time updated on re-view; owner self-views are not
+  counted; records are deleted with the status after 24 hours or on
+  delete; only the owner can read the viewer list)
 - Extra: `credentials` (user_id, username, salt, password_hash — kept separate
   from profiles), `sessions` (hashed token, user_id, expires_at),
-  `channels`, `channel_followers`, `channel_posts`.
+  `channels`, `channel_followers`, `channel_posts`, `channel_reads`
+  (channel_id, user_id, last_read_at — drives channel unread badges).
 - Presence (online) and typing indicators are kept in server memory.
 - Ticks: ✓ sent, ✓✓ delivered (recipient fetched the chat list or is
   online), blue ✓✓ read (from `last_read_at`; in groups, when all other

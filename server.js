@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],channels:[],channel_followers:[],channel_posts:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -26,21 +26,29 @@ const STATUS_MIME={ 'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp',
   'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','video/3gpp':'.3gp',
   'audio/webm':'.webm','audio/ogg':'.ogg','audio/mp4':'.m4a','audio/mpeg':'.mp3','audio/wav':'.wav','audio/x-m4a':'.m4a','audio/aac':'.aac'};
 function statusMediaType(mime){return mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':'voice';}
-function statusView(st){return{id:st.id,user_id:st.user_id,
+function statusView(st,me){const views=db.status_views.filter(v=>v.status_id===st.id);
+  return{id:st.id,user_id:st.user_id,
   media_url:st.media_file?('/media/'+st.media_file):(st.media_url||''),
   media_type:st.media_type||(st.media_url?'image':'text'),
   caption:st.caption||'',text:st.text||'',background:st.background||'',
-  text_overlay:st.text_overlay||'',created_at:st.created_at,expires_at:st.expires_at,
+  text_overlay:st.text_overlay||'',music_name:st.music_name||'',created_at:st.created_at,expires_at:st.expires_at,
+  viewed_by_me:!!(me&&views.some(v=>v.viewer_id===me.id)),
+  views_count:(me&&st.user_id===me.id)?views.length:null,
   profile:publicProfile(profileById(st.user_id))};}
 function cleanupExpiredStatuses(){const t=now();let changed=false;
+  const expiredIds=new Set();
   db.statuses=db.statuses.filter(st=>{if(st.expires_at>t)return true;
-    changed=true;
+    changed=true;expiredIds.add(st.id);
     if(st.media_file){try{fs.unlinkSync(path.join(MEDIA_DIR,path.basename(st.media_file)));}catch{}}
     return false;});
+  const liveIds=new Set(db.statuses.map(st=>st.id));
+  const before=db.status_views.length;
+  db.status_views=db.status_views.filter(v=>liveIds.has(v.status_id)&&!expiredIds.has(v.status_id));
+  if(db.status_views.length!==before)changed=true;
   if(changed)save();return changed;}
 setInterval(()=>{try{cleanupExpiredStatuses();}catch{}},30*60*1000).unref();
 function makeStatus(me,fields){const st={id:id(),user_id:me.id,media_url:'',media_file:'',media_type:'text',
-  caption:'',text:'',background:'',text_overlay:'',...fields,created_at:now(),
+  caption:'',text:'',background:'',text_overlay:'',music_name:'',...fields,created_at:now(),
   expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
   db.statuses.push(st);save();return st;}
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
@@ -221,7 +229,7 @@ const server=http.createServer(async(req,res)=>{
      return json(res,404,{error:'Not found.'});}
    // ---- statuses (24 hours) ----
    if(p==='/api/statuses'&&req.method==='GET'){cleanupExpiredStatuses();
-     const list=db.statuses.map(statusView)
+     const list=db.statuses.map(st=>statusView(st,me))
        .sort((a,b)=>b.created_at.localeCompare(a.created_at));
      return json(res,200,{statuses:list});}
    // Raw binary upload for status photo/video/voice/music: streams to disk,
@@ -235,6 +243,7 @@ const server=http.createServer(async(req,res)=>{
      const caption=dec(req.headers['x-status-caption']).trim().slice(0,500); // optional
      const textOverlay=dec(req.headers['x-status-text-overlay']).trim().slice(0,200);
      const background=dec(req.headers['x-status-background']).trim().slice(0,40);
+     const musicName=dec(req.headers['x-status-music-name']).trim().slice(0,200);
      const filename=id()+ext;
      const dest=path.join(MEDIA_DIR,filename);
      const out=fs.createWriteStream(dest);
@@ -252,30 +261,57 @@ const server=http.createServer(async(req,res)=>{
          ?'This one is bigger than 80 MB. Please choose a shorter video (under 80 MB) and it will post.'
          :'That file did not come through. Please choose it again.'});}
      const st=makeStatus(me,{media_file:filename,media_type:statusMediaType(mime),
-       caption,text_overlay:textOverlay,background});
-     return json(res,201,{status:statusView(st)});}
+       caption,text_overlay:textOverlay,background,music_name:musicName});
+     return json(res,201,{status:statusView(st,me)});}
    if(p==='/api/statuses'&&req.method==='POST'){const b=await body(req);
      cleanupExpiredStatuses();
      const caption=String(b.caption||'').trim().slice(0,500); // always optional
      const text=String(b.text||'').trim().slice(0,700);
      const background=String(b.background||'').trim().slice(0,40);
      const textOverlay=String(b.text_overlay||'').trim().slice(0,200);
+     const musicName=String(b.music_name||'').trim().slice(0,200);
      // Text status (coloured background) — caption not needed.
      if(text&&!b.media_url){
-       const st=makeStatus(me,{media_type:'text',caption,text,background,text_overlay:textOverlay});
-       return json(res,201,{status:statusView(st)});}
+       const st=makeStatus(me,{media_type:'text',caption,text,background,text_overlay:textOverlay,music_name:musicName});
+       return json(res,201,{status:statusView(st,me)});}
      // Backward-compatible small data-URL photo status; caption optional.
      if(b.media_url){
        if(!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],6000000))
          return json(res,400,{error:'Please choose a photo for your status, or post it from the gallery so it can be prepared for posting.'});
-       const st=makeStatus(me,{media_url:b.media_url,media_type:'image',caption,background,text_overlay:textOverlay});
-       return json(res,201,{status:statusView(st)});}
+       const st=makeStatus(me,{media_url:b.media_url,media_type:'image',caption,background,text_overlay:textOverlay,music_name:musicName});
+       return json(res,201,{status:statusView(st,me)});}
      return json(res,400,{error:'Write something, or choose a photo, video or voice recording for your status.'});}
+   const stMatch=p.match(/^\/api\/statuses\/([\w-]+)(\/(view|views))?$/);
+   if(stMatch){cleanupExpiredStatuses();
+     const st=db.statuses.find(x=>x.id===stMatch[1]);
+     if(!st)return json(res,404,{error:'Status not found or it has expired.'});
+     if(stMatch[3]==='view'&&req.method==='POST'){
+       if(st.user_id!==me.id){const existing=db.status_views.find(v=>v.status_id===st.id&&v.viewer_id===me.id);
+         if(existing)existing.viewed_at=now();
+         else db.status_views.push({id:id(),status_id:st.id,viewer_id:me.id,viewed_at:now()});
+         save();}
+       return json(res,200,{ok:true,status:statusView(st,me)});}
+     if(stMatch[3]==='views'&&req.method==='GET'){
+       if(st.user_id!==me.id)return json(res,403,{error:'Only the person who posted this status can see its views.'});
+       const viewers=db.status_views.filter(v=>v.status_id===st.id)
+         .sort((a,b)=>b.viewed_at.localeCompare(a.viewed_at))
+         .map(v=>({viewer_id:v.viewer_id,viewed_at:v.viewed_at,profile:publicProfile(profileById(v.viewer_id))}))
+         .filter(v=>v.profile);
+       return json(res,200,{views_count:viewers.length,viewers});}
+     if(!stMatch[3]&&req.method==='DELETE'){
+       if(st.user_id!==me.id)return json(res,403,{error:'You can only delete your own status.'});
+       if(st.media_file){try{fs.unlinkSync(path.join(MEDIA_DIR,path.basename(st.media_file)));}catch{}}
+       db.statuses=db.statuses.filter(x=>x.id!==st.id);
+       db.status_views=db.status_views.filter(v=>v.status_id!==st.id);
+       save();return json(res,200,{ok:true,deleted:true});}
+     return json(res,404,{error:'Not found.'});}
    // ---- channels / broadcasts ----
    const channelView=ch=>({id:ch.id,owner_id:ch.owner_id,title:ch.title,description:ch.description,created_at:ch.created_at,
      owner:publicProfile(profileById(ch.owner_id)),
      followers:db.channel_followers.filter(f=>f.channel_id===ch.id).length,
      following:db.channel_followers.some(f=>f.channel_id===ch.id&&f.user_id===me.id),
+     unread:(()=>{const r=db.channel_reads.find(x=>x.channel_id===ch.id&&x.user_id===me.id);
+       return db.channel_posts.filter(x=>x.channel_id===ch.id&&x.author_id!==me.id&&(!r||x.created_at>r.last_read_at)).length;})(),
      last_post:(()=>{const posts=db.channel_posts.filter(x=>x.channel_id===ch.id);return posts.length?posts[posts.length-1]:null;})()});
    if(p==='/api/channels'&&req.method==='GET')return json(res,200,{channels:db.channels.map(channelView)});
    if(p==='/api/channels'&&req.method==='POST'){const b=await body(req);
@@ -284,17 +320,25 @@ const server=http.createServer(async(req,res)=>{
      const ch={id:id(),owner_id:me.id,title,description:String(b.description||'').trim().slice(0,300),created_at:now()};
      db.channels.push(ch);
      db.channel_followers.push({channel_id:ch.id,user_id:me.id,created_at:now()});
+     db.channel_reads.push({channel_id:ch.id,user_id:me.id,last_read_at:now()});
      save();return json(res,201,{channel:channelView(ch)});}
    const chMatch=p.match(/^\/api\/channels\/([\w-]+)\/(follow|posts)$/);
    if(chMatch){const ch=db.channels.find(c=>c.id===chMatch[1]);
      if(!ch)return json(res,404,{error:'Channel not found.'});
      if(chMatch[2]==='follow'&&req.method==='POST'){
        if(!db.channel_followers.some(f=>f.channel_id===ch.id&&f.user_id===me.id)){
-         db.channel_followers.push({channel_id:ch.id,user_id:me.id,created_at:now()});save();}
+         db.channel_followers.push({channel_id:ch.id,user_id:me.id,created_at:now()});
+         if(!db.channel_reads.some(r=>r.channel_id===ch.id&&r.user_id===me.id))
+           db.channel_reads.push({channel_id:ch.id,user_id:me.id,last_read_at:now()});
+         save();}
        return json(res,200,{channel:channelView(ch)});}
      if(chMatch[2]==='posts'&&req.method==='GET'){
        if(ch.owner_id!==me.id&&!db.channel_followers.some(f=>f.channel_id===ch.id&&f.user_id===me.id))
          return json(res,403,{error:'Follow this channel to read its posts.'});
+       const readRec=db.channel_reads.find(r=>r.channel_id===ch.id&&r.user_id===me.id);
+       if(readRec)readRec.last_read_at=now();
+       else db.channel_reads.push({channel_id:ch.id,user_id:me.id,last_read_at:now()});
+       save();
        return json(res,200,{channel:channelView(ch),
          posts:db.channel_posts.filter(x=>x.channel_id===ch.id).slice(-100)
            .map(x=>({...x,author:publicProfile(profileById(x.author_id))}))});}
