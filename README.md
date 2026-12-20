@@ -1,5 +1,9 @@
 # ChatApp — Version 2 (calls + end-to-end encryption + desktop sync) on Version 1
 
+**Owner / creator: Muoneke Azubuike Barrack.** ChatApp by Muoneke Azubuike Barrack.
+
+Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.
+
 **Version 2 Part 1 is voice + video calls** (1-on-1 and group, WebRTC):
 tap the phone/video icon in a 1-on-1 chat, call from a contact or chat
 menu, tap phone/video in a **group chat** to start a group call, or use
@@ -76,7 +80,7 @@ Calls remain usable in the left pane. Sign in on a computer browser
 with the same account and chats, contacts, status and call history
 sync from the server by polling; login stays persistent on desktop
 too, Enter sends and Shift+Enter makes a new line. **Linked devices**
-(Profile/Settings or Menu) lists every signed-in session with device
+(Settings or Menu) lists every signed-in session with device
 name, sign-in and last-active times, marks "this device", can remove
 one device, or sign out all other devices. Each linked computer also
 gets its own encryption device key (above).
@@ -106,12 +110,37 @@ full-screen status viewer — tap My status card to play your statuses one
 after another, tap left/right to go back/forward, hold to pause, views
 pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
-Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (big tappable profile picture with camera button — take photo or choose from gallery, square crop/zoom, remove photo; pencil-editable name and About, phone number and username shown, install help,
-sign out, **Change password**, and **favorite color/food question** set/change), reply-to-message quotes, delete-for-everyone on your own
+Chats / Updates / Communities / Calls; groups live under Communities.
+The Chats header three-dots menu is exactly: **New group, New broadcast,
+Linked devices, Starred, Read all, Events, Settings**. **Broadcast lists**
+are saved/reusable/editable (up to 50 people); one plain-text broadcast
+message is delivered individually into each recipient's own 1-on-1 chat
+(blocked/missing recipients are skipped and reported in the count).
+**Read all** marks every chat read. **Events** lists events, creates one,
+and deletes your own. **Settings** is a full screen like WhatsApp's
+(ChatApp branding): doodle-pattern header, search settings, QR/my code,
+pencil edit profile, an **About bubble** above the big profile picture
+(current About or “Right now I'm...”, tap to edit), display name below the
+picture (tap to edit name/phone/username), then Linked devices, Account
+(security notifications, change number with duplicate-number protection,
+password and favorite color/food question), Privacy (blocked accounts,
+disappearing messages, last seen/online, profile photo, About audience,
+read receipts), Theme, Notifications, Starred messages, Install app, Help
+and Sign out. Tapping the big picture uses the existing take-photo/gallery/
+square-crop/remove flow and returns to Settings. The **About editor** has a
+“Share what you're up to...” input with emoji, duration choices
+(1 hour / 1 day / 1 week / Always — expiry enforced server-side), audience
+Everyone / My contacts / Nobody (enforced server-side; “My contacts” means
+a saved linked contact or an existing 1-on-1 chat), generic Suggestions,
+and a Preview bar with a green check to save. About shows in the Settings
+bubble, contact info and the Select Contact list, subject to expiry and
+audience. **Disappearing messages** can be set per chat (chat info or chat
+menu: Off / 24 hours / 7 days); new normal, forwarded and broadcast
+messages in that chat then expire and are removed server-side when read. reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. **Message
 reactions** (❤️ 👍 😂 😮 😢 🙏 — tap again to remove, tap another to
 change, counts under the bubble, text/photo/voice, groups too),
-**star messages** (Starred messages screen in menu/Profile, tap to open
+**star messages** (Starred in the three-dots menu and Settings, tap to open
 the chat), **forward messages** (text/photo/voice to another chat or
 person, marked Forwarded), **archive chats** (Archived row with count at
 the top of Chats; a new message unarchives the chat), **mute chats**
@@ -119,8 +148,8 @@ the top of Chats; a new message unarchives the chat), **mute chats**
 not count on the Chats nav badge), **block/unblock** (from chat
 long-press, chat menu or tapping the chat header; blocked people cannot
 message you and you cannot message them until unblocked, their status is
-hidden, Blocked contacts list in Profile/Settings), and **Privacy
-settings** (last seen/online, profile photo, About: Everyone/Nobody;
+hidden, Blocked contacts list under Settings → Privacy), and **Privacy
+settings** (last seen/online, profile photo, About: Everyone/My contacts/Nobody;
 read receipts on/off — off is reciprocal, no blue ticks sent or seen;
 enforced server-side in every profile/message response). **WhatsApp-
 standard voice notes:** hold the mic to record with timer and live
@@ -128,7 +157,7 @@ waveform bars, slide left to cancel, slide up to lock hands-free, then
 pause/resume, delete or send; playback bubble has sender avatar + mic
 icon, waveform progress (tap waveform to seek), play/pause, 1×/1.5×/2×
 speed, duration, and the mic turns blue once the receiver has listened;
-works 1-on-1 and in groups, online-only guard preserved. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (header menu and Profile/Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
+works 1-on-1 and in groups, online-only guard preserved. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
 website. No build step.
@@ -294,12 +323,12 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   question, then answer + new password signs out other phones and signs
   in fresh, staying signed in as usual. Wrong answers get a plain
   error and attempts are rate-limited. Existing accounts with no
-  question are prompted in-app (banner + Profile/Settings) to set it
+  question are prompted in-app (banner + Settings) to set it
   with their current password; Settings can also change the question/
   answer. The UI says plainly: choose an answer only you know, and do
   not share it. There is no recovery code in the UI anymore and no
   email/SMS OTP.
-- **Worldwide use:** phone fields (signup, Profile/Settings, New contact)
+- **Worldwide use:** phone fields (signup, Settings, New contact)
   have a country-code selector (Nigeria +234 default, Ghana +233, Kenya
   +254, South Africa +27, UK +44, US/Canada +1, India +91 and many more,
   plus "Other country…" custom +code). Numbers are stored and matched in
@@ -364,3 +393,21 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   per-device static-key design, not the Signal double-ratchet protocol:
   if a device's private key were stolen, past messages wrapped for that
   device could be read. Phone OTP sign-in is still not built.
+
+
+## Install from Chrome / find on Google
+
+Live link: https://chatapp-website-production.up.railway.app/
+
+ChatApp is a PWA: open the live link in Chrome, tap the three dots ⋮, then
+**Install app** (or **Add to Home screen**), then **Install/Add**. The green
+ChatApp icon appears on the home screen. No Play Store or Apple Store needed.
+On computer Chrome, use the install icon in the address bar. On iPhone
+Safari: Share → Add to Home Screen.
+
+For Google Search, the page carries title/description/canonical/Open Graph
+tags, `robots.txt`, `sitemap.xml`, and schema.org WebApplication structured
+data naming the author/creator as Muoneke Azubuike Barrack. After deployment the owner
+submits the sitemap in Google Search Console; whether and when ChatApp
+appears in Google Search, and how it is displayed, is Google's decision —
+indexing can take days or weeks and is not guaranteed.

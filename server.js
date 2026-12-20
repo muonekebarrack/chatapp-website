@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[],group_calls:[],device_keys:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[],group_calls:[],device_keys:[],broadcasts:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -71,17 +71,36 @@ const PHONE_TAKEN_MSG='This phone number is already used for a ChatApp account. 
 // Enforced here on the server in every profile/message response.
 const privacyOf=p=>({last_seen:['everyone','nobody'].includes(p&&p.privacy_last_seen)?p.privacy_last_seen:'everyone',
   photo:['everyone','nobody'].includes(p&&p.privacy_photo)?p.privacy_photo:'everyone',
-  about:['everyone','nobody'].includes(p&&p.privacy_about)?p.privacy_about:'everyone',
+  about:['everyone','contacts','nobody'].includes(p&&(p.about_audience||p.privacy_about))?(p.about_audience||p.privacy_about):'everyone',
   read_receipts:!(p&&p.read_receipts===false)});
+// About ("Share what you're up to...") can expire after 1 hour / 1 day /
+// 1 week (or stay always) and can be shown to Everyone, My contacts or
+// Nobody. Expiry and audience are enforced here on the server in every
+// profile response (settings bubble, contact info, select-contact list).
+const ABOUT_DURATIONS={'1h':3600,'1hour':3600,'1day':86400,'1week':604800,'always':0};
+const aboutExpired=p=>!!(p&&p.about_expires_at&&new Date(p.about_expires_at)<=new Date());
+function isContactOf(ownerId,viewerId){
+  if(!ownerId||!viewerId||ownerId===viewerId)return true;
+  if(db.contacts.some(c=>(c.owner_id===ownerId&&c.linked_user_id===viewerId)||
+    (c.owner_id===viewerId&&c.linked_user_id===ownerId)))return true;
+  return db.conversations.some(c=>!c.is_group&&isMember(c.id,ownerId)&&isMember(c.id,viewerId));}
+function aboutVisible(p,viewerId){
+  if(!p||!p.about||aboutExpired(p))return false;
+  if(viewerId&&p.id===viewerId)return true;
+  const aud=privacyOf(p).about;
+  if(aud==='nobody')return false;
+  if(aud==='contacts')return isContactOf(p.id,viewerId);
+  return true;}
 const blockedBy=(blockerId,blockedId)=>db.blocks.some(b=>b.blocker_id===blockerId&&b.blocked_id===blockedId);
 const blockBetween=(a,b)=>a!==b&&(blockedBy(a,b)||blockedBy(b,a));
 const publicProfile=(p,selfId)=>{if(!p)return null;
   const isSelf=!!(selfId&&p.id===selfId);const priv=privacyOf(p);
   return{id:p.id,username:p.username,display_name:p.display_name,
   avatar_url:(isSelf||priv.photo==='everyone')?(p.avatar_url||''):'',
-  about:(isSelf||priv.about==='everyone')?(p.about||''):'',
+  about:aboutVisible(p,selfId)?(p.about||''):'',
   ...(isSelf?{phone:p.phone||'',needs_phone:!p.phone,theme:p.theme||'dark',privacy:priv,
-    has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash,
+about_duration:p.about_duration||'always',about_audience:priv.about,
+    about_expires_at:aboutExpired(p)?null:(p.about_expires_at||null),
     ...securityQuestionInfo(db.credentials.find(c=>c.user_id===p.id))}:{}),
   ...(selfId&&!isSelf?{blocked_by_me:blockedBy(selfId,p.id)}:{}),
   has_e2e_key:db.device_keys.some(k=>k.user_id===p.id),
@@ -119,30 +138,12 @@ function makeStatus(me,fields){const st={id:id(),user_id:me.id,media_url:'',medi
   expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
   db.statuses.push(st);save();return st;}
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
-// ---- account recovery (no email/SMS OTP: codes cost money) ----
-// Sign up once and the account is stored on the server. At signup the
-// user is shown ONE strong recovery code to save; only a scrypt hash of
-// it is stored. Forgot password = username/phone + recovery code + new
-// password. Codes are single-use: a successful reset (or regenerating in
-// Settings) replaces the code, and the new code is shown once.
-const RECOVERY_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
-function makeRecoveryCode(){const groups=[];
-  for(let g=0;g<4;g++){let part='';
-    for(let i=0;i<4;i++)part+=RECOVERY_ALPHABET[crypto.randomInt(RECOVERY_ALPHABET.length)];
-    groups.push(part);}
-  return groups.join('-');} // e.g. K7QX-9M2P-4R8T-W3ZD (16 chars, ~80 bits)
-const normalizeRecoveryCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function setRecoveryCode(cred){const code=makeRecoveryCode();
-  cred.recovery_salt=crypto.randomBytes(16).toString('hex');
-  cred.recovery_hash=hashPassword(normalizeRecoveryCode(code),cred.recovery_salt);
-  cred.recovery_created_at=now();return code;}
+// ---- account recovery: favorite color/food question, no code ----
 function verifySecret(given,salt,hashHex){
   if(!salt||!hashHex)return false;
   const a=Buffer.from(hashPassword(String(given||''),salt)),b=Buffer.from(hashHex);
   return a.length===b.length&&crypto.timingSafeEqual(a,b);}
 const verifyPassword=(cred,pw)=>!!cred&&verifySecret(pw,cred.salt,cred.password_hash);
-const verifyRecoveryCode=(cred,code)=>!!cred&&
-  verifySecret(normalizeRecoveryCode(code),cred.recovery_salt,cred.recovery_hash);
 // ---- security question (favorite color / food) replaces recovery code ----
 // Muoneke asked for no code again: to change a forgotten password the
 // user answers their own question, e.g. "What is your favorite color?"
@@ -224,6 +225,16 @@ function authUser(req){const t=(req.headers.authorization||'').replace(/^Bearer\
   presence.set(p.id,Date.now());p.last_seen_at=now();return p;}
 const membersOf=cid=>db.conversation_members.filter(m=>m.conversation_id===cid);
 const isMember=(cid,uid)=>membersOf(cid).some(m=>m.user_id===uid);
+// Disappearing messages (per chat: off / 24 hours / 7 days). Only
+// messages sent while the setting is on get an expiry; expired ones are
+// removed lazily whenever chats/messages are read.
+function cleanupDisappearing(){const t=now();
+  const gone=new Set(db.messages.filter(m=>m.expires_at&&m.expires_at<=t).map(m=>m.id));
+  if(!gone.size)return false;
+  db.messages=db.messages.filter(m=>!gone.has(m.id));
+  db.reactions=db.reactions.filter(r=>!gone.has(r.message_id));
+  db.starred=db.starred.filter(x=>!gone.has(x.message_id));
+  save();return true;}
 function validDataUrl(v,kinds,maxChars){if(!v)return true;if(typeof v!=='string'||v.length>maxChars)return false;
   const kind=kinds.find(k=>v.startsWith('data:'+k+';base64,'));if(!kind)return false;
   const payload=v.slice(('data:'+kind+';base64,').length);
@@ -261,8 +272,8 @@ function publicMessage(m,viewerId){const sender=profileById(m.sender_id);
     type:m.type,content:m.deleted?'This message was deleted':m.type==='e2e'?'':m.content,
     media_url:m.deleted||m.type==='e2e'?'':m.media_url,
     e2e:(!m.deleted&&m.type==='e2e'&&m.e2e)?m.e2e:null,
-    created_at:m.created_at,tick:tickFor(m),reply_to_id:m.reply_to_id||null,reply_to:replyPreview(m),deleted:!!m.deleted,
-    forwarded:!!m.forwarded,forwarded_from_name:m.forwarded_from_name||'',
+    created_at:m.created_at,expires_at:m.expires_at||null,tick:tickFor(m),reply_to_id:m.reply_to_id||null,reply_to:replyPreview(m),deleted:!!m.deleted,
+    forwarded:!!m.forwarded,forwarded_from_name:m.forwarded_from_name||'',broadcast:!!m.broadcast_id,
     voice_duration:((m.type==='voice'||m.type==='e2e')&&m.voice_duration)?m.voice_duration:null,
     voice_peaks:((m.type==='voice'||m.type==='e2e')&&Array.isArray(m.voice_peaks))?m.voice_peaks:[],
     voice_listened_by_me:!!(viewerId&&Array.isArray(m.listened_by)&&m.listened_by.includes(viewerId)),
@@ -284,7 +295,8 @@ function conversationView(conv,me){const mem=membersOf(conv.id);
   return{id:conv.id,is_group:conv.is_group,is_self:isSelf,title,created_at:conv.created_at,avatar_url:avatar,online,
     pinned:!!(myMem&&myMem.pinned),favorite:!!(myMem&&myMem.favorite),
     archived:!!(myMem&&myMem.archived),muted,muted_until:muted?myMem.muted_until:null,
-    other_user_id:otherId,blocked_by_me:!!(otherId&&blockedBy(me.id,otherId)),
+other_user_id:otherId,blocked_by_me:!!(otherId&&blockedBy(me.id,otherId)),
+    disappearing_seconds:conv.disappearing_seconds||0,
     // E2E is 1-on-1 only for now. Groups/channels/status stay
     // server-readable and the UI must not claim a lock there.
     e2e_supported:!conv.is_group&&!!otherId&&db.device_keys.some(k=>k.user_id===otherId),
@@ -430,7 +442,7 @@ const server=http.createServer(async(req,res)=>{
      const username=normalizeUsername(b.username);
      const display=String(b.display_name||'').trim().slice(0,60);
      const pw=String(b.password||'');
-     if(!/^[a-z0-9_]{3,24}$/.test(username))return json(res,400,{error:'Username must be 3-24 letters, numbers or underscore, for example muoneke_1.',code:'bad_username'});
+     if(!/^[a-z0-9_]{3,24}$/.test(username))return json(res,400,{error:'Username must be 3-24 letters, numbers or underscore, for example yourname_1.',code:'bad_username'});
      if(!display)return json(res,400,{error:'Enter your display name.'});
      if(pw.length<6)return json(res,400,{error:'Password is too short. Use at least 6 characters.',code:'password_too_short'});
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
@@ -448,7 +460,7 @@ const server=http.createServer(async(req,res)=>{
      // password. Answer is stored hashed only.
      const sec=validSecurityInput(b);
      if(sec.error)return json(res,400,{error:sec.error,code:sec.code});
-     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',privacy_last_seen:'everyone',privacy_photo:'everyone',privacy_about:'everyone',read_receipts:true,last_seen_at:now()};
+     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',privacy_last_seen:'everyone',privacy_photo:'everyone',privacy_about:'everyone',about_audience:'everyone',about_duration:'always',about_expires_at:null,read_receipts:true,last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      const cred={user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)};
@@ -542,18 +554,6 @@ const server=http.createServer(async(req,res)=>{
      setSecurityQuestion(cred,sec.question,sec.answer);save();
      return json(res,200,{ok:true,profile:publicProfile(me,me.id),
        message:'Your favorite question is saved. Use it if you forget your password.'});}
-   if(p==='/api/auth/recovery-code'&&req.method==='POST'){const b=await body(req);
-     // Generate/regenerate the recovery code (also how existing users who
-     // signed up before recovery codes get their first one). Requires the
-     // current password; any old code stops working immediately.
-     const key='recovery|'+me.id;
-     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
-     const cred=db.credentials.find(c=>c.user_id===me.id);
-     if(!verifyPassword(cred,String(b.password||''))){noteFailedAttempt(key,5);
-       return json(res,401,{error:'That password is not correct.'});}
-     attempts.delete(key);
-     const recoveryCode=setRecoveryCode(cred);save();
-     return json(res,200,{recovery_code:recoveryCode,profile:publicProfile(me,me.id)});}
    if(p==='/api/auth/change-password'&&req.method==='POST'){const b=await body(req);
      const newPw=String(b.new_password||'');
      if(newPw.length<6)return json(res,400,{error:'New password must be at least 6 characters.'});
@@ -581,7 +581,23 @@ const server=http.createServer(async(req,res)=>{
      const pending={};
      if(b.display_name!==undefined){const display=String(b.display_name||'').trim().slice(0,60);
        if(!display)return json(res,400,{error:'Enter your display name.'});pending.display_name=display;}
-     if(b.about!==undefined)pending.about=String(b.about||'').trim().slice(0,200);
+     let aboutTouched=false;
+     if(b.about!==undefined){pending.about=String(b.about||'').trim().slice(0,200);aboutTouched=true;}
+     if(b.about_duration!==undefined){
+       if(!Object.prototype.hasOwnProperty.call(ABOUT_DURATIONS,b.about_duration))
+         return json(res,400,{error:'About duration must be 1h, 1day, 1week or always.'});
+       pending.about_duration=b.about_duration;aboutTouched=true;}
+     if(b.about_audience!==undefined){
+       if(!['everyone','contacts','nobody'].includes(b.about_audience))
+         return json(res,400,{error:'About audience must be everyone, contacts or nobody.'});
+       pending.about_audience=b.about_audience;pending.privacy_about=b.about_audience;}
+     if(aboutTouched){
+       const finalAbout=pending.about!==undefined?pending.about:(aboutExpired(me)?'':(me.about||''));
+       const dur=pending.about_duration||me.about_duration||'always';
+       const secs=ABOUT_DURATIONS[dur]||0;
+       pending.about=finalAbout;
+       pending.about_expires_at=(finalAbout&&secs)
+         ?new Date(Date.now()+secs*1000).toISOString():null;}
      if(b.theme!==undefined){if(!['light','dark','system'].includes(b.theme))
        return json(res,400,{error:'Theme must be light, dark or system.'});pending.theme=b.theme;}
      // Privacy: accept {privacy:{last_seen,photo,about,read_receipts}}
@@ -590,9 +606,10 @@ const server=http.createServer(async(req,res)=>{
      const privFields=[['last_seen','privacy_last_seen'],['photo','privacy_photo'],['about','privacy_about']];
      for(const[key,field]of privFields){
        const val=privIn[key]!==undefined?privIn[key]:b[field];
-       if(val!==undefined){if(!['everyone','nobody'].includes(val))
+       if(val!==undefined){const allowed=key==='about'?['everyone','contacts','nobody']:['everyone','nobody'];
+         if(!allowed.includes(val))
          return json(res,400,{error:'Privacy choices must be everyone or nobody.'});
-         pending[field]=val;}}
+         pending[field]=val;if(key==='about')pending.about_audience=val;}}
      const rr=privIn.read_receipts!==undefined?privIn.read_receipts:b.read_receipts;
      if(rr!==undefined){if(typeof rr!=='boolean')
        return json(res,400,{error:'Read receipts must be true or false.'});
@@ -734,7 +751,7 @@ const server=http.createServer(async(req,res)=>{
      db.blocks=db.blocks.filter(b=>!(b.blocker_id===me.id&&b.blocked_id===blockMatch[1]));
      save();return json(res,200,{ok:true,blocked:false,removed:before-db.blocks.length});}
    // ---- starred messages ----
-   if(p==='/api/starred'&&req.method==='GET'){
+   if(p==='/api/starred'&&req.method==='GET'){cleanupDisappearing();
      const list=db.starred.filter(x=>x.user_id===me.id)
        .sort((a,b)=>b.created_at.localeCompare(a.created_at))
        .map(x=>{const msg=db.messages.find(m=>m.id===x.message_id);
@@ -804,8 +821,85 @@ const server=http.createServer(async(req,res)=>{
        return json(res,400,{error:'This is the device you are using. Use Sign out to leave here.'});
      db.sessions=db.sessions.filter(x=>x.id!==target.id);save();
      return json(res,200,{ok:true,revoked:1});}
+   // ---- broadcast lists (one message, delivered to each 1-on-1 chat) ----
+   const directConversation=other=>{
+     let conv=db.conversations.find(c=>!c.is_group&&isMember(c.id,me.id)&&isMember(c.id,other.id)&&membersOf(c.id).length===2);
+     if(!conv){conv={id:id(),is_group:false,title:'',created_at:now()};db.conversations.push(conv);
+       db.conversation_members.push({conversation_id:conv.id,user_id:me.id,role:'member',last_read_at:now(),last_delivered_at:now()});
+       db.conversation_members.push({conversation_id:conv.id,user_id:other.id,role:'member',last_read_at:null,last_delivered_at:null});}
+     return conv;};
+   const broadcastView=bl=>({id:bl.id,name:bl.name||'',recipient_ids:bl.recipient_ids||[],
+     recipients:(bl.recipient_ids||[]).map(uid=>publicProfile(profileById(uid),me.id)).filter(Boolean),
+     created_at:bl.created_at,updated_at:bl.updated_at||bl.created_at});
+   const parseRecipients=raw=>{
+     const ids=[...new Set(Array.isArray(raw)?raw:[])].map(x=>String(x));
+     if(!ids.length)return{error:'Choose at least one person for this broadcast.'};
+     if(ids.length>50)return{error:'A broadcast list can have up to 50 people.'};
+     for(const uid of ids){const u=profileById(uid);
+       if(!u)return{error:'One of those people was not found.'};
+       if(uid===me.id)return{error:'You cannot add yourself to a broadcast list.'};
+       if(blockBetween(me.id,uid))return{error:'You cannot broadcast to a blocked person.'};}
+     return{ids};};
+   const sendBroadcast=(bl,content)=>{
+     const sent=[];const skipped=[];
+     for(const uid of bl.recipient_ids){const other=profileById(uid);
+       if(!other||blockBetween(me.id,uid)){skipped.push(uid);continue;}
+       const conv=directConversation(other);
+       const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type:'text',content,
+         media_url:'',e2e:null,created_at:now(),reply_to_id:null,deleted:false,
+         voice_duration:null,voice_peaks:[],listened_by:[],broadcast_id:bl.id,
+         expires_at:conv.disappearing_seconds
+           ?new Date(Date.now()+conv.disappearing_seconds*1000).toISOString():null};
+       db.messages.push(msg);
+       for(const m of membersOf(conv.id)){m.archived=false;
+         if(m.user_id===me.id){m.last_read_at=now();m.last_delivered_at=now();}}
+       sent.push({user_id:uid,conversation_id:conv.id,message_id:msg.id});}
+     bl.updated_at=now();save();
+     return{sent_count:sent.length,skipped,deliveries:sent};};
+   if(p==='/api/broadcasts'&&req.method==='GET'){
+     return json(res,200,{broadcasts:db.broadcasts.filter(x=>x.owner_id===me.id)
+       .sort((a,b)=>String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at)))
+       .map(broadcastView)});}
+   if((p==='/api/broadcasts'||p==='/api/broadcast')&&req.method==='POST'){const b=await body(req);
+     const parsed=parseRecipients(b.recipient_ids||b.recipients);
+     if(parsed.error)return json(res,400,{error:parsed.error});
+     const content=String(b.content||b.message||'').trim().slice(0,4000);
+     const bl={id:id(),owner_id:me.id,
+       name:String(b.name||'').trim().slice(0,80),recipient_ids:parsed.ids,
+       created_at:now(),updated_at:now()};
+     db.broadcasts.push(bl);save();
+     const result=content?sendBroadcast(bl,content):null;
+     return json(res,201,{broadcast:broadcastView(bl),
+       ...(result?{sent_count:result.sent_count,skipped:result.skipped,deliveries:result.deliveries}:{})});}
+   const bcMatch=p.match(/^\/api\/broadcasts\/([\w-]+)(\/send)?$/);
+   if(bcMatch){const bl=db.broadcasts.find(x=>x.id===bcMatch[1]&&x.owner_id===me.id);
+     if(!bl)return json(res,404,{error:'Broadcast list not found.'});
+     if(bcMatch[2]&&req.method==='POST'){const b=await body(req);
+       const content=String(b.content||b.message||'').trim().slice(0,4000);
+       if(!content)return json(res,400,{error:'Write the broadcast message first.'});
+       const result=sendBroadcast(bl,content);
+       return json(res,201,{broadcast:broadcastView(bl),sent_count:result.sent_count,
+         skipped:result.skipped,deliveries:result.deliveries});}
+     if(!bcMatch[2]&&(req.method==='PATCH'||req.method==='PUT')){const b=await body(req);
+       if(b.name!==undefined)bl.name=String(b.name||'').trim().slice(0,80);
+       if(b.recipient_ids!==undefined||b.recipients!==undefined){
+         const parsed=parseRecipients(b.recipient_ids||b.recipients);
+         if(parsed.error)return json(res,400,{error:parsed.error});
+         bl.recipient_ids=parsed.ids;}
+       bl.updated_at=now();save();
+       return json(res,200,{broadcast:broadcastView(bl)});}
+     if(!bcMatch[2]&&req.method==='DELETE'){
+       db.broadcasts=db.broadcasts.filter(x=>x.id!==bl.id);save();
+       return json(res,200,{ok:true,deleted:true});}
+     return json(res,404,{error:'Not found.'});}
+   // ---- read all chats ----
+   if((p==='/api/conversations/read-all'||p==='/api/read-all')&&req.method==='POST'){
+     cleanupDisappearing();let count=0;
+     for(const m of db.conversation_members)if(m.user_id===me.id){
+       m.last_read_at=now();m.last_delivered_at=now();count++;}
+     save();return json(res,200,{ok:true,chats_read:count,unread:0});}
    // ---- conversations ----
-   if(p==='/api/conversations'&&req.method==='GET'){
+   if(p==='/api/conversations'&&req.method==='GET'){cleanupDisappearing();
      // fetching the list marks messages delivered to me
      let changed=false;
      for(const m of db.conversation_members)if(m.user_id===me.id){m.last_delivered_at=now();changed=true;}
@@ -848,6 +942,12 @@ const server=http.createServer(async(req,res)=>{
      if(b.pinned!==undefined)myMem.pinned=!!b.pinned;
      if(b.favorite!==undefined)myMem.favorite=!!b.favorite;
      if(b.archived!==undefined)myMem.archived=!!b.archived;
+     if(b.disappearing!==undefined||b.disappearing_seconds!==undefined){
+       const choice=b.disappearing!==undefined?b.disappearing:b.disappearing_seconds;
+       const map={'off':0,'0':0,0:0,'24h':86400,'1day':86400,86400:86400,'7d':604800,'7days':604800,'1week':604800,604800:604800};
+       if(!Object.prototype.hasOwnProperty.call(map,choice))
+         return json(res,400,{error:'Disappearing messages must be off, 24h or 7d.'});
+       conv.disappearing_seconds=map[choice];}
      if(b.mute!==undefined||b.muted!==undefined){
        const choice=b.mute!==undefined?b.mute:b.muted;
        const durations={'8h':8*3600*1000,'1week':7*24*3600*1000,'week':7*24*3600*1000,
@@ -940,7 +1040,7 @@ const server=http.createServer(async(req,res)=>{
        const fwd={id:id(),conversation_id:target.id,sender_id:me.id,type:msg.type,
          content:msg.content,media_url:msg.media_url,created_at:now(),reply_to_id:null,
          voice_duration:msg.voice_duration||null,voice_peaks:msg.voice_peaks||[],listened_by:[],
-         deleted:false,forwarded:true,
+         deleted:false,forwarded:true,expires_at:target.disappearing_seconds?new Date(Date.now()+target.disappearing_seconds*1000).toISOString():null,
          forwarded_from_name:origSender?origSender.display_name:''};
        db.messages.push(fwd);
        for(const m of membersOf(target.id)){m.archived=false;
@@ -952,7 +1052,7 @@ const server=http.createServer(async(req,res)=>{
    if(convMatch){const conv=db.conversations.find(c=>c.id===convMatch[1]);
      if(!conv||!isMember(conv.id,me.id))return json(res,404,{error:'Chat not found.'});
      const myMem=membersOf(conv.id).find(m=>m.user_id===me.id);
-     if(convMatch[2]==='messages'&&req.method==='GET'){
+     if(convMatch[2]==='messages'&&req.method==='GET'){cleanupDisappearing();
        myMem.last_delivered_at=now();myMem.last_read_at=now();save();
        const tmap=typing.get(conv.id)||new Map();
        const typingUsers=[...tmap.entries()].filter(([uid,until])=>uid!==me.id&&until>Date.now())
@@ -1008,7 +1108,8 @@ const server=http.createServer(async(req,res)=>{
        const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type,content,media_url:(type==='text'||type==='e2e')?'':b.media_url,e2e,created_at:now(),reply_to_id:replyToId,deleted:false,
          voice_duration:(type==='voice'||type==='e2e')&&Number.isFinite(Number(b.voice_duration))?Math.max(0,Math.min(3600,Number(b.voice_duration))):null,
          voice_peaks:(type==='voice'||type==='e2e')&&Array.isArray(b.voice_peaks)?b.voice_peaks.slice(0,80).map(v=>Math.max(0,Math.min(1,Number(v)||0))):[],
-         listened_by:[]};
+         listened_by:[],expires_at:conv.disappearing_seconds
+           ?new Date(Date.now()+conv.disappearing_seconds*1000).toISOString():null};
        db.messages.push(msg);
        // A new message unarchives the chat for everyone (WhatsApp-like).
        for(const m of membersOf(conv.id))m.archived=false;
