@@ -225,7 +225,9 @@ function authUser(req){const t=(req.headers.authorization||'').replace(/^Bearer\
 const membersOf=cid=>db.conversation_members.filter(m=>m.conversation_id===cid);
 const isMember=(cid,uid)=>membersOf(cid).some(m=>m.user_id===uid);
 function validDataUrl(v,kinds,maxChars){if(!v)return true;if(typeof v!=='string'||v.length>maxChars)return false;
-  return kinds.some(k=>v.startsWith('data:'+k+';base64,'));}
+  const kind=kinds.find(k=>v.startsWith('data:'+k+';base64,'));if(!kind)return false;
+  const payload=v.slice(('data:'+kind+';base64,').length);
+  return payload.length>=8&&/^[A-Za-z0-9+/]+={0,2}$/.test(payload);}
 function tickFor(msg){const others=membersOf(msg.conversation_id).filter(m=>m.user_id!==msg.sender_id);
   if(!others.length)return 'sent';
   // Read receipts off is reciprocal: a sender with receipts off never
@@ -574,11 +576,14 @@ const server=http.createServer(async(req,res)=>{
      if((b.id&&b.id!==me.id)||(b.user_id&&b.user_id!==me.id))return json(res,403,{error:'You can only update your own profile.'});
      if(b.username!==undefined&&normalizeUsername(b.username)!==String(me.username||'').toLowerCase())
        return json(res,403,{error:'Username cannot be changed.'});
+     // Validate EVERYTHING into `pending` first, then apply at once, so a
+     // rejected save (bad photo, taken phone, ...) never half-applies.
+     const pending={};
      if(b.display_name!==undefined){const display=String(b.display_name||'').trim().slice(0,60);
-       if(!display)return json(res,400,{error:'Enter your display name.'});me.display_name=display;}
-     if(b.about!==undefined)me.about=String(b.about||'').trim().slice(0,200);
+       if(!display)return json(res,400,{error:'Enter your display name.'});pending.display_name=display;}
+     if(b.about!==undefined)pending.about=String(b.about||'').trim().slice(0,200);
      if(b.theme!==undefined){if(!['light','dark','system'].includes(b.theme))
-       return json(res,400,{error:'Theme must be light, dark or system.'});me.theme=b.theme;}
+       return json(res,400,{error:'Theme must be light, dark or system.'});pending.theme=b.theme;}
      // Privacy: accept {privacy:{last_seen,photo,about,read_receipts}}
      // or flat privacy_last_seen / privacy_photo / privacy_about / read_receipts.
      const privIn=(b.privacy&&typeof b.privacy==='object')?b.privacy:{};
@@ -587,29 +592,32 @@ const server=http.createServer(async(req,res)=>{
        const val=privIn[key]!==undefined?privIn[key]:b[field];
        if(val!==undefined){if(!['everyone','nobody'].includes(val))
          return json(res,400,{error:'Privacy choices must be everyone or nobody.'});
-         me[field]=val;}}
+         pending[field]=val;}}
      const rr=privIn.read_receipts!==undefined?privIn.read_receipts:b.read_receipts;
      if(rr!==undefined){if(typeof rr!=='boolean')
        return json(res,400,{error:'Read receipts must be true or false.'});
-       me.read_receipts=rr;}
+       pending.read_receipts=rr;}
      if(b.avatar_url!==undefined){
        if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
          return json(res,400,{error:'Profile photo is too large or not an image.'});
-       me.avatar_url=b.avatar_url||'';}
+       pending.avatar_url=b.avatar_url||'';}
+     let linkPhone=null;
      if(b.phone!==undefined){if(!String(b.phone||'').trim()){
          // Existing accounts without a phone can still use the app (the
          // UI prompts them to add one), but once a number is on the
          // account it stays — it is how people find/chat this person.
          if(me.phone)return json(res,400,{error:'Your phone number is needed so people can add and chat you by it. You can change it, but not remove it.'});
-         me.phone='';}
+         pending.phone='';}
        else{const phone=normalizePhone(b.phone);
          if(!phone)return json(res,400,{error:'That phone number does not look correct. Enter it with country code, for example +234 801 234 5678 or +44 7700 900123.',code:'bad_phone'});
          if(db.profiles.some(x=>x.id!==me.id&&x.phone&&x.phone===phone))
            return json(res,409,{error:PHONE_TAKEN_MSG,code:'phone_taken'});
-         me.phone=phone;
-         // Anyone who saved this number as a contact connects now.
-         for(const c of db.contacts)if(c.owner_id!==me.id&&!c.linked_user_id&&c.phone===phone){
-           c.linked_user_id=me.id;c.updated_at=now();}}}
+         pending.phone=phone;linkPhone=phone;}}
+     Object.assign(me,pending);
+     if(linkPhone){
+       // Anyone who saved this number as a contact connects now.
+       for(const c of db.contacts)if(c.owner_id!==me.id&&!c.linked_user_id&&c.phone===linkPhone){
+         c.linked_user_id=me.id;c.updated_at=now();}}
      save();return json(res,200,{profile:publicProfile(me,me.id)});}
    if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
      // Username search works worldwide; phone search matches the full

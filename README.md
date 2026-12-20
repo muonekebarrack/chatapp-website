@@ -106,7 +106,7 @@ full-screen status viewer — tap My status card to play your statuses one
 after another, tap left/right to go back/forward, hold to pause, views
 pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
-Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
+Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (big tappable profile picture with camera button — take photo or choose from gallery, square crop/zoom, remove photo; pencil-editable name and About, phone number and username shown, install help,
 sign out, **Change password**, and **favorite color/food question** set/change), reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. **Message
 reactions** (❤️ 👍 😂 😮 😢 🙏 — tap again to remove, tap another to
