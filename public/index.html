@@ -289,6 +289,129 @@ body[data-tab="communities"] nav.tabs{display:none}
 .sv-caption{padding-bottom:6px}
 .viewer-row{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid #eef1f2;width:100%;text-align:left}
 .viewer-row .avatar{width:46px;height:46px;font-size:16px}
+
+/* ---- contacts correction: dark Chats like WhatsApp screenshot ---- */
+body[data-tab="chats"] #app,body[data-tab="communities"] #app,body[data-tab="calls"] #app{background:#0b141a}
+body[data-tab="chats"] header.top,body[data-tab="communities"] header.top,body[data-tab="calls"] header.top{background:#0b141a;padding-top:calc(18px + env(safe-area-inset-top))}
+body[data-tab="chats"] header.top h1,body[data-tab="communities"] header.top h1,body[data-tab="calls"] header.top h1{color:#e9edef;font-size:27px}
+body[data-tab="chats"] header.top .iconbtn,body[data-tab="communities"] header.top .iconbtn,body[data-tab="calls"] header.top .iconbtn{color:#e9edef}
+body[data-tab="chats"] nav.tabs,body[data-tab="calls"] nav.tabs{display:none}
+body[data-tab="chats"] main,body[data-tab="communities"] main,body[data-tab="calls"] main{background:#0b141a}
+body[data-tab="chats"] .row,body[data-tab="communities"] .row{background:#0b141a;color:#e9edef}
+body[data-tab="chats"] .row:active,body[data-tab="communities"] .row:active{background:#111b21}
+body[data-tab="chats"] .row .name,body[data-tab="communities"] .row .name{color:#e9edef}
+body[data-tab="chats"] .row .last,body[data-tab="communities"] .row .last{color:#aebac1}
+body[data-tab="chats"] .row::after,body[data-tab="communities"] .row::after{border-bottom-color:#1f2c34}
+body[data-tab="chats"] .row .time,body[data-tab="communities"] .row .time{color:#8696a0}
+body[data-tab="chats"] .row .time.unread,body[data-tab="communities"] .row .time.unread{color:#25d366}
+body[data-tab="chats"] .badge,body[data-tab="communities"] .badge{background:#25d366;color:#06281c}
+body[data-tab="chats"] .empty,body[data-tab="communities"] .empty,body[data-tab="calls"] .empty{color:#aebac1}
+body[data-tab="chats"] .empty b,body[data-tab="communities"] .empty b,body[data-tab="calls"] .empty b{color:#e9edef}
+body[data-tab="chats"] .note,body[data-tab="communities"] .note{color:#aebac1}
+body[data-tab="communities"] .section{color:#e9edef}
+nav.bottom{background:#0b141a;border-top-color:#1f2c34}
+nav.bottom button{color:#aebac1}
+nav.bottom button.active{color:#fff}
+nav.bottom button.active .ic{background:#1f3d33;color:#25d366}
+nav.bottom .ic{position:relative}
+.nav-badge{position:absolute;top:-4px;right:2px;background:#25d366;color:#06281c;border-radius:50%;min-width:19px;height:19px;line-height:19px;font-size:11px;font-weight:800;padding:0 5px;text-align:center}
+.fab{background:#25d366;color:#06281c;border-radius:18px;width:60px;height:60px}
+.chats-search{margin:6px 16px 12px;background:#1f2c34;border-radius:28px;display:flex;align-items:center;padding:0 16px;gap:12px;color:#8696a0}
+.chats-search svg{width:21px;height:21px;flex:none}
+.chats-search input{flex:1;border:0;background:none;padding:14px 0;outline:none;color:#e9edef;font-size:16px;min-width:0}
+.chats-search input::placeholder{color:#8696a0}
+.chips{display:flex;gap:9px;overflow-x:auto;padding:2px 16px 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid #2a3942;color:#aebac1;border-radius:20px;padding:8px 16px;font-size:14.5px;font-weight:500;background:none}
+.chip.active{background:#0d3b2e;border-color:#0d3b2e;color:#25d366;font-weight:700}
+.chip.plus-chip{width:40px;padding:8px 0;text-align:center;font-size:17px}
+.pin-ic{color:#8696a0;display:inline-flex;margin-top:5px}
+.pin-ic svg{width:16px;height:16px;transform:rotate(35deg)}
+/* conversation dark */
+#conv{background:#0b141a}
+#conv header{background:#111b21;color:#e9edef;box-shadow:none}
+#conv header .iconbtn{color:#e9edef}
+#conv header .who span{color:#aebac1}
+#msgs{background-color:#0b141a;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.4px),radial-gradient(rgba(255,255,255,.03) 1px,transparent 1.4px)}
+.daypill span{background:#1f2c34;color:#aebac1}
+.bubble{background:#1f2c34;color:#e9edef;box-shadow:0 1px 1px rgba(0,0,0,.35)}
+.bubble.me{background:#005c4b}
+.bubble .sender{color:#25d366}
+.bubble .meta{color:#aebac1}
+.bubble .quote{background:rgba(0,0,0,.28);color:#d1d7db}
+.bubble.me .quote{background:rgba(0,0,0,.25)}
+.bubble .quote b{color:#25d366}
+.bubble.deleted{color:#aebac1}
+.composer .box{background:#1f2c34;color:#e9edef}
+.composer textarea{background:none;color:#e9edef}
+.composer textarea::placeholder{color:#8696a0}
+.composer .iconbtn{color:#aebac1}
+.micbtn{background:#25d366;color:#06281c}
+#replyBar{background:#1f2c34;color:#e9edef}
+#replyBar .rb-name{color:#25d366}
+#replyBar .rb-text{color:#aebac1}
+#replyBar .iconbtn{color:#aebac1}
+/* sheets dark */
+.sheet .card{background:#111b21;color:#e9edef}
+.sheet .card input[type=text],.sheet .card input[type=tel],.sheet .card input[type=datetime-local],.sheet .card textarea{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+.sheet .card .field input{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+.sheet .card .field label{color:#25d366}
+.sheet .note{color:#aebac1}
+.sheet .row{background:#111b21;color:#e9edef}
+.sheet .row .name{color:#e9edef}
+.sheet .row .last{color:#aebac1}
+.sheet .row::after{border-bottom-color:#1f2c34}
+.sheet .searchbar{background:#1f2c34;color:#8696a0}
+.sheet .searchbar input{color:#e9edef}
+.actionbtn{border-bottom-color:#1f2c34;color:#e9edef}
+.actionbtn svg{color:#aebac1}
+.post{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+.post .when{color:#aebac1}
+.followbtn{background:#25d366;color:#06281c}
+.followbtn.done{background:#0d3b2e;color:#25d366}
+.comm-actions button{background:#0d3b2e;color:#25d366}
+/* select contact + new contact (dark full screens) */
+.contact-screen{position:fixed;inset:0;max-width:520px;margin:0 auto;background:#0b141a;color:#e9edef;z-index:40;display:flex;flex-direction:column}
+.contact-screen .cs-head{display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top)) 10px 12px}
+.contact-screen .cs-head .titles{flex:1;min-width:0}
+.contact-screen .cs-head h2{font-size:21px;font-weight:600}
+.contact-screen .cs-head .sub{color:#aebac1;font-size:13.5px;margin-top:1px}
+.contact-screen .iconbtn{color:#e9edef}
+.cs-body{flex:1;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.cs-action{display:flex;align-items:center;gap:18px;width:100%;padding:12px 18px;text-align:left;color:#e9edef;font-size:17px;background:none}
+.cs-action:active{background:#111b21}
+.cs-action .g-ic{width:50px;height:50px;border-radius:50%;background:#25d366;color:#06281c;display:flex;align-items:center;justify-content:center;flex:none}
+.cs-action .g-ic svg{width:26px;height:26px}
+.cs-action .qr{margin-left:auto;color:#e9edef;display:flex}
+.cs-action .qr svg{width:26px;height:26px}
+.cs-label{color:#aebac1;font-size:14.5px;padding:20px 18px 8px}
+.cs-row{display:flex;align-items:center;gap:16px;width:100%;padding:10px 18px;text-align:left;color:#e9edef;background:none}
+.cs-row:active{background:#111b21}
+.cs-row .avatar{width:50px;height:50px;font-size:18px}
+.cs-row .mid{flex:1;min-width:0}
+.cs-row .name{font-size:16.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-row .last{color:#aebac1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.invite-btn{flex:none;border:1.5px solid #25d366;color:#25d366;border-radius:20px;padding:7px 16px;font-weight:700;font-size:13.5px}
+.cs-search{margin:2px 16px 10px;background:#1f2c34;border-radius:28px;display:flex;align-items:center;padding:0 16px;gap:12px;color:#8696a0}
+.cs-search svg{width:20px;height:20px;flex:none}
+.cs-search input{flex:1;border:0;background:none;padding:13px 0;outline:none;color:#e9edef;font-size:16px;min-width:0}
+.nc-form{padding:18px 22px;display:flex;flex-direction:column;gap:22px}
+.nc-name-row{display:flex;gap:18px;align-items:flex-start}
+.nc-name-row .person-ic{color:#8696a0;margin-top:16px;flex:none}
+.nc-name-row .person-ic svg{width:28px;height:28px}
+.nc-fields{flex:1;display:flex;flex-direction:column;gap:22px;min-width:0}
+.nc-input{width:100%;background:none;border:1.5px solid #3b4a54;border-radius:14px;color:#e9edef;padding:17px 18px;font-size:16.5px;outline:none}
+.nc-input:focus{border-color:#25d366}
+.nc-input::placeholder{color:#8696a0}
+.nc-pill{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:1.5px solid #3b4a54;border-radius:32px;padding:17px;color:#25d366;font-size:16.5px;font-weight:600;background:none}
+.nc-pill svg{width:24px;height:24px}
+.nc-pill:active{background:#111b21}
+.nc-sync{color:#aebac1;font-size:14.5px;line-height:1.7}
+.nc-sync b{color:#e9edef;font-weight:500}
+.nc-save{margin:auto 22px calc(26px + env(safe-area-inset-bottom));background:#25d366;color:#06281c;border-radius:32px;padding:17px;font-size:16.5px;font-weight:700;width:calc(100% - 44px)}
+.nc-save:disabled{background:#1f2c34;color:#5b6b73;cursor:default}
+.nc-delete{margin:0 22px 12px;color:#ff6b60;font-weight:600;padding:10px}
+.event-row .when{color:#25d366;font-size:12.5px;font-weight:600}
 </style>
 </head>
 <body data-tab="chats">
@@ -303,6 +426,7 @@ body[data-tab="communities"] nav.tabs{display:none}
       <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
       <div class="field"><label>Username</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
       <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <div class="field hidden" id="phoneField"><label>Phone number (optional — friends can add you by it)</label><input id="authPhone" type="tel" autocomplete="tel" placeholder="+234 801 234 5678"></div>
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
@@ -326,9 +450,9 @@ body[data-tab="communities"] nav.tabs{display:none}
       <button data-tab="calls">Calls</button>
     </nav>
     <main id="view"></main>
-    <button class="fab" id="fab" aria-label="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg></button>
+    <button class="fab" id="fab" aria-label="New chat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4.5V4a1 1 0 0 1 1-1Zm7 4v3H8v2h3v3h2v-3h3V10h-3V7h-2Z"/></svg></button>
     <nav class="bottom" id="bottomNav">
-      <button data-tab="chats" class="active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span>Chats</button>
+      <button data-tab="chats" class="active"><span class="ic"><span class="nav-badge hidden" id="chatsBadge"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span>Chats</button>
       <button data-tab="updates"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5a8.5 8.5 0 1 1-6 2.5M5.6 3.8v3h3"/></svg></span>Updates</button>
       <button data-tab="communities"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/></svg></span>Communities</button>
       <button data-tab="calls"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>Calls</button>
@@ -358,6 +482,46 @@ body[data-tab="communities"] nav.tabs{display:none}
       <input type="file" id="imgFile" accept="image/*" class="hidden">
     </div>
     <button class="micbtn" id="micBtn" aria-label="Voice note or send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+  </div>
+</section>
+
+
+<!-- SELECT CONTACT (dark, like WhatsApp) -->
+<section id="selectContact" class="contact-screen hidden" aria-label="Select contact">
+  <div class="cs-head">
+    <button class="iconbtn" id="scBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
+    <div class="titles"><h2>Select contact</h2><div class="sub" id="scCount">Contacts</div></div>
+    <button class="iconbtn" id="scSearchBtn" aria-label="Search contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
+    <button class="iconbtn" id="scMenuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+  </div>
+  <div class="cs-body" id="scBody"></div>
+</section>
+
+<!-- NEW / EDIT CONTACT (dark, like WhatsApp) -->
+<section id="newContact" class="contact-screen hidden" aria-label="New contact">
+  <div class="cs-head">
+    <button class="iconbtn" id="ncBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
+    <div class="titles"><h2 id="ncTitle">New contact</h2></div>
+    <button class="iconbtn" id="ncQrBtn" aria-label="My ChatApp code"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4zM6 6v2h2V6zM14 4h6v6h-6zM16 6v2h2V6zM4 14h6v6H4zM6 16v2h2v-2zM14 14h3v3h-3zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/></svg></button>
+  </div>
+  <div class="cs-body" style="display:flex;flex-direction:column">
+    <div class="nc-form">
+      <div class="nc-name-row">
+        <span class="person-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span>
+        <div class="nc-fields">
+          <input class="nc-input" id="ncFirst" placeholder="First name" maxlength="60" autocomplete="given-name">
+          <input class="nc-input" id="ncLast" placeholder="Last name" maxlength="60" autocomplete="family-name">
+        </div>
+      </div>
+      <button class="nc-pill" id="ncAddPhone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg>Add phone number</button>
+      <input class="nc-input hidden" id="ncPhone" type="tel" placeholder="+234 801 234 5678" autocomplete="tel">
+      <button class="nc-pill" id="ncAddUsername"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Add username</button>
+      <input class="nc-input hidden" id="ncUsername" placeholder="@username" autocapitalize="none" maxlength="25">
+      <p class="nc-sync">Save to<br><b>ChatApp contacts</b></p>
+      <p class="note" id="ncHint" style="color:#aebac1">If this person is on ChatApp with that phone number or username, you can chat with them straight away. If not, you can invite them.</p>
+    </div>
+    <button class="nc-delete hidden" id="ncDelete">Delete contact</button>
+    <button class="nc-save" id="ncSave" disabled>Save</button>
   </div>
 </section>
 
@@ -448,6 +612,10 @@ function clearSession(){token='';me=null;
   document.documentElement.classList.remove('has-session');}
 let tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null,pollCount=0;
+let chatFilter='all',chatSearchQ='';
+let contactsCache=[],usersCache=[],editingContactId=null;
+const CHATAPP_LINK='https://chatapp-website-production.up.railway.app';
+const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1 0 2h-3v6c0 2.5 1 7 1 7Z" transform="rotate(0 12 12)"/><path d="M9 3h6"/>');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 async function api(path,opts={}){
@@ -499,6 +667,7 @@ function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
 $('#toSignup').onclick=()=>setAuthMode(true);
 function setAuthMode(signup){signupMode=signup;
   $('#nameField').classList.toggle('hidden',!signup);
+  $('#phoneField').classList.toggle('hidden',!signup);
   $('#photoField').classList.toggle('hidden',!signup);
   $('#authBtn').textContent=signup?'Create account':'Sign in';
   $('#authSwitch').innerHTML=signup?'Already have an account? <button class="linkbtn" id="toLogin">Sign in</button>'
@@ -507,7 +676,7 @@ function setAuthMode(signup){signupMode=signup;
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
   try{let data;
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
-      data=await api('/api/auth/signup',{method:'POST',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar}});}
+      data=await api('/api/auth/signup',{method:'POST',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:$('#authPhone').value.trim()}});}
     else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value}});
     token=data.token;me=data.profile;saveSession();document.documentElement.classList.add('has-session');enterApp();
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
@@ -525,35 +694,80 @@ function setTab(t){tab=t;currentConv=null;$('#conv').classList.add('hidden');
   document.body.dataset.tab=t;
   const title=document.querySelector('header.top h1');
   if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':'ChatApp';
-  const cam=$('#cameraTopBtn');if(cam)cam.style.display=t==='updates'?'none':'';
-  const av=$('#ownAvatarBtn');if(av)av.style.display=t==='updates'?'none':'';
+  const cam=$('#cameraTopBtn');if(cam)cam.style.display=(t==='updates'||t==='communities'||t==='calls')?'none':'';
+  const av=$('#ownAvatarBtn');if(av)av.style.display='none';
+  const sb=$('#searchBtn');if(sb)sb.style.display=(t==='updates')?'':'none';
   document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   $('#fab').style.display=(t==='chats')?'':'none';
   render();}
 document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function updateChatsBadge(){const n=conversations.reduce((a,c)=>a+(c.unread||0),0);
+  const b=$('#chatsBadge');if(!b)return;b.textContent=n>99?'99+':n;b.classList.toggle('hidden',!n);}
 async function refresh(rerender=true){try{const d=await api('/api/conversations');conversations=d.conversations;
+  updateChatsBadge();
   if(rerender&&tab==='chats')render();}
   catch(e){/* 401 already handled in api(); network errors keep the
     signed-in shell and the poller retries — never force login offline. */}}
 function chatRow(c){return `<button class="row" data-conv="${c.id}">${avatarHTML(c.avatar_url,c.title,c.online)}
   <span class="mid"><span class="name">${esc(c.title)}</span><span class="last" style="display:block">${lastText(c)}</span></span>
   <span class="side"><span class="time ${c.unread?'unread':''}">${fmtTime(c.last_message?c.last_message.created_at:c.created_at)}</span>
-  ${c.unread?`<br><span class="badge">${c.unread}</span>`
-    :(c.last_message&&c.last_message.sender_id===me.id?`<br>${tickHTML(c.last_message.tick)}`:'')}</span></button>`;}
+  ${c.unread?`<br><span class="badge">${c.unread>999?'999+':c.unread}</span>`
+    :(c.last_message&&c.last_message.sender_id===me.id?`<br>${tickHTML(c.last_message.tick)}`:'')}
+  ${c.pinned?`<br><span class="pin-ic" title="Pinned">${PIN_ICON}</span>`:''}</span></button>`;}
+function bindChatRows(v){v.querySelectorAll('[data-conv]').forEach(el=>{
+  let timer=null,longPressed=false;
+  el.addEventListener('contextmenu',e=>{e.preventDefault();
+    const c=conversations.find(x=>x.id===el.dataset.conv);if(c)chatActions(c);});
+  el.addEventListener('pointerdown',()=>{longPressed=false;
+    timer=setTimeout(()=>{longPressed=true;
+      const c=conversations.find(x=>x.id===el.dataset.conv);if(c)chatActions(c);},550);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
+  el.onclick=()=>{if(!longPressed)openConv(el.dataset.conv);};});}
+function chatActions(c){sheet(`<h2>${esc(c.title)}</h2>
+  <button class="actionbtn" id="caPin">${PIN_ICON}${c.pinned?'Unpin chat':'Pin chat'}</button>
+  <button class="actionbtn" id="caFav">${svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>')}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>
+  <button class="actionbtn" id="caCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
+  <button class="actionbtn" id="caCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body});
+    closeSheet();await refresh(true);}catch(e){toast(e.message);}};
+  $('#caPin').onclick=()=>pref({pinned:!c.pinned});
+  $('#caFav').onclick=()=>pref({favorite:!c.favorite});
+  $('#caCall').onclick=()=>callSheet(c.title,c.id);
+  $('#caCancel').onclick=closeSheet;}
+function callSheet(name,convId){sheet(`<h2>Call ${esc(name||'')}</h2>
+  <p class="note" style="margin-bottom:16px">Voice and video calls are coming in <b>Version 2</b> of ChatApp, so this call cannot start yet. You can chat now, and send voice notes inside the chat.</p>
+  ${convId?'<button class="primary" id="callChatNow" style="margin-bottom:10px">Chat now</button>':''}
+  <button class="primary" id="callClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  const b=$('#callChatNow');if(b)b.onclick=()=>{closeSheet();
+    $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');openConv(convId);};
+  $('#callClose').onclick=closeSheet;}
 async function render(){const v=$('#view');
-  if(tab==='chats'){const list=conversations.filter(c=>!c.is_group);
-    v.innerHTML=`<div class="searchbar hidden" id="listSearchWrap">${SEARCH_ICON}<input id="listSearch" placeholder="Search chats"></div>`+
+  if(tab==='chats'){
+    const unreadChats=conversations.filter(c=>c.unread>0).length;
+    const groupCount=conversations.filter(c=>c.is_group).length;
+    let list=conversations.slice();
+    if(chatFilter==='unread')list=list.filter(c=>c.unread>0);
+    else if(chatFilter==='favorites')list=list.filter(c=>c.favorite);
+    else if(chatFilter==='groups')list=list.filter(c=>c.is_group);
+    if(chatSearchQ)list=list.filter(c=>(c.title+' '+(c.last_message?((c.last_message.deleted?'This message was deleted':(c.last_message.content||''))+' '+(c.last_message.sender_name||'')):'')).toLowerCase().includes(chatSearchQ));
+    const chip=(key,label)=>`<button class="chip ${chatFilter===key?'active':''}" data-chip="${key}">${label}</button>`;
+    v.innerHTML=`<div class="chats-search">${SEARCH_ICON}<input id="listSearch" placeholder="Search" value="${esc(chatSearchQ)}"></div>
+      <div class="chips">${chip('all','All')}${chip('unread','Unread'+(unreadChats?' '+unreadChats:''))}${chip('favorites','Favorites')}${chip('groups','Groups'+(groupCount?' '+groupCount:''))}<button class="chip plus-chip" id="chipPlus" aria-label="New chat">+</button></div>`+
       (list.length?list.map(chatRow).join('')
-        :`<div class="empty"><b>No chats yet</b><br>Tap the green button, search a username, and start chatting.</div>`)+
-      `<div class="search-empty hidden" id="listSearchEmpty">No chats match your search.<br>
-        <button class="linkbtn" id="searchPeopleBtn" style="margin-top:10px">Search people to start a new chat</button></div>`;
-    v.querySelectorAll('[data-conv]').forEach(el=>el.onclick=()=>openConv(el.dataset.conv));
-    const sp=$('#searchPeopleBtn');if(sp)sp.onclick=()=>newChatSheet();
-    const s=$('#listSearch');s.oninput=()=>{const q=s.value.trim().toLowerCase();let shown=0;
-      v.querySelectorAll('[data-conv]').forEach(el=>{const c=conversations.find(x=>x.id===el.dataset.conv);
-        const hay=c?(c.title+' '+(c.last_message?(c.last_message.deleted?'This message was deleted':(c.last_message.content||'')+' '+(c.last_message.sender_name||'')):'')).toLowerCase():'';
-        const match=!q||hay.includes(q);el.style.display=match?'':'none';if(match)shown++;});
-      const em=$('#listSearchEmpty');if(em)em.classList.toggle('hidden',!(q&&shown===0));};
+        :chatSearchQ?`<div class="search-empty">No chats match your search.<br>
+            <button class="linkbtn" id="searchPeopleBtn" style="margin-top:10px;color:#25d366">Select contact to start a new chat</button></div>`
+        :chatFilter==='unread'?'<div class="empty"><b>No unread chats</b><br>You have read everything.</div>'
+        :chatFilter==='favorites'?'<div class="empty"><b>No favorites yet</b><br>Press and hold a chat, then tap Add to Favorites.</div>'
+        :chatFilter==='groups'?'<div class="empty"><b>No groups yet</b><br>Tap the green + button, then New group.</div>'
+        :`<div class="empty"><b>No chats yet</b><br>Tap the green + button to select a contact and start chatting.</div>`);
+    bindChatRows(v);
+    v.querySelectorAll('[data-chip]').forEach(el=>el.onclick=()=>{chatFilter=el.dataset.chip;render();});
+    $('#chipPlus').onclick=()=>openSelectContact();
+    const sp=$('#searchPeopleBtn');if(sp)sp.onclick=()=>openSelectContact();
+    const inp=$('#listSearch');
+    inp.oninput=()=>{chatSearchQ=inp.value.trim().toLowerCase();
+      const pos=inp.selectionStart;render();
+      const n=$('#listSearch');n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
     return;}
   if(tab==='calls'){v.innerHTML=`<div class="empty"><div style="width:72px;height:72px;border-radius:50%;background:#d9fdd3;color:var(--teal);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>').replace('<svg','<svg width="34" height="34"')}</div><b>Voice and video calls</b><br><br>
     Calls are coming in <b>Version 2</b> of ChatApp.<br>
@@ -648,16 +862,24 @@ async function renderCommunities(v){v.innerHTML='<div class="empty">Loading…</
     <div class="section">Channels / Communities</div>
     ${comm.channels.length?comm.channels.map(ch=>`<div class="row" data-channel="${ch.id}" style="cursor:pointer"><span class="comm-thumb" style="background:${chanColor(ch.title)}">${esc(initials(ch.title))}</span><span class="mid"><span class="name">${esc(ch.title)} ${VERIFIED_ICON}</span><span class="last" style="display:block">${ch.last_post?esc(ch.last_post.content||'Photo'):('Channel · '+ch.followers+' followers')}</span></span><span class="side"><span class="time ${ch.unread?'unread':''}">${ch.last_post?fmtTime(ch.last_post.created_at):''}</span>${ch.unread?`<br><span class="badge">${ch.unread}</span>`:''}</span></div>`).join('')
       :'<p class="note" style="padding:6px 16px">Channels you create or follow will show here. Find more channels in Updates.</p>'}`;
+    const evWrap=document.createElement('div');
+    evWrap.innerHTML=`<div class="section">Events</div>`+
+      ((comm.events&&comm.events.length)?comm.events.map(ev=>`<div class="row event-row"><span class="comm-thumb" style="background:#0d3b2e;color:#25d366">${svgIcon('<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>').replace('<svg','<svg width="26" height="26"')}</span><span class="mid"><span class="name">${esc(ev.title)}</span><span class="last" style="display:block">${esc(ev.description||('by '+(ev.owner?ev.owner.display_name:'')))}</span></span><span class="side"><span class="when">${ev.starts_at?esc(new Date(ev.starts_at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):''}</span>${ev.mine?`<br><button class="linkbtn" data-del-event="${ev.id}" style="color:#ff6b60;font-size:12.5px;margin-top:4px">Delete</button>`:''}</span></div>`).join('')
+      :'<p class="note" style="padding:6px 16px">No events yet. Tap the green + button, then New event.</p>');
+    v.appendChild(evWrap);
+    evWrap.querySelectorAll('[data-del-event]').forEach(el=>el.onclick=async()=>{
+      if(!confirm('Delete this event?'))return;
+      try{await api(`/api/events/${el.dataset.delEvent}`,{method:'DELETE'});render();}catch(e){toast(e.message);}});
     $('#commNewGroup').onclick=groupComposer;
     $('#commNewChannel').onclick=channelComposer;
-    v.querySelectorAll('[data-conv]').forEach(el=>el.onclick=()=>openConv(el.dataset.conv));
+    bindChatRows(v);
     v.querySelectorAll('[data-channel]').forEach(el=>el.onclick=()=>openChannel(el.dataset.channel));
   }catch(e){v.innerHTML=`<div class="empty">${esc(e.message)}</div>`;}}
 /* ---------- sheets ---------- */
 function sheet(html){$('#sheetRoot').innerHTML=`<div class="sheet" id="sheetBg"><div class="card">${html}</div></div>`;
   $('#sheetBg').onclick=e=>{if(e.target.id==='sheetBg')closeSheet();};}
 function closeSheet(){$('#sheetRoot').innerHTML='';}
-$('#fab').onclick=()=>newChatSheet();
+$('#fab').onclick=()=>openSelectContact();
 async function userSearchHTML(idPrefix){return `<div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="${idPrefix}Q" placeholder="Search username or name"></div><div id="${idPrefix}Results"></div>`;}
 function bindUserSearch(idPrefix,onPick){const q=$('#'+idPrefix+'Q'),out=$('#'+idPrefix+'Results');
   const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
@@ -1046,7 +1268,7 @@ bindStatusTap($('#svPrev'),-1);
   viewer.addEventListener('touchmove',e=>{if(startY===null)return;
     if(e.touches[0].clientY-startY>90){startY=null;closeStatusViewer();}},{passive:true});
   viewer.addEventListener('touchend',()=>{startY=null;},{passive:true});})();
-function channelComposer(){sheet(`<h2>Create channel</h2>
+function channelComposer(title){sheet(`<h2>${esc(title||'Create channel')}</h2>
   <input type="text" id="chTitle" placeholder="Channel name" maxlength="80">
   <textarea id="chDesc" rows="2" placeholder="What is this channel about? (optional)" maxlength="300"></textarea>
   <button class="primary" id="chCreate">Create channel</button>`);
@@ -1099,22 +1321,23 @@ $('#searchBtn').onclick=()=>{
     return;}
   const w=$('#listSearchWrap');
   if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#listSearch').focus();}
-  else newChatSheet();};
+  else openSelectContact();};
 $('#cameraTopBtn').onclick=()=>statusComposer();
 function profileSheet(){sheet(`
   <div class="profile-head">${avatarHTML(me.avatar_url,me.display_name)}
     <h2>${esc(me.display_name)}</h2>
-    <p class="note">@${esc(me.username)}</p>
+    <p class="note">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</p>
     ${me.about?`<p style="margin-top:8px">${esc(me.about)}</p>`:''}
   </div>
   <div class="field"><label>Display name</label><input id="pfName" maxlength="60" value="${esc(me.display_name)}"></div>
   <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
+  <div class="field"><label>Phone number (friends can add you by it)</label><input id="pfPhone" type="tel" placeholder="+234 801 234 5678" value="${esc(me.phone||'')}"></div>
   <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
   <button class="primary" id="pfSave" style="margin-bottom:10px">Save profile</button>
   <button class="primary" id="mInstall" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
   $('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
-  $('#pfSave').onclick=async()=>{try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value};
+  $('#pfSave').onclick=async()=>{try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:$('#pfPhone').value.trim()};
       const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
       toast('Profile saved.');profileSheet();if(tab==='updates')render();
@@ -1131,11 +1354,20 @@ async function logout(){ // explicit Sign out: end session on server + this phon
 /* ---------- conversation ---------- */
 async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');await loadMessages(true);}
 $('#convBack').onclick=()=>{currentConv=null;clearReply();$('#conv').classList.add('hidden');refresh();};
-document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>toast('Voice and video calls are coming in Version 2.'));
-$('#convMenu').onclick=()=>{sheet(`<h2>${esc($('#convName').textContent)}</h2>
-  <p class="note" style="margin-bottom:16px">${esc($('#convSub').textContent)}</p>
-  <button class="primary" id="cmInstall">Install app</button>`);
-  $('#cmInstall').onclick=installSheet;};
+document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>callSheet($('#convName').textContent,currentConv));
+$('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
+  sheet(`<h2>${esc($('#convName').textContent)}</h2>
+  <p class="note" style="margin-bottom:10px">${esc($('#convSub').textContent)}</p>
+  ${c?`<button class="actionbtn" id="cmPin">${PIN_ICON}${c.pinned?'Unpin chat':'Pin chat'}</button>
+  <button class="actionbtn" id="cmFav">${svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>')}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>`:''}
+  <button class="actionbtn" id="cmCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
+  <button class="actionbtn" id="cmInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>`);
+  $('#cmInstall').onclick=installSheet;
+  $('#cmCall').onclick=()=>callSheet($('#convName').textContent,currentConv);
+  if(c){const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body});
+      closeSheet();await refresh(false);}catch(e){toast(e.message);}};
+    $('#cmPin').onclick=()=>pref({pinned:!c.pinned});
+    $('#cmFav').onclick=()=>pref({favorite:!c.favorite});}};
 async function loadMessages(scroll){if(!currentConv)return;
   try{const d=await api(`/api/conversations/${currentConv}/messages`);
     const c=d.conversation;
@@ -1224,6 +1456,171 @@ async function toggleRecording(){
     recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').innerHTML=STOP_ICON;
     toast('Recording… tap the red button to send.');
   }catch(e){toast('Microphone permission is needed for voice notes.');}}
+
+
+/* ---------- contacts: Select contact / New contact (dark, like WhatsApp) ---------- */
+const QR_ICON=svgIcon('<path d="M4 4h6v6H4zM6 6v2h2V6zM14 4h6v6h-6zM16 6v2h2V6zM4 14h6v6H4zM6 16v2h2v-2zM14 14h3v3h-3zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/>',true);
+async function startChatWith(userId){try{const d=await api('/api/conversations',{method:'POST',body:{user_id:userId}});
+  $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');closeSheet();
+  await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}}
+async function inviteToChatApp(contact){const name=contact?contact.name:'';
+  const text=`Hi${name?' '+name:''}, join me on ChatApp so we can chat: ${CHATAPP_LINK}`+
+    (me&&me.username?` My username is @${me.username}.`:'');
+  try{if(navigator.share){await navigator.share({title:'ChatApp',text,url:CHATAPP_LINK});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text);toast('Invite copied. Paste it to send to them.');}
+  catch(e){sheet(`<h2>Invite to ChatApp</h2><p class="note" style="margin-bottom:12px">Send them this link. When they join with the same phone number or username, this contact will connect and you can chat.</p>
+    <p style="word-break:break-all;margin-bottom:16px"><b>${CHATAPP_LINK}</b></p>
+    <button class="primary" id="invClose">Done</button>`);$('#invClose').onclick=closeSheet;}}
+function myCodeSheet(){sheet(`<h2>My ChatApp code</h2>
+  <div style="text-align:center;padding:8px 0 4px">${avatarHTML(me.avatar_url,me.display_name)}
+  <h2 style="margin:12px 0 2px">${esc(me.display_name)}</h2>
+  <p class="note">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</p></div>
+  <p class="note" style="margin:14px 0">Friends can add you in ChatApp with your phone number or username, or open this link:</p>
+  <p style="word-break:break-all;margin-bottom:16px"><b>${CHATAPP_LINK}</b></p>
+  <button class="primary" id="codeShare" style="margin-bottom:10px">Share invite</button>
+  <button class="primary" id="codeClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  $('#codeShare').onclick=()=>inviteToChatApp(null);
+  $('#codeClose').onclick=closeSheet;}
+async function openSelectContact(){closeSheet();
+  $('#selectContact').classList.remove('hidden');
+  const body=$('#scBody');body.innerHTML='<div class="empty" style="color:#aebac1">Loading contacts…</div>';
+  try{const [cd,ud]=await Promise.all([api('/api/contacts'),api('/api/users?q=')]);
+    contactsCache=cd.contacts;usersCache=ud.users;
+    renderSelectContact('');
+  }catch(e){body.innerHTML=`<div class="empty" style="color:#aebac1">${esc(e.message)}</div>`;}}
+function renderSelectContact(q){
+  const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
+  const saved=contactsCache.map(c=>({kind:'contact',contact:c,
+    name:c.name,sub:c.on_chatapp?((c.profile&&c.profile.about)||('@'+(c.profile?c.profile.username:c.username)))
+      :(c.phone||('@'+c.username))+' · not on ChatApp yet',
+    avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}));
+  const others=usersCache.filter(u=>!linkedIds.has(u.id)).map(u=>({kind:'user',user:u,
+    name:u.display_name,sub:u.about||('@'+u.username),avatar:u.avatar_url,online:u.online}));
+  let people=[...saved,...others].sort((a,b)=>a.name.localeCompare(b.name));
+  const total=people.length;
+  $('#scCount').textContent=total+' contact'+(total===1?'':'s');
+  if(q)people=people.filter(x=>(x.name+' '+x.sub+' '+((x.contact&&(x.contact.phone+' '+x.contact.username))||'')).toLowerCase().includes(q));
+  const act=(id,icon,label,extra)=>`<button class="cs-action" id="${id}"><span class="g-ic">${icon}</span>${label}${extra||''}</button>`;
+  $('#scBody').innerHTML=`
+    <div class="cs-search hidden" id="scSearchWrap">${SEARCH_ICON}<input id="scSearch" placeholder="Search contacts" value="${esc(q)}"></div>
+    ${act('scNewGroup',svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5M17 8v6M14 11h6"/>'),'New group')}
+    ${act('scNewContact',svgIcon('<circle cx="10" cy="8.5" r="3.2"/><path d="M4.5 19.5c.6-3 2.7-4.5 5.5-4.5 1.2 0 2.3.3 3.2.9M17.5 14v6M14.5 17h6"/>'),'New contact',`<span class="qr" data-my-code="1" role="button" aria-label="My ChatApp code">${QR_ICON}</span>`)}
+    ${act('scNewCommunity',svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/>'),'New community')}
+    ${act('scNewEvent',svgIcon('<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),'New event')}
+    <div class="cs-label">Contacts on ChatApp</div>
+    <button class="cs-row" id="scSelf">${avatarHTML(me.avatar_url,me.display_name,true)}
+      <span class="mid"><span class="name">${esc(me.display_name)} (You)</span>
+      <span class="last" style="display:block">Message yourself</span></span></button>
+    ${people.length?people.map((x,i)=>`<button class="cs-row" data-person="${i}">${avatarHTML(x.avatar,x.name,x.online)}
+      <span class="mid"><span class="name">${esc(x.name)}</span>
+      <span class="last" style="display:block">${esc(x.sub)}</span></span>
+      ${x.kind==='contact'&&!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`:''}
+      </button>`).join('')
+      :'<p class="note" style="padding:10px 18px;color:#aebac1">No contacts yet. Tap New contact to add someone by phone number or username.</p>'}`;
+  $('#scNewGroup').onclick=()=>{$('#selectContact').classList.add('hidden');groupComposer();};
+  $('#scNewContact').onclick=e=>{if(e.target.closest('[data-my-code]')){myCodeSheet();return;}openNewContact(null);};
+  $('#scNewCommunity').onclick=()=>{$('#selectContact').classList.add('hidden');channelComposer('New community');};
+  $('#scNewEvent').onclick=()=>eventComposer();
+  $('#scSelf').onclick=()=>startChatWith(me.id);
+  $('#scBody').querySelectorAll('[data-person]').forEach(el=>{
+    const x=people[Number(el.dataset.person)];
+    let timer=null,longPressed=false;
+    el.addEventListener('contextmenu',e=>{e.preventDefault();if(x.kind==='contact')contactActions(x.contact);});
+    el.addEventListener('pointerdown',()=>{longPressed=false;
+      timer=setTimeout(()=>{longPressed=true;if(x.kind==='contact')contactActions(x.contact);},550);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
+    el.onclick=e=>{if(longPressed)return;
+      if(e.target.closest('[data-invite]')){inviteToChatApp(x.contact);return;}
+      if(x.kind==='user')startChatWith(x.user.id);
+      else if(x.contact.on_chatapp)startChatWith(x.contact.linked_user_id);
+      else contactActions(x.contact);};});
+  const inp=$('#scSearch');
+  inp.oninput=()=>{const pos=inp.selectionStart;renderSelectContact(inp.value.trim().toLowerCase());
+    const w=$('#scSearchWrap');w.classList.remove('hidden');
+    const n=$('#scSearch');n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};}
+$('#scBack').onclick=()=>$('#selectContact').classList.add('hidden');
+$('#scSearchBtn').onclick=()=>{const w=$('#scSearchWrap');
+  if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#scSearch').focus();}};
+$('#scMenuBtn').onclick=profileSheet;
+function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
+  <p class="note" style="margin-bottom:10px">${c.on_chatapp?'On ChatApp · @'+esc(c.profile?c.profile.username:c.username):'Not on ChatApp yet'}${c.phone?' · '+esc(c.phone):''}</p>
+  ${c.on_chatapp?`<button class="actionbtn" id="ctChat">${svgIcon('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/>')}Chat</button>
+  <button class="actionbtn" id="ctCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>`
+  :`<button class="actionbtn" id="ctInvite">${svgIcon('<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/>')}Invite to ChatApp</button>`}
+  <button class="actionbtn" id="ctEdit">${svgIcon('<path d="M4 20h4.5L20 8.5a2.1 2.1 0 0 0-3-3L5.5 17 4 20Z"/>')}Edit contact</button>
+  <button class="actionbtn danger" id="ctDelete">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Delete contact</button>
+  <button class="actionbtn" id="ctCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  const chat=$('#ctChat');if(chat)chat.onclick=()=>startChatWith(c.linked_user_id);
+  const call=$('#ctCall');if(call)call.onclick=async()=>{
+    try{const d=await api('/api/conversations',{method:'POST',body:{user_id:c.linked_user_id}});
+      callSheet(c.name,d.conversation.id);}catch(e){toast(e.message);}};
+  const inv=$('#ctInvite');if(inv)inv.onclick=()=>inviteToChatApp(c);
+  $('#ctEdit').onclick=()=>{closeSheet();openNewContact(c);};
+  $('#ctCancel').onclick=closeSheet;
+  $('#ctDelete').onclick=async()=>{if(!confirm('Delete '+c.name+' from your contacts?'))return;
+    try{await api(`/api/contacts/${c.id}`,{method:'DELETE'});closeSheet();toast('Contact deleted.');
+      if(!$('#selectContact').classList.contains('hidden'))openSelectContact();
+    }catch(e){toast(e.message);}};}
+function ncValidate(){const ok=$('#ncFirst').value.trim()&&($('#ncPhone').value.trim()||$('#ncUsername').value.trim());
+  $('#ncSave').disabled=!ok;}
+function openNewContact(contact){editingContactId=contact?contact.id:null;
+  $('#ncTitle').textContent=contact?'Edit contact':'New contact';
+  $('#ncFirst').value=contact?contact.first_name:'';$('#ncLast').value=contact?contact.last_name:'';
+  $('#ncPhone').value=contact?(contact.phone||''):'';
+  $('#ncUsername').value=contact?(contact.username?'@'+contact.username:''):'';
+  $('#ncPhone').classList.toggle('hidden',!(contact&&contact.phone));
+  $('#ncAddPhone').classList.toggle('hidden',!!(contact&&contact.phone));
+  $('#ncUsername').classList.toggle('hidden',!(contact&&contact.username));
+  $('#ncAddUsername').classList.toggle('hidden',!!(contact&&contact.username));
+  $('#ncDelete').classList.toggle('hidden',!contact);
+  $('#newContact').classList.remove('hidden');ncValidate();}
+$('#ncBack').onclick=()=>$('#newContact').classList.add('hidden');
+$('#ncQrBtn').onclick=myCodeSheet;
+$('#ncAddPhone').onclick=()=>{$('#ncAddPhone').classList.add('hidden');
+  const f=$('#ncPhone');f.classList.remove('hidden');if(!f.value)f.value='+234 ';f.focus();ncValidate();};
+$('#ncAddUsername').onclick=()=>{$('#ncAddUsername').classList.add('hidden');
+  const f=$('#ncUsername');f.classList.remove('hidden');if(!f.value)f.value='@';f.focus();ncValidate();};
+['ncFirst','ncLast','ncPhone','ncUsername'].forEach(id=>{$('#'+id).oninput=ncValidate;});
+$('#ncDelete').onclick=async()=>{if(!editingContactId)return;
+  if(!confirm('Delete this contact?'))return;
+  try{await api(`/api/contacts/${editingContactId}`,{method:'DELETE'});
+    $('#newContact').classList.add('hidden');toast('Contact deleted.');openSelectContact();
+  }catch(e){toast(e.message);}};
+$('#ncSave').onclick=async()=>{const body={first_name:$('#ncFirst').value.trim(),last_name:$('#ncLast').value.trim(),
+    phone:$('#ncPhone').value.trim(),username:$('#ncUsername').value.trim()};
+  try{const d=editingContactId
+      ?await api(`/api/contacts/${editingContactId}`,{method:'PATCH',body})
+      :await api('/api/contacts',{method:'POST',body});
+    const c=d.contact;$('#newContact').classList.add('hidden');
+    if(c.on_chatapp){sheet(`<h2>${esc(c.name)} saved</h2>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is on ChatApp. You can chat now.</p>
+      <button class="primary" id="ncChatNow" style="margin-bottom:10px">Chat now</button>
+      <button class="primary" id="ncCallNow" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Call</button>
+      <button class="primary" id="ncDone" style="background:#1f2c34;color:#e9edef">Done</button>`);
+      $('#ncChatNow').onclick=()=>startChatWith(c.linked_user_id);
+      $('#ncCallNow').onclick=async()=>{try{const r=await api('/api/conversations',{method:'POST',body:{user_id:c.linked_user_id}});
+        callSheet(c.name,r.conversation.id);}catch(e){toast(e.message);}};
+      $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
+    else{sheet(`<h2>${esc(c.name)} saved</h2>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is not on ChatApp yet, so you cannot chat here until they join. Invite them with the ChatApp link — when they join with the same phone number or username, this contact will connect automatically.</p>
+      <button class="primary" id="ncInvite" style="margin-bottom:10px">Invite to ChatApp</button>
+      <button class="primary" id="ncDone" style="background:#1f2c34;color:#e9edef">Done</button>`);
+      $('#ncInvite').onclick=()=>inviteToChatApp(c);
+      $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
+  }catch(e){toast(e.message);}};
+function eventComposer(){sheet(`<h2>New event</h2>
+  <input type="text" id="evTitle" placeholder="Event name" maxlength="100">
+  <div class="field"><label>Date and time</label><input type="datetime-local" id="evWhen" style="width:100%;padding:12px;border:1px solid #2a3942;border-radius:10px;background:#1f2c34;color:#e9edef"></div>
+  <textarea id="evDesc" rows="2" placeholder="What is this event about? (optional)" maxlength="500"></textarea>
+  <button class="primary" id="evCreate">Create event</button>`);
+  $('#evCreate').onclick=async()=>{try{
+    const when=$('#evWhen').value;
+    await api('/api/events',{method:'POST',body:{title:$('#evTitle').value,
+      starts_at:when?new Date(when).toISOString():'',description:$('#evDesc').value}});
+    closeSheet();$('#selectContact').classList.add('hidden');
+    toast('Event created. Find it in Communities.');setTab('communities');
+  }catch(e){toast(e.message);}};}
+
 
 /* ---------- boot: sign in once, stay signed in ---------- */
 (async()=>{
