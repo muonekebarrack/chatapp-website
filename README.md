@@ -19,7 +19,7 @@ pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
 Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
 sign out), reply-to-message quotes, delete-for-everyone on your own
-messages, and chat-list search by name or last message. Communities lists the groups, channels and basic events (title/date/description) you belong to.
+messages, and chat-list search by name or last message. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (header menu and Profile/Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
 website. No build step.
@@ -68,7 +68,7 @@ help screen (⬇ button / menu) with these exact steps.
 Tables exactly as specified, plus only the extra tables/fields needed:
 
 - `profiles` — `id, username, display_name, avatar_url, last_seen_at`
-  (plus `about`, the short bio line, and optional `phone` in normalized
+  (plus `about`, the short bio line, `theme` light/dark/system returned only to its owner, and optional `phone` in normalized
   international form, e.g. +234…; phone is only returned to its owner,
   never in user lists; older records without them still work)
 - `conversations` — `id, is_group, title, created_at`

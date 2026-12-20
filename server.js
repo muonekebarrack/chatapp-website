@@ -27,7 +27,7 @@ function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'
   else if(/^\d{7,15}$/.test(v))v='+'+v;
   return /^\+[1-9]\d{7,14}$/.test(v)?v:null;}
 const publicProfile=(p,selfId)=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',
-  ...(selfId&&p.id===selfId?{phone:p.phone||''}:{}),
+  ...(selfId&&p.id===selfId?{phone:p.phone||'',theme:p.theme||'dark'}:{}),
   last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
 
 const STATUS_MAX_BYTES=80*1024*1024; // 80 MB per status video/media file
@@ -133,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
      let phone='';if(b.phone){phone=normalizePhone(b.phone);
        if(!phone)return json(res,400,{error:'Enter a correct phone number, for example +234 801 234 5678.'});
        if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account.'});}
-     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,last_seen_at:now()};
+     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      db.credentials.push({user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)});
@@ -167,6 +167,8 @@ const server=http.createServer(async(req,res)=>{
      if(b.display_name!==undefined){const display=String(b.display_name||'').trim().slice(0,60);
        if(!display)return json(res,400,{error:'Enter your display name.'});me.display_name=display;}
      if(b.about!==undefined)me.about=String(b.about||'').trim().slice(0,200);
+     if(b.theme!==undefined){if(!['light','dark','system'].includes(b.theme))
+       return json(res,400,{error:'Theme must be light, dark or system.'});me.theme=b.theme;}
      if(b.avatar_url!==undefined){
        if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
          return json(res,400,{error:'Profile photo is too large or not an image.'});
