@@ -571,6 +571,62 @@ html[data-theme="light"] #statusAdd .ss-opt:active .pill{background:#e7f6ec}
 html[data-theme="light"] #statusAdd .ss-recents{color:#54656f}
 html[data-theme="light"] #statusAdd .ss-tile{background:#f0f2f5;color:#54656f}
 html[data-theme="light"] #statusAdd .ss-tile svg{color:#0aa37e}
+
+/* ---- reactions/star/archive/mute/block/privacy + WhatsApp voice notes ---- */
+.bubble{margin-bottom:14px}
+.reaction-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.reaction-chip{background:rgba(0,0,0,.35);border-radius:12px;padding:1px 7px;font-size:13px;line-height:1.5;color:#e9edef}
+html[data-theme="light"] .reaction-chip{background:rgba(255,255,255,.75);color:#111b21;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.reaction-chip.mine{outline:1.5px solid #25d366}
+.react-row{display:flex;justify-content:space-around;padding:6px 0 12px;border-bottom:1px solid #1f2c34;margin-bottom:6px}
+.react-row button{font-size:27px;padding:6px;border-radius:50%}
+.react-row button:active{background:#1f2c34;transform:scale(1.2)}
+html[data-theme="light"] .react-row{border-bottom-color:#eef1f2}
+html[data-theme="light"] .react-row button:active{background:#f0f2f5}
+.star-ic{color:#f5b301;font-size:12px}
+.fwd-label{color:#aebac1;font-size:12px;font-style:italic;margin-bottom:3px}
+html[data-theme="light"] .fwd-label{color:#667781}
+.badge.grey-badge{background:#8696a0!important;color:#fff!important}
+.mute-ic{color:#8696a0;display:inline-flex;margin-top:5px}
+.mute-ic svg{width:16px;height:16px}
+.archived-row .arch-ic{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#aebac1;flex:none}
+.archived-row .arch-ic svg{width:24px;height:24px}
+html[data-theme="light"] .archived-row .arch-ic{color:#54656f}
+.sheet .card select{width:100%;padding:12px;border:1px solid #2a3942;border-radius:10px;background:#1f2c34;color:#e9edef;margin-bottom:12px}
+html[data-theme="light"] .sheet .card select{background:#fff;border-color:#cfd8dc;color:#111b21}
+.voice-note{display:flex;align-items:center;gap:9px;min-width:min(270px,62vw)}
+.voice-ava{position:relative;flex:none}
+.voice-ava .avatar{width:44px;height:44px;font-size:16px}
+.voice-mic{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#8696a0;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.25)}
+.voice-mic svg{width:11px;height:11px}
+.voice-mic.listened{background:#53bdeb}
+.voice-play{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.28);color:#e9edef;display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+html[data-theme="light"] .voice-play{background:rgba(0,0,0,.08);color:#111b21}
+.voice-mid{flex:1;min-width:0}
+.voice-wave{display:flex;align-items:center;gap:2px;height:30px;cursor:pointer}
+.voice-wave i{flex:1;min-width:2px;border-radius:2px;background:rgba(174,186,193,.55)}
+.voice-wave i.played{background:#25d366}
+.voice-sub{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#aebac1;margin-top:1px}
+html[data-theme="light"] .voice-sub{color:#667781}
+.voice-speed{border:1px solid rgba(174,186,193,.6);border-radius:11px;padding:0 7px;font-size:11px;font-weight:700;color:inherit}
+#recBar{margin:0 8px 4px;background:#1f2c34;color:#e9edef;border-radius:18px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+html[data-theme="light"] #recBar{background:#fff;color:#111b21}
+#recBar .rec-top{display:flex;align-items:center;gap:10px}
+#recBar .rec-dot{width:11px;height:11px;border-radius:50%;background:#ea4335;flex:none;animation:sspulse 1s infinite}
+#recBar .rec-dot.paused{animation:none;background:#f5b301}
+#recTimer{font-variant-numeric:tabular-nums;font-weight:700;min-width:42px}
+#recWave{flex:1;display:flex;align-items:center;gap:2px;height:32px;overflow:hidden}
+#recWave i{flex:1;min-width:2px;border-radius:2px;background:#25d366;transition:height .08s}
+#recHint{color:#aebac1;font-size:12.5px;margin-top:6px;text-align:center}
+html[data-theme="light"] #recHint{color:#667781}
+#recLock{font-size:19px;transition:transform .1s}
+.rec-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.rec-actions button{padding:8px 12px;border-radius:20px;font-weight:700}
+#recDelete{color:#ff6b60}#recPause{background:#2a3942;color:#e9edef}
+html[data-theme="light"] #recPause{background:#f0f2f5;color:#111b21}
+#recSend{background:#25d366;color:#06281c}
+.micbtn.recording{background:#ea4335;color:#fff;transform:scale(1.18)}
+.micbtn{touch-action:none;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body data-tab="chats">
@@ -661,6 +717,16 @@ html[data-theme="light"] #statusAdd .ss-tile svg{color:#0aa37e}
   <div class="draft-note hidden" id="draftNote">Draft saved on this phone — not sent. Turn on your data, then tap send.</div>
   <div id="replyBar" class="hidden"><div class="rb-mid"><div class="rb-name" id="replyName"></div><div class="rb-text" id="replyText"></div></div>
     <button class="iconbtn" id="replyCancel" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="recBar" class="hidden" role="status" aria-label="Recording voice note">
+    <div class="rec-top"><span class="rec-dot" id="recDot"></span><span id="recTimer">0:00</span>
+      <div id="recWave"></div><span id="recLock" title="Slide up to lock">🔓</span></div>
+    <div id="recHint">‹ Slide left to cancel · Slide up to lock 🔒</div>
+    <div class="rec-actions hidden" id="recActions">
+      <button id="recDelete" type="button">🗑 Delete</button>
+      <button id="recPause" type="button">⏸ Pause</button>
+      <button id="recSend" type="button">Send ➤</button>
+    </div>
+  </div>
   <div class="composer">
     <div class="box">
       <button class="iconbtn" id="emojiBtn" aria-label="Emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c.8 1.2 2 1.8 3.5 1.8s2.7-.6 3.5-1.8"/><circle cx="9" cy="9.8" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r=".9" fill="currentColor" stroke="none"/></svg></button>
@@ -922,7 +988,7 @@ function updateDraftNote(){
   el.classList.toggle('hidden',!(hasDraft&&!isOnline()));}
 let tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null,pollCount=0;
-let chatFilter='all',chatSearchQ='';
+let chatFilter='all',chatSearchQ='',showArchived=false;
 let contactsCache=[],usersCache=[],editingContactId=null;
 const CHATAPP_LINK='https://chatapp-website-production.up.railway.app';
 const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1 0 2h-3v6c0 2.5 1 7 1 7Z" transform="rotate(0 12 12)"/><path d="M9 3h6"/>');
@@ -1160,7 +1226,7 @@ function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>
 },2000);}
 
 /* ---------- tabs / lists ---------- */
-function setTab(t){tab=t;currentConv=null;$('#conv').classList.add('hidden');
+function setTab(t){tab=t;showArchived=false;currentConv=null;$('#conv').classList.add('hidden');
   document.body.dataset.tab=t;
   const title=document.querySelector('header.top h1');
   if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':'ChatApp';
@@ -1171,7 +1237,7 @@ function setTab(t){tab=t;currentConv=null;$('#conv').classList.add('hidden');
   $('#fab').style.display=(t==='chats')?'':'none';
   render();}
 document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-function updateChatsBadge(){const n=conversations.reduce((a,c)=>a+(c.unread||0),0);
+function updateChatsBadge(){const n=conversations.reduce((a,c)=>a+(c.muted?0:(c.unread||0)),0);
   const b=$('#chatsBadge');if(!b)return;b.textContent=n>99?'99+':n;b.classList.toggle('hidden',!n);}
 async function refresh(rerender=true){
   if(!isOnline()){loadCachedConversations();updateNetUI();
@@ -1184,9 +1250,39 @@ async function refresh(rerender=true){
 function chatRow(c){return `<button class="row" data-conv="${c.id}">${avatarHTML(c.avatar_url,c.title,c.online)}
   <span class="mid"><span class="name">${esc(c.title)}</span><span class="last" style="display:block">${lastText(c)}</span></span>
   <span class="side"><span class="time ${c.unread?'unread':''}">${fmtTime(c.last_message?c.last_message.created_at:c.created_at)}</span>
-  ${c.unread?`<br><span class="badge">${c.unread>999?'999+':c.unread}</span>`
+  ${c.unread?`<br><span class="badge ${c.muted?'grey-badge':''}">${c.unread>999?'999+':c.unread}</span>`
     :(c.last_message&&c.last_message.sender_id===me.id?`<br>${tickHTML(c.last_message.tick)}`:'')}
+  ${c.muted?`<br><span class="mute-ic" title="Muted">${MUTE_ICON}</span>`:''}
   ${c.pinned?`<br><span class="pin-ic" title="Pinned">${PIN_ICON}</span>`:''}</span></button>`;}
+const MUTE_ICON=svgIcon('<path d="M4 10v4h3l5 4V6l-5 4H4Zm13 2 5-5m0 5-5-5"/>');
+const ARCHIVE_ICON=svgIcon('<path d="M4 5h16v4H4zM6 9v10h12V9M10 13h4"/>');
+const BLOCK_ICON=svgIcon('<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>');
+const STAR_ICON=svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>');
+async function chatPref(c,body,okMsg){try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body,offlineWhat:'change this chat'});
+  closeSheet();await refresh(true);if(okMsg)toast(okMsg);}catch(e){toast(e.message);}}
+function muteSheet(c){sheet(`<h2>Mute ${esc(c.title)}</h2>
+  <p class="note" style="margin-bottom:8px">Muted chats still show unread messages in grey, but they do not count on the Chats badge.</p>
+  <button class="actionbtn" data-mute="8h">${MUTE_ICON}Mute for 8 hours</button>
+  <button class="actionbtn" data-mute="1week">${MUTE_ICON}Mute for 1 week</button>
+  <button class="actionbtn" data-mute="always">${MUTE_ICON}Mute always</button>
+  ${c.muted?`<button class="actionbtn" id="muteOff">${svgIcon('<path d="M4 10v4h3l5 4V6l-5 4H4Zm13.5-3.5a4 4 0 0 1 0 7"/>')}Unmute</button>`:''}
+  <button class="actionbtn" id="muteCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  document.querySelectorAll('[data-mute]').forEach(b=>b.onclick=()=>chatPref(c,{mute:b.dataset.mute},'Chat muted.'));
+  const off=$('#muteOff');if(off)off.onclick=()=>chatPref(c,{mute:'off'},'Chat unmuted.');
+  $('#muteCancel').onclick=closeSheet;}
+async function toggleBlock(c){const otherId=c.other_user_id;if(!otherId)return;
+  if(!requireOnline(c.blocked_by_me?'unblock this person':'block this person'))return;
+  if(c.blocked_by_me){try{await api(`/api/blocks/${otherId}`,{method:'DELETE',offlineWhat:'unblock this person'});
+      closeSheet();toast('Unblocked. You can chat again.');await refresh(false);
+      if(currentConv===c.id)loadMessages(false);}catch(e){toast(e.message);}return;}
+  sheet(`<h2>Block ${esc(c.title)}?</h2>
+    <p class="note" style="margin-bottom:16px">They will not be able to message you, and you will not be able to message them, until you unblock them. Their status will be hidden from you.</p>
+    <button class="primary" id="blockYes" style="background:#b3261e;margin-bottom:10px">Block</button>
+    <button class="primary" id="blockNo" style="background:#1f2c34;color:#e9edef">Cancel</button>`);
+  $('#blockNo').onclick=closeSheet;
+  $('#blockYes').onclick=async()=>{try{await api('/api/blocks',{method:'POST',body:{user_id:otherId},offlineWhat:'block this person'});
+      closeSheet();toast('Blocked.');await refresh(false);
+      if(currentConv===c.id)loadMessages(false);}catch(e){toast(e.message);}};}
 function bindChatRows(v){v.querySelectorAll('[data-conv]').forEach(el=>{
   let timer=null,longPressed=false;
   el.addEventListener('contextmenu',e=>{e.preventDefault();
@@ -1198,13 +1294,17 @@ function bindChatRows(v){v.querySelectorAll('[data-conv]').forEach(el=>{
   el.onclick=()=>{if(!longPressed)openConv(el.dataset.conv);};});}
 function chatActions(c){sheet(`<h2>${esc(c.title)}</h2>
   <button class="actionbtn" id="caPin">${PIN_ICON}${c.pinned?'Unpin chat':'Pin chat'}</button>
-  <button class="actionbtn" id="caFav">${svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>')}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>
+  <button class="actionbtn" id="caFav">${STAR_ICON}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>
+  <button class="actionbtn" id="caArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
+  <button class="actionbtn" id="caMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
+  ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="caBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}
   <button class="actionbtn" id="caCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
   <button class="actionbtn" id="caCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
-  const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body,offlineWhat:'change this chat'});
-    closeSheet();await refresh(true);}catch(e){toast(e.message);}};
-  $('#caPin').onclick=()=>pref({pinned:!c.pinned});
-  $('#caFav').onclick=()=>pref({favorite:!c.favorite});
+  $('#caPin').onclick=()=>chatPref(c,{pinned:!c.pinned});
+  $('#caFav').onclick=()=>chatPref(c,{favorite:!c.favorite});
+  $('#caArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
+  $('#caMute').onclick=()=>muteSheet(c);
+  const bl=$('#caBlock');if(bl)bl.onclick=()=>toggleBlock(c);
   $('#caCall').onclick=()=>callSheet(c.title,c.id);
   $('#caCancel').onclick=closeSheet;}
 function callSheet(name,convId){sheet(`<h2>Call ${esc(name||'')}</h2>
@@ -1216,26 +1316,42 @@ function callSheet(name,convId){sheet(`<h2>Call ${esc(name||'')}</h2>
   $('#callClose').onclick=closeSheet;}
 async function render(){const v=$('#view');
   if(tab==='chats'){
-    const unreadChats=conversations.filter(c=>c.unread>0).length;
-    const groupCount=conversations.filter(c=>c.is_group).length;
-    let list=conversations.slice();
+    const activeConvs=conversations.filter(c=>!c.archived);
+    const archivedConvs=conversations.filter(c=>c.archived);
+    const unreadChats=activeConvs.filter(c=>c.unread>0).length;
+    const groupCount=activeConvs.filter(c=>c.is_group).length;
+    let list=(showArchived?archivedConvs:activeConvs).slice();
     if(chatFilter==='unread')list=list.filter(c=>c.unread>0);
     else if(chatFilter==='favorites')list=list.filter(c=>c.favorite);
     else if(chatFilter==='groups')list=list.filter(c=>c.is_group);
     if(chatSearchQ)list=list.filter(c=>(c.title+' '+(c.last_message?((c.last_message.deleted?'This message was deleted':(c.last_message.content||''))+' '+(c.last_message.sender_name||'')):'')).toLowerCase().includes(chatSearchQ));
     const chip=(key,label)=>`<button class="chip ${chatFilter===key?'active':''}" data-chip="${key}">${label}</button>`;
+    const archivedUnread=archivedConvs.reduce((a,c)=>a+(c.unread||0),0);
+    const archivedRow=(!showArchived&&archivedConvs.length&&!chatSearchQ&&chatFilter==='all')
+      ?`<button class="row archived-row" id="archivedRow"><span class="arch-ic">${ARCHIVE_ICON}</span>
+        <span class="mid"><span class="name">Archived</span></span>
+        <span class="side"><span class="time">${archivedConvs.length}</span>
+        ${archivedUnread?`<br><span class="badge">${archivedUnread>999?'999+':archivedUnread}</span>`:''}</span></button>`:'';
+    const archivedHead=showArchived
+      ?`<button class="row archived-row" id="archivedBack"><span class="arch-ic">${svgIcon('<path d="M19 12H5m6-7-7 7 7 7"/>')}</span>
+        <span class="mid"><span class="name">Archived chats</span>
+        <span class="last" style="display:block">New messages unarchive a chat</span></span></button>`:'';
     v.innerHTML=`<div class="chats-search">${SEARCH_ICON}<input id="listSearch" placeholder="Search" value="${esc(chatSearchQ)}"></div>
-      <div class="chips">${chip('all','All')}${chip('unread','Unread'+(unreadChats?' '+unreadChats:''))}${chip('favorites','Favorites')}${chip('groups','Groups'+(groupCount?' '+groupCount:''))}<button class="chip plus-chip" id="chipPlus" aria-label="New chat">+</button></div>`+
+      <div class="chips">${chip('all','All')}${chip('unread','Unread'+(unreadChats?' '+unreadChats:''))}${chip('favorites','Favorites')}${chip('groups','Groups'+(groupCount?' '+groupCount:''))}<button class="chip plus-chip" id="chipPlus" aria-label="New chat">+</button></div>`
+      +archivedHead+archivedRow+
       (list.length?list.map(chatRow).join('')
         :chatSearchQ?`<div class="search-empty">No chats match your search.<br>
             <button class="linkbtn" id="searchPeopleBtn" style="margin-top:10px;color:#25d366">Select contact to start a new chat</button></div>`
+        :showArchived?'<div class="empty"><b>No archived chats</b><br>Press and hold a chat, then tap Archive chat.</div>'
         :chatFilter==='unread'?'<div class="empty"><b>No unread chats</b><br>You have read everything.</div>'
         :chatFilter==='favorites'?'<div class="empty"><b>No favorites yet</b><br>Press and hold a chat, then tap Add to Favorites.</div>'
         :chatFilter==='groups'?'<div class="empty"><b>No groups yet</b><br>Tap the green + button, then New group.</div>'
         :!isOnline()?`<div class="empty"><b>No internet connection</b><br>Turn on your data to load your chats.</div>`
         :`<div class="empty"><b>No chats yet</b><br>Tap the green + button to select a contact and start chatting.</div>`);
     bindChatRows(v);
-    v.querySelectorAll('[data-chip]').forEach(el=>el.onclick=()=>{chatFilter=el.dataset.chip;render();});
+    const ar=$('#archivedRow');if(ar)ar.onclick=()=>{showArchived=true;render();};
+    const ab=$('#archivedBack');if(ab)ab.onclick=()=>{showArchived=false;render();};
+    v.querySelectorAll('[data-chip]').forEach(el=>el.onclick=()=>{chatFilter=el.dataset.chip;showArchived=false;render();});
     $('#chipPlus').onclick=()=>openSelectContact();
     const sp=$('#searchPeopleBtn');if(sp)sp.onclick=()=>openSelectContact();
     const inp=$('#listSearch');
@@ -1848,8 +1964,12 @@ function profileSheet(){sheet(`
     <button class="primary" id="pfRecovery" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">${me.has_recovery_code?'Generate new recovery code':'Create recovery code'}</button>
     <button class="primary" id="pfChangePw" style="background:#e7f6ec;color:var(--teal)">Change password</button>
   </div>
-  <button class="primary" id="mInstall" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">Install app</button>
+  <button class="actionbtn" id="pfStarred">${STAR_ICON}Starred messages</button>
+  <button class="actionbtn" id="pfPrivacy">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Privacy</button>
+  <button class="actionbtn" id="pfBlocked">${BLOCK_ICON}Blocked contacts</button>
+  <button class="primary" id="mInstall" style="margin:12px 0 10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
+  $('#pfStarred').onclick=starredSheet;$('#pfPrivacy').onclick=privacySheet;$('#pfBlocked').onclick=blockedSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
   mountPhoneField('pfPhoneWrap','pfPhone',me.phone||'');
   $('#pfRecovery').onclick=recoveryCodeSheet;$('#pfChangePw').onclick=changePasswordSheet;
@@ -1898,13 +2018,72 @@ function changePasswordSheet(){if(!requireOnline('change your password'))return;
       toast('Password changed. This phone stays signed in.');
       profileSheet();
     }catch(e){toast(e.message);}};}
+
+function msgPreviewText(m){return m.type==='image'?'📷 Photo':m.type==='voice'?'🎤 Voice note':(m.content||'');}
+async function starredSheet(){sheet('<h2>⭐ Starred messages</h2><p class="note">Loading…</p>');
+  try{const d=isOnline()?await api('/api/starred'):{starred:[]};
+    if(isOnline())cacheSet('starred',stripMedia(d));
+    const list=d.starred||[];
+    sheet(`<h2>⭐ Starred messages</h2>
+      ${list.length?list.map((x,i)=>`<button class="row" data-starred="${i}" style="padding-left:2px;padding-right:2px">
+        <span class="mid"><span class="name">${esc(x.conversation_title)} <span class="star-ic">★</span></span>
+        <span class="last" style="display:block">${esc(x.message.sender_id===me.id?'You':x.message.sender_name)}: ${esc(msgPreviewText(x.message))}</span></span>
+        <span class="side"><span class="time">${fmtTime(x.message.created_at)}</span></span></button>`).join('')
+      :'<p class="note">No starred messages yet. Press and hold a message, then tap Star message.</p>'}
+      <button class="primary" id="starredClose" style="margin-top:14px;background:#1f2c34;color:#e9edef">Close</button>`);
+    document.querySelectorAll('[data-starred]').forEach(el=>el.onclick=()=>{
+      const x=list[Number(el.dataset.starred)];closeSheet();openConv(x.conversation_id);});
+    $('#starredClose').onclick=closeSheet;
+  }catch(e){sheet(`<h2>⭐ Starred messages</h2><p class="note">${esc(e.message)}</p>`);}}
+function privacySheet(){const priv=me.privacy||{last_seen:'everyone',photo:'everyone',about:'everyone',read_receipts:true};
+  const sel=(id,label,val)=>`<div class="field"><label>${label}</label>
+    <select id="${id}"><option value="everyone" ${val==='everyone'?'selected':''}>Everyone</option>
+    <option value="nobody" ${val==='nobody'?'selected':''}>Nobody</option></select></div>`;
+  sheet(`<h2>Privacy</h2>
+    ${sel('pvLastSeen','Last seen and online',priv.last_seen)}
+    ${sel('pvPhoto','Profile photo',priv.photo)}
+    ${sel('pvAbout','About',priv.about)}
+    <label class="saved-check"><input type="checkbox" id="pvReceipts" ${priv.read_receipts?'checked':''}>
+      <span><b>Read receipts</b><br><span class="note">Blue ticks when messages are read. If you turn this off, you will not send blue ticks and you will not see other people's blue ticks either.</span></span></label>
+    <button class="primary" id="pvSave" style="margin-bottom:10px">Save privacy</button>
+    <button class="primary" id="pvCancel" style="background:#1f2c34;color:#e9edef">Cancel</button>`);
+  $('#pvCancel').onclick=profileSheet;
+  $('#pvSave').onclick=async()=>{if(!requireOnline('save your privacy settings'))return;
+    try{const d=await api('/api/me',{method:'PATCH',offlineWhat:'save your privacy settings',
+        body:{privacy:{last_seen:$('#pvLastSeen').value,photo:$('#pvPhoto').value,
+          about:$('#pvAbout').value,read_receipts:$('#pvReceipts').checked}}});
+      me=d.profile;saveSession();toast('Privacy saved.');profileSheet();
+    }catch(e){toast(e.message);}};}
+async function blockedSheet(){sheet('<h2>Blocked contacts</h2><p class="note">Loading…</p>');
+  try{const d=await api('/api/blocks');const list=d.blocked||[];
+    sheet(`<h2>Blocked contacts</h2>
+      ${list.length?list.map((x,i)=>`<div class="viewer-row">${avatarHTML(x.profile.avatar_url,x.profile.display_name)}
+        <span class="mid" style="flex:1;min-width:0"><b>${esc(x.profile.display_name)}</b><br>
+        <span class="note">@${esc(x.profile.username)}</span></span>
+        <button class="followbtn" data-unblock="${i}">Unblock</button></div>`).join('')
+      :'<p class="note">You have not blocked anyone. Press and hold a chat, then tap Block.</p>'}
+      <button class="primary" id="blockedClose" style="margin-top:14px;background:#1f2c34;color:#e9edef">Close</button>`);
+    document.querySelectorAll('[data-unblock]').forEach(el=>el.onclick=async()=>{
+      const x=list[Number(el.dataset.unblock)];
+      if(!requireOnline('unblock this person'))return;
+      try{await api(`/api/blocks/${x.user_id}`,{method:'DELETE',offlineWhat:'unblock this person'});
+        toast('Unblocked '+x.profile.display_name+'.');await refresh(false);blockedSheet();
+      }catch(e){toast(e.message);}});
+    $('#blockedClose').onclick=closeSheet;
+  }catch(e){sheet(`<h2>Blocked contacts</h2><p class="note">${esc(e.message)}</p>`);}}
 function menuSheet(){sheet(`<h2>Menu</h2>
   ${themeHTML()}
   <button class="actionbtn" id="menuProfile">${svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>')}Profile / Settings</button>
+  <button class="actionbtn" id="menuStarred">${STAR_ICON}Starred messages</button>
+  <button class="actionbtn" id="menuPrivacy">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Privacy</button>
+  <button class="actionbtn" id="menuBlocked">${BLOCK_ICON}Blocked contacts</button>
   <button class="actionbtn" id="menuInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>
   <button class="actionbtn danger" id="menuLogout">${svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}Sign out</button>`);
   bindThemeButtons();
   $('#menuProfile').onclick=profileSheet;
+  $('#menuStarred').onclick=starredSheet;
+  $('#menuPrivacy').onclick=privacySheet;
+  $('#menuBlocked').onclick=blockedSheet;
   $('#menuInstall').onclick=installSheet;
   $('#menuLogout').onclick=logout;}
 $('#menuBtn').onclick=menuSheet;
@@ -1922,20 +2101,127 @@ async function logout(){ // explicit Sign out: end session on server + this phon
 async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');
   restoreDraft();updateNetUI();await loadMessages(true);}
 $('#convBack').onclick=()=>{currentConv=null;clearReply();$('#conv').classList.add('hidden');refresh();};
+function convInfoSheet(){const c=conversations.find(x=>x.id===currentConv);if(!c)return;
+  const other=c.other_user_id?(c.members||[]).find(m=>m.id===c.other_user_id):null;
+  sheet(`<div class="profile-head">${avatarHTML(c.avatar_url,c.title,c.online)}
+    <h2>${esc(c.title)}</h2>
+    <p class="note">${c.is_group?c.members.length+' members':other?('@'+esc(other.username)+(other.online?' · online':other.last_seen_at?' · last seen '+fmtTime(other.last_seen_at):'')):''}</p>
+    ${other&&other.about?`<p style="margin-top:8px">${esc(other.about)}</p>`:''}</div>
+    <button class="actionbtn" id="ciMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
+    <button class="actionbtn" id="ciArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
+    ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="ciBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}
+    <button class="actionbtn" id="ciCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  $('#ciMute').onclick=()=>muteSheet(c);
+  $('#ciArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
+  const bl=$('#ciBlock');if(bl)bl.onclick=()=>toggleBlock(c);
+  $('#ciCancel').onclick=closeSheet;}
+document.querySelector('#conv header .who').onclick=convInfoSheet;
+document.addEventListener('click',e=>{if(e.target.closest('#convAvatar'))convInfoSheet();});
 document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>callSheet($('#convName').textContent,currentConv));
 $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
   sheet(`<h2>${esc($('#convName').textContent)}</h2>
   <p class="note" style="margin-bottom:10px">${esc($('#convSub').textContent)}</p>
   ${c?`<button class="actionbtn" id="cmPin">${PIN_ICON}${c.pinned?'Unpin chat':'Pin chat'}</button>
-  <button class="actionbtn" id="cmFav">${svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>')}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>`:''}
+  <button class="actionbtn" id="cmFav">${STAR_ICON}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>
+  <button class="actionbtn" id="cmArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
+  <button class="actionbtn" id="cmMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
+  ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="cmBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}`:''}
   <button class="actionbtn" id="cmCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
   <button class="actionbtn" id="cmInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>`);
   $('#cmInstall').onclick=installSheet;
   $('#cmCall').onclick=()=>callSheet($('#convName').textContent,currentConv);
-  if(c){const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body,offlineWhat:'change this chat'});
-      closeSheet();await refresh(false);}catch(e){toast(e.message);}};
-    $('#cmPin').onclick=()=>pref({pinned:!c.pinned});
-    $('#cmFav').onclick=()=>pref({favorite:!c.favorite});}};
+  if(c){$('#cmPin').onclick=()=>chatPref(c,{pinned:!c.pinned});
+    $('#cmFav').onclick=()=>chatPref(c,{favorite:!c.favorite});
+    $('#cmArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
+    $('#cmMute').onclick=()=>muteSheet(c);
+    const bl=$('#cmBlock');if(bl)bl.onclick=()=>toggleBlock(c);}};
+
+/* ---- WhatsApp-standard voice notes: playback ---- */
+const voiceSpeeds={}; // message id -> 1 | 1.5 | 2
+function fmtDur(sec){sec=Math.max(0,Math.round(sec||0));
+  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function voicePeaks(m){let peaks=Array.isArray(m.voice_peaks)?m.voice_peaks.filter(v=>v>0):[];
+  if(peaks.length<8){ // older voice notes: steady bars
+    peaks=Array.from({length:28},(_,i)=>0.35+0.45*Math.abs(Math.sin(i*1.7)));}
+  if(peaks.length>36){const step=peaks.length/36,out=[];
+    for(let i=0;i<36;i++)out.push(peaks[Math.floor(i*step)]);peaks=out;}
+  return peaks;}
+function voiceBubbleHTML(m,c){
+  const sender=(c.members||[]).find(x=>x.id===m.sender_id)||{};
+  const listened=m.sender_id===me.id?m.voice_listened:m.voice_listened_by_me;
+  const speed=voiceSpeeds[m.id]||1;
+  return `<div class="voice-note" data-voice="${m.id}">
+    <span class="voice-ava">${avatarHTML(sender.avatar_url||'',m.sender_name)}
+      <span class="voice-mic ${listened?'listened':''}" title="${listened?'Listened':'Not listened yet'}">${svgIcon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')}</span></span>
+    <button class="voice-play" data-voice-play="${m.id}" aria-label="Play voice note">▶</button>
+    <span class="voice-mid">
+      <span class="voice-wave" data-voice-wave="${m.id}">${voicePeaks(m).map(v=>
+        `<i style="height:${Math.max(4,Math.round(v*28))}px"></i>`).join('')}</span>
+      <span class="voice-sub"><span data-voice-time="${m.id}">${fmtDur(m.voice_duration)}</span>
+      <button class="voice-speed" data-voice-speed="${m.id}" aria-label="Playback speed">${speed}×</button></span>
+    </span>
+    <audio preload="metadata" src="${esc(m.media_url)}" data-voice-audio="${m.id}"></audio>
+  </div>`;}
+function paintVoice(m,audio){
+  const wrap=document.querySelector(`[data-voice="${m.id}"]`);if(!wrap)return;
+  const dur=(audio&&isFinite(audio.duration)&&audio.duration>0)?audio.duration:(m.voice_duration||0);
+  const cur=audio?audio.currentTime||0:0;
+  const bars=wrap.querySelectorAll('.voice-wave i');
+  const played=dur?Math.floor(cur/dur*bars.length):0;
+  bars.forEach((b,i)=>b.classList.toggle('played',i<played));
+  const t=wrap.querySelector(`[data-voice-time="${m.id}"]`);
+  if(t)t.textContent=fmtDur(cur>0&&dur?Math.max(0,dur-cur):dur);
+  const btn=wrap.querySelector(`[data-voice-play="${m.id}"]`);
+  if(btn)btn.textContent=(audio&&!audio.paused)?'⏸':'▶';}
+function bindVoiceNotes(box,c){
+  box.querySelectorAll('[data-voice]').forEach(wrap=>{
+    const mid=wrap.dataset.voice;
+    const m=currentMessages.find(x=>x.id===mid);if(!m)return;
+    const audio=wrap.querySelector('audio');
+    audio.playbackRate=voiceSpeeds[mid]||1;
+    audio.onloadedmetadata=()=>paintVoice(m,audio);
+    audio.ontimeupdate=()=>paintVoice(m,audio);
+    audio.onplay=()=>{ // stop other voice notes
+      box.querySelectorAll('audio[data-voice-audio]').forEach(a=>{if(a!==audio&&!a.paused)a.pause();});
+      paintVoice(m,audio);
+      if(m.sender_id!==me.id&&!m.voice_listened_by_me&&isOnline()){
+        m.voice_listened_by_me=true;
+        const mic=wrap.querySelector('.voice-mic');if(mic)mic.classList.add('listened');
+        api(`/api/conversations/${currentConv}/messages/${mid}/listened`,{method:'POST'}).catch(()=>{});}};
+    audio.onpause=()=>paintVoice(m,audio);
+    audio.onended=()=>{audio.currentTime=0;paintVoice(m,audio);};
+    wrap.querySelector(`[data-voice-play="${mid}"]`).onclick=e=>{e.stopPropagation();
+      if(audio.paused)audio.play().catch(()=>toast('Tap play again to hear this voice note.'));
+      else audio.pause();};
+    wrap.querySelector(`[data-voice-wave="${mid}"]`).onclick=e=>{e.stopPropagation();
+      const r=e.currentTarget.getBoundingClientRect();
+      const ratio=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+      const dur=(isFinite(audio.duration)&&audio.duration>0)?audio.duration:(m.voice_duration||0);
+      if(dur){audio.currentTime=ratio*dur;paintVoice(m,audio);}};
+    wrap.querySelector(`[data-voice-speed="${mid}"]`).onclick=e=>{e.stopPropagation();
+      const cur=voiceSpeeds[mid]||1;
+      const next=cur===1?1.5:cur===1.5?2:1;
+      voiceSpeeds[mid]=next;audio.playbackRate=next;
+      e.currentTarget.textContent=next+'×';};
+    paintVoice(m,audio);});}
+function captureVoicePlayback(){
+  const a=document.querySelector('#msgs audio[data-voice-audio]');
+  const playing=[...document.querySelectorAll('#msgs audio[data-voice-audio]')]
+    .find(x=>!x.paused||x.currentTime>0);
+  if(!playing)return null;
+  return{id:playing.dataset.voiceAudio,time:playing.currentTime,
+    paused:playing.paused,speed:playing.playbackRate};}
+function restoreVoicePlayback(state){
+  if(!state)return;
+  const audio=document.querySelector(`#msgs audio[data-voice-audio="${state.id}"]`);
+  const m=currentMessages.find(x=>x.id===state.id);
+  if(!audio||!m)return;
+  audio.playbackRate=state.speed||1;
+  const apply=()=>{try{audio.currentTime=state.time||0;}catch(e){}
+    paintVoice(m,audio);
+    if(!state.paused)audio.play().catch(()=>{});};
+  if(audio.readyState>=1)apply();
+  else audio.addEventListener('loadedmetadata',apply,{once:true});}
 async function loadMessages(scroll){if(!currentConv)return;
   let d=null;
   if(isOnline()){try{d=await api(`/api/conversations/${currentConv}/messages`);
@@ -1956,16 +2242,24 @@ async function loadMessages(scroll){if(!currentConv)return;
       :c.is_group?c.members.length+' members'
       :(others[0]&&others[0].online?'online':others[0]?'last seen '+fmtTime(others[0].last_seen_at):'');
     const box=$('#msgs');const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<160;
+    const voiceState=captureVoicePlayback();
     currentMessages=d.messages;
+    if(c.blocked_by_me)$('#convSub').textContent='You blocked this person';
+    input.disabled=!!c.blocked_by_me;
+    input.placeholder=c.blocked_by_me?'You blocked this person. Unblock to message.':'Type a message...';
     box.innerHTML='<div class="daypill"><span>Today</span></div>'+d.messages.map(m=>`
       <div class="bubble ${m.sender_id===me.id?'me':''} ${m.deleted?'deleted':''}" data-mid="${m.id}">
         ${c.is_group&&m.sender_id!==me.id&&!m.deleted?`<div class="sender">${esc(m.sender_name)}</div>`:''}
+        ${m.forwarded&&!m.deleted?`<div class="fwd-label">↪ Forwarded</div>`:''}
         ${m.reply_to&&!m.deleted?`<div class="quote"><b>${esc(m.reply_to.sender_id===me.id?'You':m.reply_to.sender_name)}</b><span>${esc(msgSnippet(m.reply_to))}</span></div>`:''}
         ${!m.deleted&&m.type==='image'?`<img src="${esc(m.media_url)}" alt="Photo">`:''}
-        ${!m.deleted&&m.type==='voice'?`<audio controls src="${esc(m.media_url)}"></audio>`:''}
-        ${m.deleted?'This message was deleted':(m.content?esc(m.content):'')}
-        <span class="meta">${fmtTime(m.created_at)} ${m.sender_id===me.id?tickHTML(m.tick):''}</span>
+        ${!m.deleted&&m.type==='voice'?voiceBubbleHTML(m,c):''}
+        ${m.deleted?'This message was deleted':(m.type!=='voice'&&m.content?esc(m.content):'')}
+        <span class="meta">${m.starred_by_me?'<span class="star-ic">★</span> ':''}${fmtTime(m.created_at)} ${m.sender_id===me.id?tickHTML(m.tick):''}</span>
+        ${!m.deleted&&m.reactions&&m.reactions.length?`<div class="reaction-chips">${m.reactions.map(r=>
+          `<span class="reaction-chip ${r.mine?'mine':''}" title="${esc(r.users.map(u=>u.display_name).join(', '))}">${r.emoji}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
       </div>`).join('')+'<div style="clear:both"></div>';
+    bindVoiceNotes(box,c);restoreVoicePlayback(voiceState);
     box.querySelectorAll('[data-mid]').forEach(el=>{
       let pressTimer=null,longPressed=false;
       el.addEventListener('contextmenu',e=>{e.preventDefault();
@@ -1975,7 +2269,7 @@ async function loadMessages(scroll){if(!currentConv)return;
           const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);},550);});
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(pressTimer)));
       el.addEventListener('click',e=>{if(longPressed)return;
-        if(e.target.closest('audio'))return;
+        if(e.target.closest('audio,.voice-note,.reaction-chips'))return;
         const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);});
     });
     if(scroll||nearBottom)box.scrollTop=box.scrollHeight;
@@ -1991,13 +2285,31 @@ function setReply(m){replyTo=m;
   $('#replyText').textContent=msgSnippet(m);
   $('#replyBar').classList.remove('hidden');input.focus();}
 $('#replyCancel').onclick=clearReply;
+const REACTION_EMOJIS=['❤️','👍','😂','😮','😢','🙏'];
 function messageActions(m){if(m.deleted)return;
-  sheet(`<div class="quote" style="background:#f0f2f5;border-left:3.5px solid var(--teal2);border-radius:6px;padding:8px 10px;margin-bottom:8px">
-      <b style="color:var(--teal)">${esc(m.sender_id===me.id?'You':m.sender_name)}</b><br>${esc(msgSnippet(m))}</div>
+  sheet(`<div class="react-row">${REACTION_EMOJIS.map(e=>
+      `<button data-react="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
+    <div class="quote" style="background:rgba(0,0,0,.18);border-left:3.5px solid var(--teal2);border-radius:6px;padding:8px 10px;margin-bottom:8px">
+      <b style="color:#25d366">${esc(m.sender_id===me.id?'You':m.sender_name)}</b><br>${esc(msgSnippet(m))}</div>
     <button class="actionbtn" id="actReply">${svgIcon('<path d="M9 17l-5-5 5-5M4 12h9a7 7 0 0 1 7 7v1"/>')}Reply</button>
+    <button class="actionbtn" id="actStar">${STAR_ICON}${m.starred_by_me?'Unstar message':'Star message'}</button>
+    <button class="actionbtn" id="actForward">${svgIcon('<path d="M15 7l5 5-5 5M20 12h-9a7 7 0 0 0-7 7v1"/>')}Forward</button>
     ${m.sender_id===me.id?`<button class="actionbtn danger" id="actDelete">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Delete for everyone</button>`:''}
     <button class="actionbtn" id="actCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  document.querySelectorAll('[data-react]').forEach(b=>b.onclick=async()=>{
+    if(!requireOnline('react to messages'))return;
+    try{await api(`/api/conversations/${currentConv}/messages/${m.id}/reactions`,
+        {method:'POST',body:{emoji:b.dataset.react},offlineWhat:'react to messages'});
+      closeSheet();await loadMessages(false);
+    }catch(e){toast(e.message);}});
   $('#actReply').onclick=()=>{closeSheet();setReply(m);};
+  $('#actStar').onclick=async()=>{if(!requireOnline('star messages'))return;
+    try{const d=await api(`/api/conversations/${currentConv}/messages/${m.id}/star`,
+        {method:'POST',body:{starred:!m.starred_by_me},offlineWhat:'star messages'});
+      closeSheet();toast(d.starred?'Message starred.':'Star removed.');
+      await loadMessages(false);
+    }catch(e){toast(e.message);}};
+  $('#actForward').onclick=()=>forwardSheet(m);
   $('#actCancel').onclick=closeSheet;
   const del=$('#actDelete');if(del)del.onclick=async()=>{
     if(!requireOnline('delete this message'))return;
@@ -2006,21 +2318,170 @@ function messageActions(m){if(m.deleted)return;
       if(replyTo&&replyTo.id===m.id)clearReply();
       closeSheet();await loadMessages(false);refresh(false);
     }catch(e){toast(e.message);}};}
+
+async function forwardSheet(m){if(!requireOnline('forward messages'))return;
+  sheet(`<h2>Forward message</h2>
+    <div class="quote" style="background:rgba(0,0,0,.18);border-left:3.5px solid var(--teal2);border-radius:6px;padding:8px 10px;margin-bottom:10px">${esc(msgSnippet(m))}</div>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="fwdQ" placeholder="Search chats and people"></div>
+    <div id="fwdList"><p class="note">Loading…</p></div>`);
+  let users=[];
+  try{const d=await api('/api/users?q=');users=d.users||[];}catch(e){}
+  const doForward=async body=>{try{
+      const d=await api(`/api/conversations/${currentConv}/messages/${m.id}/forward`,
+        {method:'POST',body,offlineWhat:'forward messages'});
+      closeSheet();toast('Message forwarded.');await refresh(false);
+      openConv(d.conversation.id);
+    }catch(e){toast(e.message);}};
+  const draw=q=>{const list=$('#fwdList');if(!list)return;
+    const chats=conversations.filter(c=>c.id!==currentConv&&
+      (!q||c.title.toLowerCase().includes(q)));
+    const people=users.filter(u=>!q||(u.display_name+' @'+u.username).toLowerCase().includes(q));
+    list.innerHTML=
+      (chats.length?'<div class="section" style="padding-left:2px">Chats</div>'+chats.map(c=>
+        `<button class="row" data-fwd-chat="${c.id}" style="padding-left:2px;padding-right:2px">${avatarHTML(c.avatar_url,c.title,c.online)}
+          <span class="mid"><span class="name">${esc(c.title)}</span>
+          <span class="last" style="display:block">${c.is_group?'Group':c.is_self?'Message yourself':'Chat'}</span></span></button>`).join(''):'')
+      +(people.length?'<div class="section" style="padding-left:2px">People</div>'+people.map(u=>
+        `<button class="row" data-fwd-user="${u.id}" style="padding-left:2px;padding-right:2px">${avatarHTML(u.avatar_url,u.display_name,u.online)}
+          <span class="mid"><span class="name">${esc(u.display_name)}</span>
+          <span class="last" style="display:block">@${esc(u.username)}</span></span></button>`).join(''):'')
+      +((!chats.length&&!people.length)?'<p class="note">No chat or person found.</p>':'');
+    list.querySelectorAll('[data-fwd-chat]').forEach(el=>el.onclick=()=>
+      doForward({target_conversation_id:el.dataset.fwdChat}));
+    list.querySelectorAll('[data-fwd-user]').forEach(el=>el.onclick=()=>
+      doForward({user_id:el.dataset.fwdUser}));};
+  draw('');
+  const inp=$('#fwdQ');if(inp)inp.oninput=()=>draw(inp.value.trim().toLowerCase());}
 async function sendMessage(body){
   if(!requireOnline('send messages'))throw offlineError('send messages');
   if(replyTo)body={...body,reply_to_id:replyTo.id};
   await api(`/api/conversations/${currentConv}/messages`,
     {method:'POST',body,offlineWhat:'send messages'});
   clearReply();clearDraft();await loadMessages(true);refresh(false);}
+/* ---- WhatsApp-standard voice notes: hold to record ----
+Hold the mic: timer + live waveform bars. Slide left to cancel,
+slide up to lock (hands-free), then pause/resume, delete or send.
+Online-only: no data, no recording/sending. */
+let rec=null,suppressMicClickUntil=0;
+function recElapsed(){if(!rec)return 0;
+  return ((rec.paused?rec.pauseStarted:Date.now())-rec.startedAt-rec.pausedMs)/1000;}
+function recRenderWave(){const w=$('#recWave');if(!w||!rec)return;
+  const peaks=rec.peaks.slice(-36);
+  w.innerHTML=peaks.map(v=>`<i style="height:${Math.max(3,Math.round(v*30))}px"></i>`).join('');}
+function recTick(){if(!rec)return;
+  $('#recTimer').textContent=fmtDur(recElapsed());
+  const lock=$('#recLock');
+  if(lock){lock.textContent=rec.locked?'🔒':'🔓';
+    lock.style.transform=rec.locked?'scale(1.25)':`translateY(${Math.min(0,rec.dy||0)}px)`;}
+  const hint=$('#recHint');
+  if(hint)hint.innerHTML=rec.cancelArm?'<b style="color:#ff6b60">Release to cancel</b>'
+    :rec.locked?(rec.paused?'Paused — tap Resume, Delete or Send':'Recording locked — tap Pause, Delete or Send')
+    :'‹ Slide left to cancel · Slide up to lock 🔒';}
+function recCleanupUI(){$('#recBar').classList.add('hidden');
+  $('#recActions').classList.add('hidden');
+  $('#micBtn').classList.remove('recording');$('#micBtn').innerHTML=MIC_ICON;
+  $('#recDot').classList.remove('paused');}
+function recStopTracks(){if(!rec)return;
+  if(rec.waveTimer)clearInterval(rec.waveTimer);
+  if(rec.tickTimer)clearInterval(rec.tickTimer);
+  if(rec.stream)rec.stream.getTracks().forEach(t=>t.stop());
+  if(rec.audioCtx)rec.audioCtx.close().catch(()=>{});}
+async function recStart(e){
+  if(rec||input.value.trim())return;
+  if(!requireOnline('send a voice note'))return;
+  rec={starting:true,locked:false,paused:false,cancelArm:false,dx:0,dy:0,
+    startX:e.clientX,startY:e.clientY,peaks:[],chunks:[],pausedMs:0,
+    startedAt:Date.now(),discard:false};
+  $('#recBar').classList.remove('hidden');$('#recActions').classList.add('hidden');
+  $('#micBtn').classList.add('recording');recRenderWave();recTick();
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(!rec){stream.getTracks().forEach(t=>t.stop());return;}
+    rec.stream=stream;rec.starting=false;rec.startedAt=Date.now();
+    const recorder=new MediaRecorder(stream);rec.recorder=recorder;
+    recorder.ondataavailable=ev=>{if(ev.data&&ev.data.size)rec.chunks.push(ev.data);};
+    recorder.onstop=()=>recOnStop();
+    recorder.start(200);
+    // live waveform bars from the microphone level
+    try{const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){rec.audioCtx=new AC();
+        const src=rec.audioCtx.createMediaStreamSource(stream);
+        const analyser=rec.audioCtx.createAnalyser();analyser.fftSize=256;
+        src.connect(analyser);rec.analyser=analyser;
+        const buf=new Uint8Array(analyser.fftSize);
+        rec.waveTimer=setInterval(()=>{if(!rec||rec.paused)return;
+          analyser.getByteTimeDomainData(buf);
+          let sum=0;for(const v of buf){const d=(v-128)/128;sum+=d*d;}
+          const rms=Math.sqrt(sum/buf.length);
+          rec.peaks.push(Math.min(1,Math.max(0.06,rms*3.2)));
+          recRenderWave();},90);}}catch(err){}
+    rec.tickTimer=setInterval(recTick,200);recTick();
+  }catch(err){rec=null;recCleanupUI();
+    toast('Microphone permission is needed for voice notes.');}}
+function recFinish(discard){if(!rec)return;
+  rec.discard=!!discard;
+  suppressMicClickUntil=Date.now()+600;
+  if(rec.starting){recStopTracks();rec=null;recCleanupUI();
+    if(!discard)toast('Hold the mic to record a voice note.');return;}
+  if(rec.recorder&&rec.recorder.state!=='inactive'){
+    if(rec.recorder.state==='paused')rec.recorder.resume();
+    rec.recorder.stop();} // onstop sends or discards
+  else recOnStop();}
+async function recOnStop(){if(!rec)return;
+  const done=rec;const duration=recElapsed();
+  const peaks=done.peaks.slice();
+  recStopTracks();rec=null;recCleanupUI();
+  if(done.discard){toast('Voice note cancelled.');return;}
+  if(duration<0.5){toast('Hold the mic to record a voice note.');return;}
+  if(!isOnline()){toast('Turn on your data to send a voice note. It was not sent.');return;}
+  const blob=new Blob(done.chunks,{type:(done.recorder&&done.recorder.mimeType)||'audio/webm'});
+  if(!blob.size){toast('That voice note did not record. Please try again.');return;}
+  if(blob.size>1400000){toast('Voice note is too long. Record a shorter one.');return;}
+  // downsample waveform peaks for the bubble
+  let outPeaks=peaks;
+  if(peaks.length>36){outPeaks=[];const step=peaks.length/36;
+    for(let i=0;i<36;i++)outPeaks.push(Math.max(...peaks.slice(Math.floor(i*step),Math.ceil((i+1)*step))));}
+  try{const media=await fileToDataUrl(blob,1400000);
+    await sendMessage({type:'voice',content:'',media_url:media,
+      voice_duration:Math.round(duration*10)/10,voice_peaks:outPeaks});
+  }catch(e){toast(e.message);}}
+$('#recDelete').onclick=()=>recFinish(true);
+$('#recSend').onclick=()=>recFinish(false);
+$('#recPause').onclick=()=>{if(!rec||!rec.recorder)return;
+  if(rec.paused){rec.pausedMs+=Date.now()-rec.pauseStarted;rec.paused=false;
+    if(rec.recorder.state==='paused')rec.recorder.resume();
+    $('#recPause').textContent='⏸ Pause';$('#recDot').classList.remove('paused');}
+  else{rec.paused=true;rec.pauseStarted=Date.now();
+    if(rec.recorder.state==='recording')rec.recorder.pause();
+    $('#recPause').textContent='▶ Resume';$('#recDot').classList.add('paused');}
+  recTick();};
+const micBtnEl=$('#micBtn');
+micBtnEl.addEventListener('pointerdown',e=>{
+  if(input.value.trim()||rec)return;
+  e.preventDefault();
+  try{micBtnEl.setPointerCapture(e.pointerId);}catch(err){}
+  recStart(e);});
+micBtnEl.addEventListener('pointermove',e=>{if(!rec||rec.locked)return;
+  rec.dx=e.clientX-rec.startX;rec.dy=e.clientY-rec.startY;
+  rec.cancelArm=rec.dx<-70;
+  if(rec.dy<-70){rec.locked=true;rec.cancelArm=false;
+    $('#recActions').classList.remove('hidden');
+    $('#recPause').textContent='⏸ Pause';
+    toast('Recording locked. Tap Pause, Delete or Send.');}
+  recTick();});
+const micRelease=()=>{if(!rec||rec.locked)return;
+  recFinish(rec.cancelArm);};
+micBtnEl.addEventListener('pointerup',micRelease);
+micBtnEl.addEventListener('pointercancel',()=>{if(rec&&!rec.locked)recFinish(true);});
+micBtnEl.addEventListener('contextmenu',e=>e.preventDefault());
 $('#micBtn').onclick=async()=>{
+  if(Date.now()<suppressMicClickUntil||rec)return;
   if(input.value.trim()){
     if(!requireOnline('send messages')){saveDraft();return;}
     const text=input.value.trim();
     try{await sendMessage({type:'text',content:text});
       input.value='';$('#micBtn').innerHTML=MIC_ICON;clearDraft();}
     catch(e){toast(e.message);input.value=text;saveDraft();}return;}
-  if(!requireOnline('send a voice note'))return;
-  toggleRecording();};
+  toast('Hold the mic to record a voice note. Slide left to cancel, slide up to lock.');};
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#micBtn').click();}};
 $('#emojiBtn').onclick=()=>{input.value+='😊';input.focus();input.oninput();};
 $('#attachBtn').onclick=()=>{if(requireOnline('send a photo'))$('#imgFile').click();};
@@ -2031,23 +2492,6 @@ $('#imgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';$('
     const caption=input.value.trim();
     await sendMessage({type:'image',content:caption,media_url:media});
     input.value='';$('#micBtn').innerHTML=MIC_ICON;clearDraft();}catch(err){toast(err.message);}};
-let recorder=null,chunks=[];
-async function toggleRecording(){
-  if(recorder&&recorder.state==='recording'){recorder.stop();return;}
-  if(!requireOnline('send a voice note'))return;
-  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    recorder=new MediaRecorder(stream);chunks=[];
-    recorder.ondataavailable=e=>chunks.push(e.data);
-    recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
-      $('#micBtn').classList.remove('rec');$('#micBtn').innerHTML=MIC_ICON;
-      if(!isOnline()){toast('Turn on your data to send a voice note. It was not sent.');return;}
-      const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
-      if(blob.size>1400000){toast('Voice note is too long. Record a shorter one.');return;}
-      try{const media=await fileToDataUrl(blob,1400000);
-        await sendMessage({type:'voice',content:'',media_url:media});}catch(e){toast(e.message);}};
-    recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').innerHTML=STOP_ICON;
-    toast('Recording… tap the red button to send.');
-  }catch(e){toast('Microphone permission is needed for voice notes.');}}
 
 
 /* ---------- contacts: Select contact / New contact (dark, like WhatsApp) ---------- */
