@@ -156,7 +156,7 @@ nav.bottom button.active .ic{background:#d9fdd3}
 .mystatus-wrap{position:relative;flex:none}
 .mystatus-wrap .avatar{width:50px;height:50px}
 /* modal / sheets */
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
 .sheet .card{background:#fff;width:min(520px,100%);max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px}
 .sheet h2{margin-bottom:14px}
 .sheet .card input[type=text],.sheet .card textarea{width:100%;padding:12px;border:1px solid #cfd8dc;border-radius:10px;margin-bottom:12px;outline:none}
@@ -190,7 +190,7 @@ nav.bottom button.active .ic{background:#d9fdd3}
 .own-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:var(--teal2);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0}
 .own-avatar img{width:100%;height:100%;object-fit:cover}
 .search-empty{text-align:center;color:var(--muted);padding:26px 24px;line-height:1.55}
-.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#111b21;color:#fff;padding:11px 18px;border-radius:22px;z-index:50;font-size:14px;max-width:90%;text-align:center}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#111b21;color:#fff;padding:11px 18px;border-radius:22px;z-index:80;font-size:14px;max-width:90%;text-align:center}
 /* ---- status: Add status + editor + viewer (dark, like WhatsApp screenshots) ---- */
 .status-screen{position:fixed;inset:0;max-width:520px;margin:0 auto;background:#0b141a;color:#e9edef;z-index:40;display:flex;flex-direction:column}
 .status-screen .ss-head{display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
@@ -660,6 +660,27 @@ html[data-theme="light"] #recPause{background:#f0f2f5;color:#111b21}
 .call-btn.accept .cb-ic svg{width:31px;height:31px}
 .call-btn.decline .cb-ic{background:#ea4335;color:#fff;width:68px;height:68px}
 .call-btn.decline .cb-ic svg{transform:rotate(135deg);width:31px;height:31px}
+.call-grid{position:relative;z-index:1;flex:1;display:grid;gap:8px;padding:6px 12px;align-content:center;overflow-y:auto}
+.call-grid.n1{grid-template-columns:1fr}.call-grid.n2{grid-template-columns:1fr 1fr}
+.call-grid.n3,.call-grid.n4{grid-template-columns:1fr 1fr}
+.call-grid.n5{grid-template-columns:1fr 1fr}.call-grid.n5 .call-tile:first-child{grid-column:1/-1}
+.call-tile{position:relative;border-radius:16px;overflow:hidden;background:#1f2c34;min-height:150px;aspect-ratio:3/4;max-height:46vh;border:3px solid transparent;transition:border-color .15s}
+.call-grid.n1 .call-tile{aspect-ratio:auto;height:52vh;max-height:none}
+.call-tile.speaking{border-color:#25d366}
+.call-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1f2c34}
+.call-tile.self video{transform:scaleX(-1)}
+.call-tile .tile-ava{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.call-tile .tile-ava .avatar{width:84px;height:84px;font-size:32px}
+.call-tile .tile-name{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(11,20,26,.72);color:#e9edef;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:11px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-tile .tile-status{position:absolute;right:8px;top:8px;z-index:2;background:rgba(11,20,26,.72);color:#f5c04e;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px}
+.call-tile .tile-mic{position:absolute;right:8px;bottom:8px;z-index:2;background:rgba(11,20,26,.72);color:#ff6b60;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.call-tile .tile-mic svg{width:15px;height:15px}
+#callPeerAvatar .avatar-stack{display:flex;justify-content:center}
+#callPeerAvatar .avatar-stack .avatar{width:64px;height:64px;font-size:24px;margin:8px -10px 14px;border:3px solid #0b141a}
+#callCount{color:#aebac1;font-size:13px;margin-top:2px}
+.gc-check{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 2px;cursor:pointer}
+.gc-check input{width:21px;height:21px;accent-color:#25d366;flex:none}
+.gc-check .mid{flex:1;min-width:0}
 .call-row .call-dir{font-weight:800;margin-right:3px}
 .call-row .call-dir.in{color:#25d366}.call-row .call-dir.out{color:#53bdeb}.call-row .call-dir.missed{color:#ff6b60}
 .call-row .missed-name{color:#ff6b60}
@@ -944,20 +965,23 @@ html[data-theme="light"] .device-row .sub{color:#667781}
 <section id="callScreen" class="hidden" aria-label="Call">
   <video id="callRemoteVideo" autoplay playsinline></video>
   <video id="callLocalVideo" autoplay playsinline muted class="hidden"></video>
+  <div id="callGrid" class="call-grid hidden" aria-label="Group call participants"></div>
   <div class="call-top">
     <div id="callPeerAvatar"></div>
     <h2 id="callPeerName"></h2>
     <p id="callStatusText"></p>
+    <p id="callCount"></p>
     <p id="callTimer"></p>
   </div>
   <div class="call-spacer"></div>
   <div id="callNote"></div>
-  <p class="call-footnote">Calls need good data on both phones. People in other countries can call you on ChatApp too.</p>
+  <p class="call-footnote" id="callFootnote">Calls need good data on both phones. People in other countries can call you on ChatApp too.</p>
   <div class="call-controls" id="callInControls">
     <button class="call-btn" id="callMuteBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>Mute</button>
     <button class="call-btn" id="callSpeakerBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6l-5 4H4Zm13.5-3.5a4.5 4.5 0 0 1 0 7M19.5 5a8 8 0 0 1 0 12"/></svg></span>Speaker</button>
     <button class="call-btn hidden" id="callCameraBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/></svg></span>Camera</button>
     <button class="call-btn hidden" id="callSwitchBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></span>Switch</button>
+    <button class="call-btn hidden" id="callAddBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M4 20c.8-3.4 3-5 6-5s5.2 1.6 6 5M18.5 5v6M15.5 8h6"/></svg></span>Add</button>
     <button class="call-btn end" id="callEndBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>End</button>
   </div>
   <div class="call-controls hidden" id="callIncomingControls">
@@ -1773,7 +1797,7 @@ function chatActions(c){sheet(`<h2>${esc(c.title)}</h2>
 async function callSheet(name,convId){
   let c=conversations.find(x=>x.id===convId);
   if(!c&&convId){await refresh(false);c=conversations.find(x=>x.id===convId);}
-  if(c&&c.is_group){toast('Group calls are not in ChatApp yet. Calls are 1-on-1 for now.');return;}
+  if(c&&c.is_group){groupCallSheet(c);return;}
   if(c&&c.is_self){toast('You cannot call yourself.');return;}
   const otherId=c?c.other_user_id:null;
   if(!otherId){toast('Open the chat with this person first, then tap call.');return;}
@@ -2607,7 +2631,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#convAvatar'))convInf
 document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{
   const c=conversations.find(x=>x.id===currentConv);
   if(!c)return;
-  if(c.is_group){toast('Group calls are not in ChatApp yet. Calls are 1-on-1 for now.');return;}
+  if(c.is_group){startGroupCallFromConv(c,b.dataset.call);return;}
   if(c.is_self||!c.other_user_id){toast('You cannot call yourself.');return;}
   startCallTo(c.other_user_id,c.title,c.avatar_url,b.dataset.call);});
 $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
@@ -3294,13 +3318,20 @@ function showCallScreen(peerName,peerAvatar,statusText,incoming){
   $('#callPeerAvatar').innerHTML=avatarHTML(peerAvatar||'',peerName||'?');
   $('#callStatusText').textContent=statusText||'';
   $('#callTimer').textContent='';
+  $('#callCount').textContent='';
   $('#callNote').textContent='';
+  $('#callGrid').classList.add('hidden');$('#callGrid').innerHTML='';
+  document.querySelector('.call-spacer').classList.remove('hidden');
+  document.querySelector('.call-top').style.paddingRight='90px';
+  $('#callFootnote').textContent='Calls need good data on both phones. People in other countries can call you on ChatApp too.';
   $('#callIncomingControls').classList.toggle('hidden',!incoming);
   $('#callInControls').classList.toggle('hidden',!!incoming);
   $('#callScreen').classList.remove('hidden');}
 function hideCallScreen(){$('#callScreen').classList.add('hidden');
   const rv=$('#callRemoteVideo'),lv=$('#callLocalVideo');
-  rv.srcObject=null;lv.srcObject=null;lv.classList.add('hidden');}
+  rv.srcObject=null;lv.srcObject=null;lv.classList.add('hidden');
+  $('#callGrid').classList.add('hidden');$('#callGrid').innerHTML='';
+  $('#callCount').textContent='';}
 function setCallStatus(t){$('#callStatusText').textContent=t;}
 function setCallNote(t){$('#callNote').textContent=t||'';}
 function updateCallButtons(){
@@ -3313,7 +3344,14 @@ function updateCallButtons(){
   $('#callSwitchBtn').classList.toggle('hidden',!isVideo);
   $('#callCameraBtn').classList.toggle('off',!!st.camOff);
   $('#callCameraBtn').lastChild.textContent=st.camOff?'Camera on':'Camera off';
-  $('#callLocalVideo').classList.toggle('hidden',!isVideo||!!st.camOff);}
+  $('#callLocalVideo').classList.toggle('hidden',!isVideo||!!st.camOff||!!st.isGroup);
+  const addBtn=$('#callAddBtn');
+  if(addBtn){
+    const active=st.isGroup?(st.participants||[]).filter(x=>['ringing','joined'].includes(x.status)).length:2;
+    addBtn.classList.remove('hidden');
+    addBtn.classList.toggle('off',st.isGroup&&active>=GROUP_CALL_MAX);}
+  $('#callEndBtn').lastChild.textContent=
+    st.isGroup?(me&&st.hostId===me.id?'End for all':'Leave'):'End';}
 function setupPeerConnection(st,iceServers){
   const pc=new RTCPeerConnection({iceServers:iceServers&&iceServers.length?iceServers:
     [{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
@@ -3358,9 +3396,13 @@ function startCallTimer(st){
   tick();st.timerInt=setInterval(tick,500);}
 function cleanupCall(message){
   stopRinging();
-  const st=callState;callState=null;incomingCall=null;
+  const st=callState;callState=null;incomingCall=null;groupInviteDuringCall=null;
   if(st){clearInterval(st.pollInt);clearInterval(st.timerInt);clearTimeout(st.ringTimeout);
+    clearInterval(st.speakInt);
+    if(st.audioCtx){try{st.audioCtx.close();}catch(e){}}
     if(st.pc){try{st.pc.close();}catch(e){}}
+    if(st.peers)for(const peer of st.peers.values()){
+      try{peer.pc.close();}catch(e){}}
     if(st.localStream)st.localStream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
   hideCallScreen();
   if(message)toast(message);
@@ -3368,8 +3410,10 @@ function cleanupCall(message){
 async function endCurrentCall(notify){
   const st=callState,inc=incomingCall;
   const id=st?st.id:(inc?inc.id:null);
+  const isGroup=!!((st&&st.isGroup)||(inc&&inc.is_group));
   if(notify&&id&&isOnline()){
-    try{await api(`/api/calls/${id}/end`,{method:'POST',offlineWhat:'end the call'});}
+    try{await api(isGroup?`/api/group-calls/${id}/end`:`/api/calls/${id}/end`,
+      {method:'POST',offlineWhat:'end the call'});}
     catch(e){}}
   cleanupCall();}
 async function pollCallSignals(){
@@ -3447,12 +3491,18 @@ function showIncomingCall(call){
     'ChatApp '+(call.type==='video'?'video':'voice')+' call',true);
   startRinging(true);}
 async function pollIncomingCall(){
-  if(!token||!me||!me.id||callState||incomingCall||!isOnline())return;
+  if(!token||!me||!me.id||incomingCall||!isOnline())return;
+  if(callState&&callState.isGroup)return;
   try{const d=await api('/api/calls/pending');
-    if(d.incoming&&!callState&&!incomingCall)showIncomingCall(d.incoming);
+    if(callState){ // 1-on-1 call: the other person may be adding people
+      if(d.group_incoming)groupInviteDuringCallSheet(d.group_incoming);
+      return;}
+    if(d.group_incoming&&!incomingCall)showIncomingGroupCall(d.group_incoming);
+    else if(d.incoming&&!incomingCall)showIncomingCall(d.incoming);
   }catch(e){}}
 async function acceptIncomingCall(){
   const call=incomingCall;if(!call)return;
+  if(call.is_group){await joinGroupCall(call);return;}
   if(!requireOnline('answer this call'))return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection){
     toast('Calls need a newer browser with microphone support.');return;}
@@ -3496,7 +3546,9 @@ async function acceptIncomingCall(){
     if(isOnline()){try{await api(`/api/calls/${st.id}/end`,{method:'POST'});}catch(_){}}
     if(callState===st)cleanupCall(e.message||'Call could not connect.');}}
 async function declineIncomingCall(){
-  const call=incomingCall;stopRinging();
+  const call=incomingCall;
+  if(call&&call.is_group){await declineGroupCall(call);return;}
+  stopRinging();
   if(call&&isOnline()){
     try{await api(`/api/calls/${call.id}/reject`,{method:'POST',offlineWhat:'decline this call'});}
     catch(e){}}
@@ -3507,18 +3559,20 @@ $('#callDeclineBtn').onclick=declineIncomingCall;
 $('#callMuteBtn').onclick=()=>{const st=callState;if(!st||!st.localStream)return;
   st.muted=!st.muted;
   st.localStream.getAudioTracks().forEach(t=>t.enabled=!st.muted);
-  updateCallButtons();};
+  updateCallButtons();if(st.isGroup)renderGroupTiles(st);};
 $('#callCameraBtn').onclick=()=>{const st=callState;if(!st||!st.localStream)return;
   st.camOff=!st.camOff;
   st.localStream.getVideoTracks().forEach(t=>t.enabled=!st.camOff);
-  updateCallButtons();};
+  updateCallButtons();if(st.isGroup)renderGroupTiles(st);};
 $('#callSwitchBtn').onclick=async()=>{const st=callState;
-  if(!st||st.type!=='video'||!st.pc)return;
+  if(!st||st.type!=='video'||(!st.pc&&!st.isGroup))return;
   const next=st.facing==='user'?'environment':'user';
   try{const stream=await getCallStream('video',next);
     const newTrack=stream.getVideoTracks()[0];
-    const sender=st.pc.getSenders().find(s=>s.track&&s.track.kind==='video');
-    if(sender&&newTrack)await sender.replaceTrack(newTrack);
+    const pcs=st.isGroup?[...st.peers.values()].map(x=>x.pc):[st.pc];
+    for(const pc of pcs){
+      const sender=pc.getSenders().find(s=>s.track&&s.track.kind==='video');
+      if(sender&&newTrack)await sender.replaceTrack(newTrack);}
     st.localStream.getVideoTracks().forEach(t=>{try{t.stop();}catch(e){}});
     const audio=st.localStream.getAudioTracks();
     st.localStream=new MediaStream([...audio,...stream.getVideoTracks()]);
@@ -3526,10 +3580,12 @@ $('#callSwitchBtn').onclick=async()=>{const st=callState;
     st.localStream.getVideoTracks().forEach(t=>t.enabled=!st.camOff);
     $('#callLocalVideo').srcObject=st.localStream;
     st.facing=next;updateCallButtons();
+    if(st.isGroup)renderGroupTiles(st);
   }catch(e){toast('Could not switch camera on this phone.');}};
 $('#callSpeakerBtn').onclick=async()=>{const st=callState;if(!st)return;
   const rv=$('#callRemoteVideo');
-  if(typeof rv.setSinkId!=='function'){
+  const tileVideos=st.isGroup?[...document.querySelectorAll('#callGrid .call-tile:not(.self) video')]:[];
+  if(typeof rv.setSinkId!=='function'&&!tileVideos.some(v=>typeof v.setSinkId==='function')){
     toast('Speaker button is not supported in this browser. Use your phone speaker/volume buttons.');
     return;}
   try{const devices=await navigator.mediaDevices.enumerateDevices();
@@ -3537,14 +3593,471 @@ $('#callSpeakerBtn').onclick=async()=>{const st=callState;if(!st)return;
     const speaker=outs.find(d=>/speaker/i.test(d.label));
     const ear=outs.find(d=>/earpiece|receiver/i.test(d.label));
     const target=st.speaker?(ear?ear.deviceId:''):(speaker?speaker.deviceId:'default');
-    await rv.setSinkId(target);
+    if(typeof rv.setSinkId==='function')await rv.setSinkId(target);
+    for(const v of tileVideos){
+      if(typeof v.setSinkId==='function'){try{await v.setSinkId(target);}catch(e){}}}
     st.speaker=!st.speaker;updateCallButtons();
     toast(st.speaker?'Speaker on.':'Speaker off.');
   }catch(e){toast('Speaker control is not available on this phone/browser.');}};
 window.addEventListener('offline',()=>{
   if(callState)setCallNote('No internet connection. The call needs data.');});
+
+/* ---------- group voice/video calls: mesh WebRTC, max 5 people ----------
+Muoneke asked for 4-5 people in a call. Every pair of joined people
+makes its own peer connection (mesh): whoever joins later offers to
+each person already in, who answers. Signaling is relayed per pair by
+the server. Mesh uses more data/battery, so 5 people is the limit;
+everyone needs data + the app open, and some networks may need TURN. */
+const GROUP_CALL_MAX=5;
+let groupInviteDuringCall=null; // group invite arriving during a 1-on-1 call
+function groupCallTitle(call){
+  return (call&&call.title)||'Group call';}
+function showGroupCallScreen(st,statusText){
+  $('#callPeerName').textContent=st.peerName;
+  $('#callPeerAvatar').innerHTML='';
+  $('#callStatusText').textContent=statusText||'';
+  $('#callTimer').textContent='';
+  $('#callNote').textContent='';
+  $('#callFootnote').textContent='Group call: up to '+GROUP_CALL_MAX+
+    ' people. Everyone needs good data and ChatApp open. Group calls use more data than 1-on-1 calls.';
+  $('#callRemoteVideo').srcObject=null;
+  $('#callLocalVideo').classList.add('hidden');
+  $('#callGrid').classList.remove('hidden');
+  document.querySelector('.call-spacer').classList.add('hidden');
+  document.querySelector('.call-top').style.paddingRight='20px';
+  $('#callIncomingControls').classList.add('hidden');
+  $('#callInControls').classList.remove('hidden');
+  $('#callScreen').classList.remove('hidden');}
+function makeGroupState(call,stream,iceServers){
+  return{id:call.id,isGroup:true,type:call.type,direction:call.direction||'outgoing',
+    hostId:call.host_id,peerName:groupCallTitle(call),peerAvatar:'',
+    conversationId:call.conversation_id||null,participants:call.participants||[],
+    localStream:stream,pc:null,peers:new Map(),tiles:new Map(),
+    seenSignals:new Set(),iceServers:iceServers||null,
+    answeredAt:call.started_at?new Date(call.started_at).getTime():Date.now(),
+    muted:false,camOff:false,speaker:false,facing:'user',polling:false};}
+function groupMyParticipant(st){
+  return (st.participants||[]).find(x=>x.user_id===(me&&me.id));}
+function renderGroupTiles(st){
+  const grid=$('#callGrid');if(!grid)return;
+  const shown=(st.participants||[]).filter(x=>['ringing','joined','busy'].includes(x.status));
+  const shownIds=new Set(shown.map(x=>x.user_id));
+  for(const [uid,tile] of [...st.tiles]){
+    if(!shownIds.has(uid)){tile.remove();st.tiles.delete(uid);}}
+  for(const part of shown){
+    const uid=part.user_id,isSelf=me&&uid===me.id;
+    const prof=part.profile||{};
+    const name=isSelf?'You':(prof.display_name||'ChatApp user');
+    let tile=st.tiles.get(uid);
+    if(!tile){
+      tile=document.createElement('div');
+      tile.className='call-tile'+(isSelf?' self':'');
+      tile.innerHTML='<video autoplay playsinline'+(isSelf?' muted':'')+'></video>'
+        +'<div class="tile-ava"></div><span class="tile-status hidden"></span>'
+        +'<span class="tile-name"></span>'
+        +'<span class="tile-mic hidden">'+MIC_ICON+'</span>';
+      grid.appendChild(tile);st.tiles.set(uid,tile);}
+    const video=tile.querySelector('video');
+    const peer=st.peers.get(uid);
+    const stream=isSelf?st.localStream:(peer?peer.stream:null);
+    if(stream&&video.srcObject!==stream){video.srcObject=stream;
+      video.play().catch(()=>{});}
+    const hasVideo=st.type==='video'&&stream&&stream.getVideoTracks().some(t=>t.enabled||isSelf)
+      &&!(isSelf&&st.camOff);
+    tile.querySelector('.tile-ava').innerHTML=hasVideo?'':avatarHTML(prof.avatar_url||'',name);
+    tile.querySelector('.tile-ava').classList.toggle('hidden',!!hasVideo);
+    video.classList.toggle('hidden',!hasVideo&&!stream);
+    tile.querySelector('.tile-name').textContent=name+(uid===st.hostId?' · host':'');
+    const chip=tile.querySelector('.tile-status');
+    const chipText=part.status==='ringing'?'Ringing…'
+      :part.status==='busy'?'Busy'
+      :(part.status==='joined'&&!isSelf&&!stream?'Connecting…':'');
+    chip.textContent=chipText;chip.classList.toggle('hidden',!chipText);
+    tile.querySelector('.tile-mic').classList.toggle('hidden',!(isSelf&&st.muted));}
+  grid.className='call-grid n'+Math.max(1,Math.min(GROUP_CALL_MAX,shown.length));
+  const joined=shown.filter(x=>x.status==='joined').length;
+  const ringing=shown.filter(x=>x.status==='ringing').length;
+  $('#callCount').textContent=joined+' in call'
+    +(ringing?' · '+ringing+' ringing':'')+' · max '+GROUP_CALL_MAX+' people';}
+function setupSpeaking(st,uid,stream){
+  try{
+    if(!st.audioCtx)st.audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(st.audioCtx.state==='suspended')st.audioCtx.resume();
+    if(!st.analysers)st.analysers=new Map();
+    if(st.analysers.has(uid))return;
+    const src=st.audioCtx.createMediaStreamSource(stream);
+    const analyser=st.audioCtx.createAnalyser();analyser.fftSize=512;
+    src.connect(analyser);
+    st.analysers.set(uid,{analyser,data:new Uint8Array(analyser.frequencyBinCount)});
+    if(!st.speakInt)st.speakInt=setInterval(()=>{
+      if(callState!==st||!st.analysers)return;
+      for(const [id,a] of st.analysers){
+        a.analyser.getByteTimeDomainData(a.data);
+        let sum=0;for(const v of a.data){const d=(v-128)/128;sum+=d*d;}
+        const rms=Math.sqrt(sum/a.data.length);
+        const tile=st.tiles.get(id);
+        if(tile)tile.classList.toggle('speaking',rms>0.045&&!(me&&id===me.id&&st.muted));}
+    },180);
+  }catch(e){/* speaking indicator is best-effort */}}
+function ensureGroupPeer(st,uid){
+  let peer=st.peers.get(uid);
+  if(peer)return peer;
+  const pc=new RTCPeerConnection({iceServers:st.iceServers&&st.iceServers.length?st.iceServers:
+    [{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  peer={pc,stream:null,pendingCandidates:[],pendingRemote:[],
+    remoteSet:false,offerSent:false,flushing:false};
+  st.peers.set(uid,peer);
+  for(const track of st.localStream.getTracks())pc.addTrack(track,st.localStream);
+  pc.ontrack=e=>{
+    if(e.streams&&e.streams[0])peer.stream=e.streams[0];
+    else{if(!peer.stream)peer.stream=new MediaStream();
+      peer.stream.addTrack(e.track);}
+    setupSpeaking(st,uid,peer.stream);
+    renderGroupTiles(st);};
+  pc.onicecandidate=e=>{
+    if(!e.candidate)return;
+    peer.pendingCandidates.push(e.candidate.toJSON?e.candidate.toJSON():e.candidate);
+    flushGroupCandidates(st,uid);};
+  const onState=()=>{
+    if(callState!==st)return;
+    const s=pc.connectionState||pc.iceConnectionState;
+    if(s==='connected'||s==='completed')setCallNote('');
+    else if(s==='disconnected')setCallNote('Poor connection with one person… check your data.');
+    else if(s==='failed')setCallNote('One person could not connect on this network. Some networks need a TURN relay server for calls.');};
+  pc.onconnectionstatechange=onState;
+  pc.oniceconnectionstatechange=onState;
+  return peer;}
+async function flushGroupCandidates(st,uid){
+  const peer=st.peers.get(uid);
+  if(!peer||peer.flushing||!st.id)return;
+  peer.flushing=true;
+  try{while(peer.pendingCandidates.length&&callState===st){
+      const cand=peer.pendingCandidates.shift();
+      await api(`/api/group-calls/${st.id}/signal`,{method:'POST',
+        body:{to_user_id:uid,kind:'candidate',candidate:cand},
+        offlineWhat:'make a call'});}}
+  catch(e){/* best-effort */}
+  peer.flushing=false;}
+async function groupSignal(st,uid,kind,sdp){
+  await api(`/api/group-calls/${st.id}/signal`,{method:'POST',
+    body:{to_user_id:uid,kind,sdp},offlineWhat:'make a call'});}
+async function initiateGroupPeer(st,uid){
+  const peer=ensureGroupPeer(st,uid);
+  if(peer.offerSent||peer.remoteSet)return;
+  peer.offerSent=true;
+  try{const offer=await peer.pc.createOffer();
+    await peer.pc.setLocalDescription(offer);
+    await groupSignal(st,uid,'offer',peer.pc.localDescription.sdp);
+    flushGroupCandidates(st,uid);
+  }catch(e){peer.offerSent=false;}}
+async function handleGroupSignals(st,signals){
+  for(const sig of(signals||[])){
+    if(!sig||st.seenSignals.has(sig.seq))continue;
+    st.seenSignals.add(sig.seq);
+    const uid=sig.from_user_id;
+    if(!uid||(me&&uid===me.id))continue;
+    const peer=ensureGroupPeer(st,uid);
+    try{
+      if(sig.kind==='offer'&&sig.sdp){
+        if(peer.remoteSet)continue;
+        await peer.pc.setRemoteDescription(new RTCSessionDescription({type:'offer',sdp:sig.sdp}));
+        peer.remoteSet=true;
+        for(const c of peer.pendingRemote){
+          try{await peer.pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){}}
+        peer.pendingRemote=[];
+        const answer=await peer.pc.createAnswer();
+        await peer.pc.setLocalDescription(answer);
+        await groupSignal(st,uid,'answer',peer.pc.localDescription.sdp);
+        flushGroupCandidates(st,uid);}
+      else if(sig.kind==='answer'&&sig.sdp){
+        if(peer.remoteSet)continue;
+        await peer.pc.setRemoteDescription(new RTCSessionDescription({type:'answer',sdp:sig.sdp}));
+        peer.remoteSet=true;
+        for(const c of peer.pendingRemote){
+          try{await peer.pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){}}
+        peer.pendingRemote=[];}
+      else if(sig.kind==='candidate'&&sig.candidate){
+        if(peer.remoteSet){
+          try{await peer.pc.addIceCandidate(new RTCIceCandidate(sig.candidate));}catch(e){}}
+        else peer.pendingRemote.push(sig.candidate);}
+    }catch(e){/* one bad pair must not kill the whole group call */}}}
+async function pollGroupCall(){
+  const st=callState;
+  if(!st||!st.isGroup||!st.id||st.polling)return;
+  if(!isOnline()){setCallNote('No internet connection. Turn on your data.');return;}
+  st.polling=true;
+  try{const d=await api(`/api/group-calls/${st.id}`);
+    if(callState!==st)return;
+    const call=d.call;
+    st.participants=call.participants||[];
+    st.hostId=call.host_id;st.peerName=groupCallTitle(call);
+    $('#callPeerName').textContent=st.peerName;
+    if(call.status==='ended'){cleanupCall('Group call ended.');return;}
+    const mine=groupMyParticipant(st);
+    if(mine&&['left','declined','missed','busy'].includes(mine.status)){
+      cleanupCall('You left the group call.');return;}
+    const joinedOthers=st.participants.filter(x=>x.status==='joined'&&(!me||x.user_id!==me.id));
+    if(joinedOthers.length)stopRinging();
+    setCallStatus('Group '+(st.type==='video'?'video':'voice')+' call'
+      +(joinedOthers.length?'':' · waiting for people to join…'));
+    // Later joiner offers to each person already joined (no glare).
+    const myJoined=mine&&mine.joined_at?new Date(mine.joined_at).getTime():0;
+    for(const other of joinedOthers){
+      ensureGroupPeer(st,other.user_id);
+      const theirJoined=other.joined_at?new Date(other.joined_at).getTime():0;
+      if(myJoined>theirJoined||(myJoined===theirJoined&&me&&me.id>other.user_id))
+        initiateGroupPeer(st,other.user_id);}
+    // Close peer connections to people who left/declined.
+    for(const [uid,peer] of[...st.peers]){
+      const part=st.participants.find(x=>x.user_id===uid);
+      if(!part||part.status!=='joined'){
+        try{peer.pc.close();}catch(e){}
+        st.peers.delete(uid);
+        if(st.analysers)st.analysers.delete(uid);}}
+    await handleGroupSignals(st,d.signals);
+    if(callState!==st)return;
+    renderGroupTiles(st);updateCallButtons();
+  }catch(e){if(e.status===404)cleanupCall('Group call ended.');}
+  finally{if(callState===st)st.polling=false;}}
+function beginGroupPolling(st){
+  clearInterval(st.pollInt);
+  st.pollInt=setInterval(pollGroupCall,1000);
+  pollGroupCall();}
+function enterGroupCall(call,stream,iceServers,keepSettings){
+  const st=makeGroupState(call,stream,iceServers);
+  if(keepSettings){st.muted=!!keepSettings.muted;st.camOff=!!keepSettings.camOff;
+    st.facing=keepSettings.facing||'user';st.speaker=!!keepSettings.speaker;}
+  callState=st;incomingCall=null;groupInviteDuringCall=null;
+  showGroupCallScreen(st,'Group '+(st.type==='video'?'video':'voice')+' call');
+  setupSpeaking(st,me?me.id:'me',stream);
+  renderGroupTiles(st);updateCallButtons();startCallTimer(st);
+  beginGroupPolling(st);
+  return st;}
+async function startGroupCall(opts){
+  const type=opts.type==='video'?'video':'voice';
+  if(callState||incomingCall){toast('You are already in a call.');return;}
+  if(!opts.participantIds||!opts.participantIds.length){
+    toast('Choose at least one person for the group call.');return;}
+  if(opts.participantIds.length+1>GROUP_CALL_MAX){
+    toast('A group call can have '+GROUP_CALL_MAX+' people at most, including you.');return;}
+  if(!requireOnline('make a group call'))return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection){
+    toast('Calls need a newer browser with microphone'+(type==='video'?' and camera':'')+' support.');return;}
+  closeSheet();
+  $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');
+  let stream;
+  try{stream=await getCallStream(type,'user');}
+  catch(e){toast(callMediaError(e,type));return;}
+  try{const d=await api('/api/group-calls',{method:'POST',offlineWhat:'make a group call',
+      body:{type,title:opts.title||'',conversation_id:opts.conversationId||null,
+        participant_ids:opts.participantIds}});
+    const st=enterGroupCall(d.call,stream,d.ice_servers);
+    startRinging(false);
+    st.ringTimeout=setTimeout(()=>{if(callState===st)stopRinging();},55000);
+  }catch(e){
+    stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+    toast(e.message||'Could not start the group call.');}}
+function startGroupCallFromConv(c,type){
+  const others=(c.members||[]).filter(m=>!me||m.id!==me.id);
+  if(!others.length){toast('There is nobody else in this group to call.');return;}
+  if(others.length+1<=GROUP_CALL_MAX){
+    startGroupCall({type,title:c.title,conversationId:c.id,
+      participantIds:others.map(m=>m.id)});return;}
+  groupCallPicker({title:c.title,conversationId:c.id,type,
+    candidates:others.map(m=>({id:m.id,display_name:m.display_name,
+      username:m.username,avatar_url:m.avatar_url,online:m.online,about:m.about||''}))});}
+function groupCallSheet(c){
+  const others=(c.members||[]).filter(m=>!me||m.id!==me.id);
+  sheet(`<h2>Group call — ${esc(c.title)}</h2>
+  <p class="note" style="margin-bottom:14px">${others.length+1} people in this group. A group call can have ${GROUP_CALL_MAX} people at most, including you${others.length+1>GROUP_CALL_MAX?', so you will choose who to call':''}. Everyone needs data and ChatApp open.</p>
+  <button class="actionbtn" id="gcVoiceBtn">${PHONE_ICON}Group voice call</button>
+  <button class="actionbtn" id="gcVideoBtn">${VIDEO_ICON}Group video call</button>
+  <button class="actionbtn" id="gcClose">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
+  $('#gcVoiceBtn').onclick=()=>startGroupCallFromConv(c,'voice');
+  $('#gcVideoBtn').onclick=()=>startGroupCallFromConv(c,'video');
+  $('#gcClose').onclick=closeSheet;}
+async function groupCallPicker(opts){
+  opts=opts||{};
+  if(!requireOnline('make a group call'))return;
+  const fixedType=opts.type==='video'?'video':opts.type==='voice'?'voice':null;
+  sheet(`<h2>New group call</h2>
+    <p class="note" style="margin-bottom:10px">Choose up to ${GROUP_CALL_MAX-1} people (${GROUP_CALL_MAX} in the call including you), then start the call. People in any country on ChatApp can join.</p>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="gcQ" placeholder="Search username or name"></div>
+    <div id="gcResults"><p class="note">Loading…</p></div>
+    <p class="note" id="gcCount" style="margin:10px 0">0 chosen</p>
+    ${fixedType
+      ?`<button class="primary" id="gcStart">${fixedType==='video'?'Start group video call':'Start group voice call'}</button>`
+      :`<button class="primary" id="gcStartVoice" style="margin-bottom:10px">Start group voice call</button>
+        <button class="primary" id="gcStartVideo">Start group video call</button>`}`);
+  const chosen=new Map();
+  const out=$('#gcResults'),q=$('#gcQ');
+  const paintCount=()=>{$('#gcCount').textContent=chosen.size+' chosen (max '+(GROUP_CALL_MAX-1)+')';};
+  const run=async()=>{
+    let users=opts.candidates||null;
+    if(!users){
+      try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
+        users=d.users||[];}
+      catch(e){out.innerHTML='<p class="note">'+esc(e.message)+'</p>';return;}}
+    else if(q.value.trim()){
+      const needle=q.value.trim().toLowerCase();
+      users=users.filter(u=>(u.display_name+' @'+u.username).toLowerCase().includes(needle));}
+    out.innerHTML=users.length?users.map(u=>`<label class="gc-check">
+        <input type="checkbox" data-gc-user="${u.id}" ${chosen.has(u.id)?'checked':''}>
+        ${avatarHTML(u.avatar_url,u.display_name,u.online)}
+        <span class="mid"><span class="name">${esc(u.display_name)}</span>
+        <span class="sub" style="display:block;color:#aebac1;font-size:13px">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
+      </label>`).join('')
+      :'<p class="note">No person found. Ask them to join ChatApp, then add them by phone number or username.</p>';
+    out.querySelectorAll('[data-gc-user]').forEach(box=>{
+      box.onchange=()=>{
+        const u=users.find(x=>x.id===box.dataset.gcUser);
+        if(box.checked){
+          if(chosen.size>=GROUP_CALL_MAX-1){
+            box.checked=false;
+            toast('A group call can have '+GROUP_CALL_MAX+' people at most, including you.');
+            return;}
+          if(u)chosen.set(u.id,u);}
+        else chosen.delete(box.dataset.gcUser);
+        paintCount();};});
+    paintCount();};
+  const start=type=>{
+    if(!chosen.size){toast('Choose at least one person for the group call.');return;}
+    startGroupCall({type,title:opts.title||'',conversationId:opts.conversationId||null,
+      participantIds:[...chosen.keys()]});};
+  if(fixedType)$('#gcStart').onclick=()=>start(fixedType);
+  else{$('#gcStartVoice').onclick=()=>start('voice');
+    $('#gcStartVideo').onclick=()=>start('video');}
+  q.oninput=run;run();}
+async function joinGroupCall(call,existingStream,keepSettings){
+  if(!requireOnline('answer this call'))return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection){
+    toast('Calls need a newer browser with microphone support.');return;}
+  stopRinging();
+  let stream=existingStream||null;
+  if(!stream){
+    try{stream=await getCallStream(call.type,'user');}
+    catch(e){toast(callMediaError(e,call.type));
+      try{await api(`/api/group-calls/${call.id}/decline`,{method:'POST'});}catch(_){}
+      cleanupCall();return;}}
+  try{const d=await api(`/api/group-calls/${call.id}/join`,
+      {method:'POST',offlineWhat:'answer this call'});
+    enterGroupCall(d.call,stream,d.ice_servers,keepSettings);
+    if(callState)await handleGroupSignals(callState,d.signals);
+  }catch(e){
+    if(!existingStream)stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+    cleanupCall(e.message||'Group call could not connect.');}}
+function showIncomingGroupCall(call){
+  incomingCall=call;
+  const parts=(call.participants||[]).filter(x=>['ringing','joined'].includes(x.status));
+  const host=call.profile?call.profile.display_name:'ChatApp user';
+  showCallScreen(groupCallTitle(call),'',
+    'Group '+(call.type==='video'?'video':'voice')+' call · '+host+' is calling',true);
+  $('#callPeerAvatar').innerHTML='<div class="avatar-stack">'
+    +parts.slice(0,GROUP_CALL_MAX).map(x=>avatarHTML(
+      x.profile?x.profile.avatar_url:'',
+      x.profile?x.profile.display_name:'?')).join('')+'</div>';
+  $('#callCount').textContent=parts.length+' people · max '+GROUP_CALL_MAX;
+  $('#callFootnote').textContent='Group call: everyone needs good data and ChatApp open. Group calls use more data than 1-on-1 calls.';
+  startRinging(true);}
+async function declineGroupCall(call){
+  stopRinging();
+  if(call&&isOnline()){
+    try{await api(`/api/group-calls/${call.id}/decline`,
+      {method:'POST',offlineWhat:'decline this call'});}catch(e){}}
+  cleanupCall();}
+async function addPersonToCallSheet(){
+  const st=callState;
+  if(!st){toast('Start a call first, then add people.');return;}
+  if(!requireOnline('add a person to this call'))return;
+  const inCall=new Set(st.isGroup
+    ?(st.participants||[]).filter(x=>['ringing','joined'].includes(x.status)).map(x=>x.user_id)
+    :[me?me.id:'',st.peerId]);
+  if(st.isGroup&&inCall.size>=GROUP_CALL_MAX){
+    toast('This call is full. A group call can have '+GROUP_CALL_MAX+' people at most, including the host.');
+    return;}
+  sheet(`<h2>Add person to call</h2>
+    <p class="note" style="margin-bottom:10px">${st.isGroup
+      ?'They will ring and can join this group call (max '+GROUP_CALL_MAX+' people).'
+      :'This will change your 1-on-1 call into a group call with '+esc(st.peerName)+' and the person you choose (max '+GROUP_CALL_MAX+' people).'}</p>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="addCallQ" placeholder="Search username or name"></div>
+    <div id="addCallResults"><p class="note">Loading…</p></div>`);
+  const out=$('#addCallResults'),q=$('#addCallQ');
+  const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
+      const users=(d.users||[]).filter(u=>!inCall.has(u.id)&&!u.blocked_by_me);
+      out.innerHTML=users.length?users.map((u,i)=>`<div class="newcall-row">${avatarHTML(u.avatar_url,u.display_name,u.online)}
+        <span class="mid"><span class="name">${esc(u.display_name)}</span>
+        <span class="sub" style="display:block">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
+        <button class="nc-call-ic" data-add-call="${i}" aria-label="Add ${esc(u.display_name)} to call">${svgIcon('<path d="M12 5v14M5 12h14"/>')}</button>
+      </div>`).join('')
+        :'<p class="note">No person found to add.</p>';
+      out.querySelectorAll('[data-add-call]').forEach(b=>b.onclick=()=>{
+        const u=users[Number(b.dataset.addCall)];
+        if(u)inviteToCurrentCall(u);});
+    }catch(e){out.innerHTML='<p class="note">'+esc(e.message)+'</p>';}};
+  q.oninput=run;run();}
+async function inviteToCurrentCall(person){
+  const st=callState;if(!st)return;
+  closeSheet();
+  if(st.isGroup){
+    try{const d=await api(`/api/group-calls/${st.id}/invite`,{method:'POST',
+        body:{user_id:person.id},offlineWhat:'add a person to this call'});
+      if(callState===st){st.participants=d.call.participants||st.participants;
+        renderGroupTiles(st);updateCallButtons();}
+      toast('Calling '+person.display_name+' to join…');
+    }catch(e){toast(e.message||'Could not add that person.');}
+    return;}
+  // Upgrade a 1-on-1 call into a group call, keeping this phone's
+  // microphone/camera stream. The other person gets a group-call invite
+  // to accept; the new person rings as well.
+  const oldId=st.id,peerId=st.peerId,stream=st.localStream;
+  const keep={muted:st.muted,camOff:st.camOff,facing:st.facing,speaker:st.speaker};
+  try{const d=await api('/api/group-calls',{method:'POST',
+      offlineWhat:'add a person to this call',
+      body:{type:st.type,title:st.peerName+' group call',
+        participant_ids:[peerId,person.id]}});
+    clearInterval(st.pollInt);clearInterval(st.timerInt);clearTimeout(st.ringTimeout);
+    if(st.pc){try{st.pc.close();}catch(e){}}
+    if(oldId&&isOnline()){
+      try{await api(`/api/calls/${oldId}/end`,{method:'POST'});}catch(e){}}
+    const gst=enterGroupCall(d.call,stream,d.ice_servers,keep);
+    startRinging(false);
+    gst.ringTimeout=setTimeout(()=>{if(callState===gst)stopRinging();},55000);
+    toast('Group call started. '+person.display_name+' is ringing.');
+  }catch(e){toast(e.message||'Could not add that person.');}}
+function groupInviteDuringCallSheet(call){
+  if(groupInviteDuringCall&&groupInviteDuringCall.id===call.id)return;
+  groupInviteDuringCall=call;
+  const host=call.profile?call.profile.display_name:'ChatApp user';
+  sheet(`<h2>Group call invite</h2>
+  <p class="note" style="margin-bottom:14px">${esc(host)} is adding people to this call. Join the group ${call.type==='video'?'video':'voice'} call (up to ${GROUP_CALL_MAX} people)?</p>
+  <button class="primary" id="giJoin" style="margin-bottom:10px">Join group call</button>
+  <button class="primary" id="giDecline" style="background:#1f2c34;color:#e9edef">Decline</button>`);
+  $('#giJoin').onclick=async()=>{
+    const st=callState;
+    const stream=st?st.localStream:null;
+    const keep=st?{muted:st.muted,camOff:st.camOff,facing:st.facing,speaker:st.speaker}:null;
+    if(st){clearInterval(st.pollInt);clearInterval(st.timerInt);
+      clearTimeout(st.ringTimeout);
+      if(st.pc){try{st.pc.close();}catch(e){}}
+      callState=null;}
+    closeSheet();
+    await joinGroupCall(call,stream,keep);};
+  $('#giDecline').onclick=async()=>{
+    groupInviteDuringCall=null;closeSheet();
+    try{await api(`/api/group-calls/${call.id}/decline`,{method:'POST'});}catch(e){}
+    toast('You declined the group call.');};}
+
+$('#callAddBtn').onclick=addPersonToCallSheet;
 /* ----- Calls tab: history + new call ----- */
 function callStatusLabel(c){
+  if(c.is_group){
+    if(c.my_status==='missed')return{label:'Missed group call',cls:'missed',arrow:'↙'};
+    if(c.my_status==='declined')return{label:'Declined group call',cls:'missed',arrow:'↙'};
+    if(c.my_status==='busy')return{label:'Busy',cls:'missed',arrow:'↙'};
+    if(c.status==='active')return{label:'Group call in progress',cls:'in',arrow:c.direction==='incoming'?'↙':'↗'};
+    return{label:'Group '+(c.direction==='incoming'?'incoming':'outgoing')+
+      (c.duration?' · '+callFmtDur(c.duration):''),
+      cls:c.direction==='incoming'?'in':'out',arrow:c.direction==='incoming'?'↙':'↗'};}
   const missed=c.status==='missed'||(c.direction==='incoming'&&c.status==='ended'&&c.end_reason==='cancelled');
   if(missed)return{label:'Missed',cls:'missed',arrow:'↙'};
   if(c.status==='rejected')return{label:c.direction==='incoming'?'Declined':'Declined',cls:'missed',arrow:c.direction==='incoming'?'↙':'↗'};
@@ -3563,31 +4076,44 @@ async function renderCalls(v){
     else calls=cacheGet('calls')||callHistoryCache;
   }catch(e){calls=cacheGet('calls')||callHistoryCache;}
   const rows=calls.map((c,i)=>{
-    const name=c.profile?c.profile.display_name:'ChatApp user';
+    const name=c.is_group?(c.title||'Group call'):(c.profile?c.profile.display_name:'ChatApp user');
     const avatar=c.profile?c.profile.avatar_url:'';
     const st=callStatusLabel(c);
+    const people=c.is_group?' · '+((c.participants||[]).map(x=>x.profile?x.profile.display_name:'').filter(Boolean).join(', ')):'';
     return `<button class="row call-row" data-call-back="${i}">${avatarHTML(avatar,name)}
       <span class="mid"><span class="name ${st.cls==='missed'?'missed-name':''}">${esc(name)}</span>
-      <span class="last" style="display:block"><span class="call-dir ${st.cls}">${st.arrow}</span>${esc(st.label)} · ${esc(fmtTime(c.started_at))}</span></span>
+      <span class="last" style="display:block"><span class="call-dir ${st.cls}">${st.arrow}</span>${esc(st.label)}${esc(people)} · ${esc(fmtTime(c.started_at))}</span></span>
       <span class="call-type-ic" data-call-type-btn="${c.type}" role="button" aria-label="${c.type==='video'?'Video':'Voice'} call ${esc(name)}">${c.type==='video'?VIDEO_ICON:PHONE_ICON}</span>
     </button>`;}).join('');
-  v.innerHTML=`<div class="calls-head-note">Voice and video calls on ChatApp — including people in other countries. Both phones need data. If ChatApp was fully closed, a call shows here as <b>Missed</b>.</div>`
+  v.innerHTML=`<div class="calls-head-note">Voice and video calls on ChatApp — 1-on-1 or group calls with up to ${GROUP_CALL_MAX} people, including people in other countries. Everyone needs data and ChatApp open. If ChatApp was fully closed, a call shows here as <b>Missed</b>.</div>
+    <button class="actionbtn" id="newGroupCallBtn" style="margin:6px 14px;width:calc(100% - 28px)">${PHONE_ICON}New group call (up to ${GROUP_CALL_MAX} people)</button>`
     +(rows||`<div class="empty"><b>No calls yet</b><br>Tap the green call button to call someone, or open a chat and tap the phone/video icon.</div>`)
     +`<button class="call-fab" id="newCallBtn" aria-label="New call">${PHONE_ICON}</button>`;
   v.querySelectorAll('[data-call-back]').forEach(el=>el.onclick=e=>{
     const c=calls[Number(el.dataset.callBack)];if(!c)return;
     const typeBtn=e.target.closest('[data-call-type-btn]');
+    const type=typeBtn?typeBtn.dataset.callTypeBtn:c.type;
+    if(c.is_group){
+      const ids=[...new Set((c.participants||[]).map(x=>x.user_id)
+        .filter(x=>!me||x!==me.id))].slice(0,GROUP_CALL_MAX-1);
+      if(ids.length)startGroupCall({type,title:c.title||'',
+        conversationId:c.conversation_id||null,participantIds:ids});
+      else toast('There is nobody else from that group call to call.');
+      return;}
     const name=c.profile?c.profile.display_name:'ChatApp user';
     const avatar=c.profile?c.profile.avatar_url:'';
-    startCallTo(c.other_user_id,name,avatar,typeBtn?typeBtn.dataset.callTypeBtn:c.type);});
-  $('#newCallBtn').onclick=newCallSheet;}
+    startCallTo(c.other_user_id,name,avatar,type);});
+  $('#newCallBtn').onclick=newCallSheet;
+  const gb=$('#newGroupCallBtn');if(gb)gb.onclick=()=>groupCallPicker({});}
 async function newCallSheet(){
   if(!requireOnline('make a call'))return;
   sheet(`<h2>New call</h2>
     <p class="note" style="margin-bottom:10px">Choose a person, then tap voice or video. People in any country on ChatApp can be called.</p>
+    <button class="actionbtn" id="ncGroupCall">${PHONE_ICON}New group call (up to ${GROUP_CALL_MAX} people)</button>
     <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="ncCallQ" placeholder="Search username or name"></div>
     <div id="ncCallResults"><p class="note">Loading…</p></div>`);
   const out=$('#ncCallResults'),q=$('#ncCallQ');
+  $('#ncGroupCall').onclick=()=>groupCallPicker({});
   const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
       const users=d.users||[];
       out.innerHTML=users.length?users.map((u,i)=>`<div class="newcall-row">${avatarHTML(u.avatar_url,u.display_name,u.online)}
