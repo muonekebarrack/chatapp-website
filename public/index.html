@@ -806,7 +806,15 @@ html[data-theme="light"] .wa-menu{background:#fff;color:#111b21}
 html[data-theme="light"] .wa-menu button{color:#111b21}
 html[data-theme="light"] .wa-menu button:active{background:#f0f2f5}
 .set-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
-.set-head{position:relative;padding:calc(12px + env(safe-area-inset-top)) 12px 26px;background:#0b141a;overflow:hidden}
+/* Children must never shrink: .set-head has overflow:hidden, which makes its
+   flex automatic minimum size 0, so without flex:none the profile header
+   (About bubble + picture + name) is squeezed to zero height on phones
+   whenever the Settings content is taller than the screen. */
+.set-scroll>*{flex:none}
+.set-head{flex:none;position:relative;padding:calc(12px + env(safe-area-inset-top)) 12px 26px;background:#0b141a;overflow:hidden}
+.set-hint{text-align:center;color:#aebac1;font-size:13.5px;margin-top:8px}
+.set-name svg{width:19px;height:19px;color:#aebac1;vertical-align:-2px;margin-left:4px}
+html[data-theme="light"] .set-hint{color:#667781}
 .set-doodles{position:absolute;inset:0;opacity:.13;font-size:30px;line-height:1.9;letter-spacing:26px;word-break:break-all;pointer-events:none;color:#aebac1}
 .set-topbar{position:relative;display:flex;align-items:center;gap:4px}
 .set-topbar .spacer{flex:1}
@@ -3050,7 +3058,8 @@ function settingsScreen(){
       <button class="set-photo-btn" id="setPhotoBtn" aria-label="Change profile picture" title="Change profile picture">
         ${avatarHTML(me.avatar_url,me.display_name)}<span class="pf-camera">${CAMERA_ICON}</span></button>
     </div>
-    <button class="set-name" id="setNameBtn">${esc(me.display_name)} <span class="chev">⌄</span></button>
+    <div class="set-hint">Tap your picture to change it · tap the bubble above to write your About</div>
+    <button class="set-name" id="setNameBtn" aria-label="Edit your name" title="Edit your name">${esc(me.display_name)}${PENCIL_ICON} <span class="chev">⌄</span></button>
     <div class="set-sub">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</div>
   </div>
   <div class="set-search hidden" id="setSearchWrap">${SEARCH_ICON}
@@ -3093,8 +3102,13 @@ function settingsScreen(){
   $('#setInstall').onclick=installSheet;
   $('#setHelp').onclick=helpSheet;
   $('#setLogout').onclick=()=>{closeSettings();logout();};
-  bindThemeButtons($('#settingsBody'));}
-function closeSettings(){settingsOpen=false;$('#settingsScreen').classList.add('hidden');}
+  bindThemeButtons($('#settingsBody'));
+  // Always open Settings at the very top so the profile picture, name and
+  // About bubble are the first thing seen (never reopen at the bottom).
+  const body=$('#settingsBody');body.scrollTop=0;
+  requestAnimationFrame(()=>{body.scrollTop=0;});}
+function closeSettings(){settingsOpen=false;$('#settingsScreen').classList.add('hidden');
+  const b=$('#settingsBody');if(b)b.scrollTop=0;}
 function accountSheet(){
   sheet(`<h2>Account</h2>
   <p class="note" style="margin-bottom:14px">Security notifications, change number, password and your favorite question.</p>
