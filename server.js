@@ -34,6 +34,37 @@ function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'
   const trunk=v.match(/^\+(234|233|254|27|44|237|225|221|20|251|255|256|260|263|244|212|213|223|226|227|229|228|231|232|224|250|258|267|264|265|243|242|241|235|249|218|216|92|880|62|63|49|33|34|353|351|90|86|82|61|64)0(\d+)$/);
   if(trunk)v='+'+trunk[1]+trunk[2];
   return /^\+[1-9]\d{7,14}$/.test(v)?v:null;}
+// Login "knows everything": one identifier field accepts a username
+// (any case, optional @, stray spaces) OR a phone number in any format
+// (0803…, +234 803…, 0044…, spaces/dashes) with an optional country
+// code for local numbers from other countries. One phone number = one
+// account, one username = one account (case-insensitive), like WhatsApp.
+const normalizeUsername=raw=>String(raw||'').trim().replace(/\s+/g,'').replace(/^@+/,'').toLowerCase();
+function phoneFromIdentifier(identifier,countryCode){
+  const raw=String(identifier||'').trim();
+  const compact=raw.replace(/[\s\-().]/g,'');
+  if(!/^[+\d][\d]*$/.test(compact))return null; // not phone-shaped
+  if(compact.startsWith('+')||compact.startsWith('00'))return normalizePhone(raw);
+  const digits=compact.replace(/^\+/,'');
+  if(digits.length<7)return null;
+  const code=String(countryCode||'').trim().replace(/[\s\-().]/g,'');
+  // A chosen country (e.g. UK +44 with local 07700…) wins over the
+  // Nigerian-local guess, which would otherwise claim any 0… number.
+  if(/^\+\d{1,4}$/.test(code)&&code!=='+234')
+    return normalizePhone(code+digits.replace(/^0/,'')); // drop trunk 0
+  // Nigerian local / bare international forms normalizePhone already knows.
+  if(/^0\d{10}$/.test(digits)||/^234\d{10}$/.test(digits))return normalizePhone(raw);
+  if(/^\+\d{1,4}$/.test(code))
+    return normalizePhone(code+digits.replace(/^0/,'')); // drop trunk 0
+  return normalizePhone(raw);}
+function profileByIdentifier(identifier,countryCode){
+  const phone=phoneFromIdentifier(identifier,countryCode);
+  if(phone){const byPhone=db.profiles.find(x=>x.phone&&x.phone===phone);
+    if(byPhone)return byPhone;}
+  const username=normalizeUsername(identifier);
+  if(username)return db.profiles.find(x=>String(x.username||'').toLowerCase()===username)||null;
+  return null;}
+const PHONE_TAKEN_MSG='This phone number is already used for a ChatApp account. Sign in instead.';
 // Privacy settings (Version 1): last seen/online, profile photo and
 // About can be Everyone or Nobody; read receipts can be off (reciprocal:
 // you do not send blue ticks and you do not see other people's either).
@@ -360,22 +391,22 @@ const server=http.createServer(async(req,res)=>{
   if(p.startsWith('/api/')){
    // ---- auth (no session needed) ----
    if(p==='/api/auth/signup'&&req.method==='POST'){const b=await body(req);
-     const username=String(b.username||'').trim().toLowerCase();
+     const username=normalizeUsername(b.username);
      const display=String(b.display_name||'').trim().slice(0,60);
      const pw=String(b.password||'');
-     if(!/^[a-z0-9_]{3,24}$/.test(username))return json(res,400,{error:'Username: 3-24 letters, numbers or underscore.'});
+     if(!/^[a-z0-9_]{3,24}$/.test(username))return json(res,400,{error:'Username must be 3-24 letters, numbers or underscore, for example muoneke_1.',code:'bad_username'});
      if(!display)return json(res,400,{error:'Enter your display name.'});
-     if(pw.length<6)return json(res,400,{error:'Password must be at least 6 characters.'});
+     if(pw.length<6)return json(res,400,{error:'Password is too short. Use at least 6 characters.',code:'password_too_short'});
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
-     if(db.profiles.some(x=>x.username===username))return json(res,409,{error:'That username is taken. Choose another.'});
+     if(db.profiles.some(x=>String(x.username||'').toLowerCase()===username))return json(res,409,{error:'That username is already taken. Choose another username, or sign in if it is yours.',code:'username_taken'});
      // Phone number is the main identity (like WhatsApp): it is required
      // at signup so anyone who has your number can add you by that number
      // (with any name they choose) and chat/call you — no username needed.
      if(!String(b.phone||'').trim())
-       return json(res,400,{error:'Enter your phone number with country code. People who have your number can add you and chat you by it.'});
+       return json(res,400,{error:'Enter your phone number with country code, for example +234 801 234 5678. People who have your number can add you and chat you by it.',code:'phone_needed'});
      const phone=normalizePhone(b.phone);
-     if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
-     if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account. Sign in with that account, or use a different number.'});
+     if(!phone)return json(res,400,{error:'That phone number does not look correct. Enter it with country code, for example +234 801 234 5678 or +44 7700 900123.',code:'bad_phone'});
+     if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:PHONE_TAKEN_MSG,code:'phone_taken'});
      const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',privacy_last_seen:'everyone',privacy_photo:'everyone',privacy_about:'everyone',read_receipts:true,last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
@@ -394,26 +425,30 @@ const server=http.createServer(async(req,res)=>{
      return json(res,201,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
        recovery_code:recoveryCode});}
    if(p==='/api/auth/login'&&req.method==='POST'){const b=await body(req);
-     const username=String(b.username||'').trim().toLowerCase();
-     const key=(req.socket.remoteAddress||'')+'|'+username;const a=attempts.get(key)||{n:0,until:0};
-     if(a.until>Date.now())return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
-     const cred=db.credentials.find(c=>c.username===username);
-     if(!cred)hashPassword(String(b.password||''),'chatapp-dummy-salt'); // steady timing
-     const ok=verifyPassword(cred,String(b.password||''));
-     if(!ok){noteFailedAttempt(key,8);
-       return json(res,401,{error:'Wrong username or password.'});}
-     attempts.delete(key);const prof=profileById(cred.user_id);
+     // One field knows everything: username (any case, optional @) or
+     // phone number in any format. Exact helpful errors, rate-limited.
+     const identifier=String(b.identifier||b.username||b.phone||'').trim();
+     if(!identifier)return json(res,400,{error:'Enter your username or phone number.',code:'identifier_needed'});
+     const prof0=profileByIdentifier(identifier,b.country_code);
+     const key='login|'+(req.socket.remoteAddress||'')+'|'+(prof0?prof0.id:normalizeUsername(identifier));
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
+     if(!prof0){hashPassword(String(b.password||''),'chatapp-dummy-salt'); // steady timing
+       noteFailedAttempt(key,8);
+       return json(res,401,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+     const cred=db.credentials.find(c=>c.user_id===prof0.id);
+     if(!verifyPassword(cred,String(b.password||''))){noteFailedAttempt(key,8);
+       return json(res,401,{error:'Password is incorrect for @'+prof0.username+'. Try again or tap Forgot password.',code:'wrong_password',username:prof0.username});}
+     attempts.delete(key);const prof=prof0;
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
      return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id)});}
    if(p==='/api/auth/forgot-password'&&req.method==='POST'){const b=await body(req);
      const identifier=String(b.identifier||b.username||'').trim();
      const newPw=String(b.new_password||b.password||'');
      if(newPw.length<6)return json(res,400,{error:'New password must be at least 6 characters.'});
-     const phone=normalizePhone(identifier);
-     const username=identifier.replace(/^@+/,'').toLowerCase();
-     const prof=(phone&&db.profiles.find(x=>x.phone&&x.phone===phone))||
-       db.profiles.find(x=>x.username===username);
-     const key='reset|'+(req.socket.remoteAddress||'')+'|'+(phone||username);
+     const phone=phoneFromIdentifier(identifier,b.country_code);
+     const username=normalizeUsername(identifier);
+     const prof=profileByIdentifier(identifier,b.country_code);
+     const key='reset|'+(req.socket.remoteAddress||'')+'|'+(prof?prof.id:(phone||username));
      if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
      const cred=prof?db.credentials.find(c=>c.user_id===prof.id):null;
      // Generic error: never reveal whether the username/phone exists, or
@@ -469,7 +504,7 @@ const server=http.createServer(async(req,res)=>{
      const b=await body(req);
      // Own profile only: refuse any attempt to target another user or rename username.
      if((b.id&&b.id!==me.id)||(b.user_id&&b.user_id!==me.id))return json(res,403,{error:'You can only update your own profile.'});
-     if(b.username!==undefined&&String(b.username).trim().toLowerCase()!==me.username)
+     if(b.username!==undefined&&normalizeUsername(b.username)!==String(me.username||'').toLowerCase())
        return json(res,403,{error:'Username cannot be changed.'});
      if(b.display_name!==undefined){const display=String(b.display_name||'').trim().slice(0,60);
        if(!display)return json(res,400,{error:'Enter your display name.'});me.display_name=display;}
@@ -500,9 +535,9 @@ const server=http.createServer(async(req,res)=>{
          if(me.phone)return json(res,400,{error:'Your phone number is needed so people can add and chat you by it. You can change it, but not remove it.'});
          me.phone='';}
        else{const phone=normalizePhone(b.phone);
-         if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
+         if(!phone)return json(res,400,{error:'That phone number does not look correct. Enter it with country code, for example +234 801 234 5678 or +44 7700 900123.',code:'bad_phone'});
          if(db.profiles.some(x=>x.id!==me.id&&x.phone&&x.phone===phone))
-           return json(res,409,{error:'That phone number is already on another ChatApp account.'});
+           return json(res,409,{error:PHONE_TAKEN_MSG,code:'phone_taken'});
          me.phone=phone;
          // Anyone who saved this number as a contact connects now.
          for(const c of db.contacts)if(c.owner_id!==me.id&&!c.linked_user_id&&c.phone===phone){

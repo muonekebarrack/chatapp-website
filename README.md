@@ -268,6 +268,21 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   Sign out (or a year of no use) asks for login again. The token +
   profile persist in `localStorage`; network/offline errors never log
   the user out, only a real 401 does.
+- **One number = one account, login knows everything:** a phone number
+  can be used for only one ChatApp account (duplicate signup/profile
+  change in any format — 0803…, +234…, 0044…, spaces/dashes — is
+  refused with "This phone number is already used for a ChatApp
+  account. Sign in instead."), and usernames are unique
+  case-insensitively. The sign-in field is **Username or phone
+  number**: username in any case with optional @ and stray spaces, or
+  phone in local/international format (country selector for local
+  numbers from other countries). Errors say exactly what is wrong —
+  no account with that username/phone, or password incorrect for
+  @username — instead of one generic message; attempts are
+  rate-limited, the identifier stays filled and is remembered on the
+  device, and the password field has a show/hide eye plus Caps Lock /
+  stray-space warnings. Forgot password accepts the same identifier
+  forms (its error stays generic for recovery-code safety).
 - **Forgot password / account recovery:** at signup the user is shown one
   strong recovery code (`XXXX-XXXX-XXXX-XXXX`) once, with Copy + "I have
   saved my recovery code" confirmation before entering the app; only its
