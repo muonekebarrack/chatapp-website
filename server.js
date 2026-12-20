@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -195,10 +195,61 @@ function conversationView(conv,me){const mem=membersOf(conv.id);
       return{...publicProfile(mp,me.id),role:m.role,
         last_read_at:hideRead?null:m.last_read_at};}),
     last_message:last?publicMessage(last,me.id):null,unread};}
+
+// ---- Version 2 Part 1: 1-on-1 voice/video calls (WebRTC) ----
+// Signaling (offer/answer/ICE candidates) is relayed through this server
+// by authenticated polling and kept in memory only — SDP/candidates are
+// useless after the call, so they are never written to the JSON DB. Call
+// records (who/when/type/status/duration) ARE stored for call history.
+// Media itself flows peer-to-peer between the two phones (WebRTC), so
+// people in other countries can call each other. STUN helps phones find
+// each other; some networks/countries also need a TURN relay, which can
+// be configured with TURN_URL/TURN_USERNAME/TURN_CREDENTIAL env vars
+// (a TURN server may cost money — none is purchased or required here).
+const CALL_RING_MS=45000; // ringing timeout -> missed call
+const callSignals=new Map(); // call_id -> {offer,answer,candidates:{caller:[],callee:[]}}
+function iceServers(){
+  const list=[{urls:'stun:stun.l.google.com:19302'},
+              {urls:'stun:stun1.l.google.com:19302'}];
+  const turnUrl=String(process.env.TURN_URL||'').trim();
+  if(turnUrl){
+    const entry={urls:turnUrl.split(',').map(u=>u.trim()).filter(Boolean)};
+    if(process.env.TURN_USERNAME)entry.username=process.env.TURN_USERNAME;
+    if(process.env.TURN_CREDENTIAL)entry.credential=process.env.TURN_CREDENTIAL;
+    list.push(entry);}
+  return list;}
+function expireRingingCalls(){let changed=false;const t=Date.now();
+  for(const c of db.calls){
+    if(c.status==='ringing'&&t-new Date(c.started_at).getTime()>CALL_RING_MS){
+      c.status='missed';c.ended_at=now();c.duration=0;changed=true;
+      callSignals.delete(c.id);}}
+  if(changed)save();return changed;}
+setInterval(()=>{try{expireRingingCalls();}catch{}},10000).unref();
+const activeCallFor=uid=>db.calls.find(c=>(c.caller_id===uid||c.callee_id===uid)&&
+  (c.status==='ringing'||c.status==='accepted'));
+function callDuration(c){
+  if(c.duration!=null)return c.duration;
+  if(c.answered_at&&c.ended_at)
+    return Math.max(0,Math.round((new Date(c.ended_at)-new Date(c.answered_at))/1000));
+  return 0;}
+function callView(c,me){const outgoing=c.caller_id===me.id;
+  const other=profileById(outgoing?c.callee_id:c.caller_id);
+  return{id:c.id,caller_id:c.caller_id,callee_id:c.callee_id,type:c.type,
+    status:c.status,end_reason:c.end_reason||'',direction:outgoing?'outgoing':'incoming',
+    other_user_id:other?other.id:(outgoing?c.callee_id:c.caller_id),
+    profile:publicProfile(other,me.id),
+    started_at:c.started_at,answered_at:c.answered_at||null,
+    ended_at:c.ended_at||null,duration:callDuration(c)};}
+function signalsFor(c,me){const sig=callSignals.get(c.id)||{offer:null,answer:null,candidates:{caller:[],callee:[]}};
+  const mine=c.caller_id===me.id?'caller':'callee';
+  const theirs=mine==='caller'?'callee':'caller';
+  return{offer:mine==='callee'?sig.offer:null,
+         answer:mine==='caller'?sig.answer:null,
+         candidates:sig.candidates[theirs]||[]};}
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.xml':'application/xml'};
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
- res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'");
+ res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' stun: turn: turns:");
  const url=new URL(req.url,'http://x'),p=url.pathname;
  try{
   if(p.startsWith('/api/')){
@@ -716,6 +767,106 @@ const server=http.createServer(async(req,res)=>{
        db.statuses=db.statuses.filter(x=>x.id!==st.id);
        db.status_views=db.status_views.filter(v=>v.status_id!==st.id);
        save();return json(res,200,{ok:true,deleted:true});}
+     return json(res,404,{error:'Not found.'});}
+
+   // ---- calls (Version 2 Part 1: voice + video, 1-on-1 WebRTC) ----
+   if(p==='/api/calls/config'&&req.method==='GET'){
+     return json(res,200,{ice_servers:iceServers(),
+       turn_configured:!!String(process.env.TURN_URL||'').trim(),
+       ring_timeout_seconds:CALL_RING_MS/1000});}
+   if(p==='/api/calls'&&req.method==='GET'){expireRingingCalls();
+     const list=db.calls.filter(c=>c.caller_id===me.id||c.callee_id===me.id)
+       .sort((a,b)=>b.started_at.localeCompare(a.started_at)).slice(0,100)
+       .map(c=>callView(c,me));
+     return json(res,200,{calls:list});}
+   if(p==='/api/calls/pending'&&req.method==='GET'){expireRingingCalls();
+     const incoming=db.calls.find(c=>c.callee_id===me.id&&c.status==='ringing');
+     const active=activeCallFor(me.id);
+     return json(res,200,{incoming:incoming?callView(incoming,me):null,
+       active:active?callView(active,me):null});}
+   if(p==='/api/calls'&&req.method==='POST'){expireRingingCalls();
+     const b=await body(req);
+     const type=b.type;
+     if(!['voice','video'].includes(type))
+       return json(res,400,{error:'Call type must be voice or video.'});
+     const callee=profileById(String(b.callee_id||b.user_id||''));
+     if(!callee)return json(res,404,{error:'Person not found.'});
+     if(callee.id===me.id)return json(res,400,{error:'You cannot call yourself.'});
+     if(blockBetween(me.id,callee.id))
+       return json(res,403,{error:blockedBy(me.id,callee.id)
+         ?'You blocked this person. Unblock them to call.'
+         :'You cannot call this person.'});
+     if(activeCallFor(me.id))
+       return json(res,409,{error:'You are already in a call.'});
+     if(activeCallFor(callee.id)){
+       const busy={id:id(),caller_id:me.id,callee_id:callee.id,type,status:'busy',
+         end_reason:'busy',started_at:now(),answered_at:null,ended_at:now(),duration:0};
+       db.calls.push(busy);save();
+       return json(res,409,{error:callee.display_name+' is busy on another call.',
+         call:callView(busy,me)});}
+     const call={id:id(),caller_id:me.id,callee_id:callee.id,type,status:'ringing',
+       end_reason:'',started_at:now(),answered_at:null,ended_at:null,duration:null};
+     db.calls.push(call);
+     callSignals.set(call.id,{offer:null,answer:null,candidates:{caller:[],callee:[]}});
+     save();return json(res,201,{call:callView(call,me),ice_servers:iceServers()});}
+   const callMatch=p.match(/^\/api\/calls\/([\w-]+)(\/(signal|accept|reject|end))?$/);
+   if(callMatch){expireRingingCalls();
+     const call=db.calls.find(c=>c.id===callMatch[1]);
+     if(!call||(call.caller_id!==me.id&&call.callee_id!==me.id))
+       return json(res,404,{error:'Call not found.'});
+     const action=callMatch[3];
+     if(!action&&req.method==='GET'){
+       return json(res,200,{call:callView(call,me),signals:signalsFor(call,me),
+         ice_servers:iceServers()});}
+     if(action==='signal'&&req.method==='POST'){const b=await body(req);
+       if(!['ringing','accepted'].includes(call.status))
+         return json(res,409,{error:'This call has ended.'});
+       const kind=b.kind;
+       if(!['offer','answer','candidate'].includes(kind))
+         return json(res,400,{error:'Signal kind must be offer, answer or candidate.'});
+       const mine=call.caller_id===me.id?'caller':'callee';
+       if(kind==='offer'&&mine!=='caller')
+         return json(res,403,{error:'Only the caller can send the offer.'});
+       if(kind==='answer'&&mine!=='callee')
+         return json(res,403,{error:'Only the person called can send the answer.'});
+       if(!callSignals.has(call.id))
+         callSignals.set(call.id,{offer:null,answer:null,candidates:{caller:[],callee:[]}});
+       const sig=callSignals.get(call.id);
+       if(kind==='candidate'){
+         if(!b.candidate||typeof b.candidate!=='object')
+           return json(res,400,{error:'Candidate is missing.'});
+         const cand=JSON.stringify(b.candidate);
+         if(cand.length>4000)return json(res,400,{error:'Candidate is too large.'});
+         if(sig.candidates[mine].length<200)sig.candidates[mine].push(b.candidate);}
+       else{const sdp=String(b.sdp||'');
+         if(!sdp||sdp.length>30000)
+           return json(res,400,{error:'Call description is missing or too large.'});
+         sig[kind]={type:kind,sdp};}
+       return json(res,200,{ok:true,call:callView(call,me)});}
+     if(action==='accept'&&req.method==='POST'){
+       if(call.callee_id!==me.id)
+         return json(res,403,{error:'Only the person called can accept.'});
+       if(call.status!=='ringing')
+         return json(res,409,{error:'This call is no longer ringing.'});
+       call.status='accepted';call.answered_at=now();save();
+       return json(res,200,{call:callView(call,me),signals:signalsFor(call,me),
+         ice_servers:iceServers()});}
+     if(action==='reject'&&req.method==='POST'){
+       if(call.callee_id!==me.id)
+         return json(res,403,{error:'Only the person called can reject.'});
+       if(call.status==='ringing'){call.status='rejected';call.end_reason='rejected';
+         call.ended_at=now();call.duration=0;callSignals.delete(call.id);save();}
+       return json(res,200,{call:callView(call,me)});}
+     if(action==='end'&&req.method==='POST'){
+       if(call.status==='ringing'){
+         if(call.caller_id===me.id){call.status='ended';call.end_reason='cancelled';}
+         else{call.status='rejected';call.end_reason='rejected';}
+         call.ended_at=now();call.duration=0;}
+       else if(call.status==='accepted'){
+         call.status='ended';call.end_reason='ended';call.ended_at=now();
+         call.duration=callDuration(call);}
+       callSignals.delete(call.id);save();
+       return json(res,200,{call:callView(call,me)});}
      return json(res,404,{error:'Not found.'});}
    // ---- channels / broadcasts ----
    const channelView=ch=>({id:ch.id,owner_id:ch.owner_id,title:ch.title,description:ch.description,created_at:ch.created_at,

@@ -1,4 +1,27 @@
-# ChatApp — Version 1
+# ChatApp — Version 2 Part 1 (calls) on Version 1
+
+**Version 2 Part 1 is voice + video calls** (1-on-1, WebRTC): tap the
+phone/video icon in a 1-on-1 chat, call from a contact or chat menu, or
+use the Calls tab (call history with direction/missed/duration, tap to
+call back, green new-call button with people picker). Incoming calls ring
+full-screen (accept green / decline red, ringtone + vibration), outgoing
+shows Calling…, in-call has mute, speaker (best-effort `setSinkId`),
+camera on/off and switch camera on video calls, remote video full-screen
+with small self preview, call timer and poor-connection note. People in
+other countries can call each other — signaling goes through this server
+(authenticated polling), voice/video flows directly between the two
+phones. Blocked people cannot call each other, busy and 45-second
+ringing timeout (missed call) are handled, and offline users cannot call
+("Turn on your data to make a call"). **Honest call limits:** both phones
+need data and the app open/recently open — if ChatApp is fully closed
+there is no push notification yet, so the call appears as **Missed** in
+history when they open it. Calls use Google public STUN; some
+networks/countries also need a **TURN relay** or the call may not
+connect — configure `TURN_URL` / `TURN_USERNAME` / `TURN_CREDENTIAL`
+environment variables to add one (a TURN server may cost money; none is
+purchased here). Group calls are not included yet. End-to-end encryption
+and multi-device desktop sync are **later Version 2 parts, not built
+yet** — do not claim them.
 
 Real chat app (not a demo) for people in any country — sign-up screen
 says "Chat with people in any country": sign up (optional phone number
@@ -55,7 +78,9 @@ node server.js
 ```
 
 Environment variables (optional): `PORT`, `DATA_DIR` (where the JSON database
-lives; default `./data`). There are no secrets to configure — user passwords
+lives; default `./data`), and for calls `TURN_URL` (comma-separated TURN
+URLs), `TURN_USERNAME`, `TURN_CREDENTIAL` — served to signed-in clients
+only when set. There are no secrets to configure — user passwords
 are hashed with scrypt and never stored in plain text.
 
 ## Install on a phone (Chrome)
@@ -131,6 +156,12 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   time and re-matched on list, so a contact connects automatically when
   that person joins; duplicates by linked user/phone/username are refused
   with a friendly message)
+- `calls` — `id, caller_id, callee_id, type (voice|video),
+  status (ringing|accepted|rejected|missed|ended|busy), end_reason,
+  started_at, answered_at, ended_at, duration` (call history both sides;
+  ringing over 45 seconds becomes missed). WebRTC signaling
+  (offer/answer/ICE candidates) is relayed in server memory only and
+  never stored.
 - `events` — `id, owner_id, title, description, starts_at, created_at`
   (basic events from Select contact → New event, listed in Communities;
   only the owner can delete)
@@ -217,10 +248,12 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   link can open that one status file (statuses are visible to all
   signed-in ChatApp users in Version 1 — there is no contacts-only
   privacy list yet, the "Status (Contacts)" pill is the audience label).
-- **Version 2 (not in Version 1):** voice/video calls (WebRTC or a managed
-  SDK like LiveKit/Agora — may cost money), end-to-end encryption (Signal
-  Protocol; Version 1 uses TLS on the deployed https link + strict server
-  authorization), multi-device desktop syncing, phone OTP sign-in.
-- The Calls tab honestly says calls are coming in Version 2 — there is no
-  fake calling. Tapping a call icon on a contact/chat opens the same
-  honest Version 2 sheet with a "Chat now" button.
+- **Version 2 Part 1 (built):** 1-on-1 voice/video calls via WebRTC +
+  server signaling polling, STUN included, optional TURN via env vars
+  (may cost money; without TURN some networks/countries may fail to
+  connect). No group calls yet, and no push notification when the app is
+  fully closed — that call shows as Missed in history.
+- **Later Version 2 parts (not built yet):** end-to-end encryption
+  (Signal Protocol; currently TLS on the deployed https link + strict
+  server authorization), multi-device desktop syncing, phone OTP
+  sign-in. Do not claim these.
