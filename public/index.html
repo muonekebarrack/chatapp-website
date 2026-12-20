@@ -20,7 +20,13 @@
 app shell straight away instead of flashing the login screen. The saved
 profile is restored by the main script and validated in the background;
 only a real 401 from the server (or explicit Sign out) clears it. */
-try{if(localStorage.getItem('chatapp_token'))document.documentElement.classList.add('has-session');}catch(e){}</script>
+try{if(localStorage.getItem('chatapp_token'))document.documentElement.classList.add('has-session');
+var _tc=localStorage.getItem('chatapp_theme')||'dark';
+if(['light','dark','system'].indexOf(_tc)<0)_tc='dark';
+document.documentElement.dataset.themeChoice=_tc;
+document.documentElement.dataset.theme=_tc==='system'
+  ?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_tc;
+}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeChoice='dark';}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--teal:#077a6b;--teal2:#00a884;--green:#1ebe5d;--bubble:#dcf7c5;--bg:#fff;--muted:#667781;--line:#e6eaeb;--chatbg:#ece5dd;--ink:#111b21}
@@ -412,6 +418,136 @@ nav.bottom .ic{position:relative}
 .nc-save:disabled{background:#1f2c34;color:#5b6b73;cursor:default}
 .nc-delete{margin:0 22px 12px;color:#ff6b60;font-weight:600;padding:10px}
 .event-row .when{color:#25d366;font-size:12.5px;font-weight:600}
+
+/* ---- online-only + theme (Light / Dark / System) ---- */
+.net-banner{display:flex;gap:10px;align-items:center;background:#3b2f12;color:#ffd970;padding:10px 16px;font-size:13.5px;line-height:1.4;border-bottom:1px solid rgba(255,217,112,.25)}
+.net-banner b{color:#fff}
+.net-banner .net-dot{width:9px;height:9px;border-radius:50%;background:#f5b301;flex:none}
+.net-banner.connecting{background:#123b2e;color:#a7f3c9}
+.net-banner.connecting .net-dot{background:#25d366;animation:sspulse 1s infinite}
+#convNetBanner{flex:none}
+.draft-note{margin:0 10px 4px;color:#ffd970;font-size:12.5px;text-align:center}
+.theme-row{display:flex;gap:9px;margin:4px 0 16px}
+.theme-btn{flex:1;border:1.5px solid #2a3942;border-radius:22px;padding:11px 6px;font-weight:700;color:#aebac1;background:none;font-size:14.5px}
+.theme-btn.active{background:#0d3b2e;border-color:#25d366;color:#25d366}
+html[data-theme="dark"] body{background:#060d11}
+html[data-theme="dark"] #app{background:#0b141a}
+html[data-theme="dark"] #auth{color:#e9edef;background:#0b141a;min-height:100dvh}
+html[data-theme="dark"] #auth h1{color:#25d366}
+html[data-theme="dark"] #auth p.sub,html[data-theme="dark"] #auth .switch,html[data-theme="dark"] #auth .note{color:#aebac1}
+html[data-theme="dark"] #auth .field label{color:#25d366}
+html[data-theme="dark"] #auth .field input{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+html[data-theme="dark"] #auth .primary{background:#25d366;color:#06281c}
+html[data-theme="dark"] #auth .linkbtn{color:#25d366}
+html[data-theme="light"] body{background:#f0f2f5}
+html[data-theme="light"] #app{background:#fff}
+html[data-theme="light"] .net-banner{background:#fff3cd;color:#7a5b00;border-bottom-color:#f0dfa8}
+html[data-theme="light"] .net-banner b{color:#5b4300}
+html[data-theme="light"] .net-banner.connecting{background:#e7f6ec;color:#075e54}
+html[data-theme="light"] .draft-note{color:#7a5b00}
+html[data-theme="light"] .theme-btn{border-color:#cfd8dc;color:#54656f}
+html[data-theme="light"] .theme-btn.active{background:#e7f6ec;border-color:#0aa37e;color:#077a6b}
+html[data-theme="light"] body[data-tab] #app{background:#fff}
+html[data-theme="light"] body[data-tab] header.top{background:#fff}
+html[data-theme="light"] body[data-tab] header.top h1{color:var(--teal)}
+html[data-theme="light"] body[data-tab] header.top .iconbtn{color:#263238}
+html[data-theme="light"] body[data-tab] main{background:#fff}
+html[data-theme="light"] body[data-tab] .row{background:#fff;color:#111b21}
+html[data-theme="light"] body[data-tab] .row:active{background:#f5f6f6}
+html[data-theme="light"] body[data-tab] .row .name{color:#111b21}
+html[data-theme="light"] body[data-tab] .row .last{color:#667781}
+html[data-theme="light"] body[data-tab] .row::after{border-bottom-color:#eef1f2}
+html[data-theme="light"] body[data-tab] .row .time{color:#667781}
+html[data-theme="light"] body[data-tab] .row .time.unread{color:#1ebe5d}
+html[data-theme="light"] body[data-tab] .badge{background:#1ebe5d;color:#fff}
+html[data-theme="light"] body[data-tab] .empty{color:#667781}
+html[data-theme="light"] body[data-tab] .empty b{color:#111b21}
+html[data-theme="light"] body[data-tab] .note{color:#667781}
+html[data-theme="light"] body[data-tab] .section{color:#111b21}
+html[data-theme="light"] nav.bottom{background:#fff;border-top-color:#e6eaeb}
+html[data-theme="light"] nav.bottom button{color:#263238}
+html[data-theme="light"] nav.bottom button.active{color:#111b21}
+html[data-theme="light"] nav.bottom button.active .ic{background:#d9fdd3;color:#077a6b}
+html[data-theme="light"] .chats-search,html[data-theme="light"] .ud-search,html[data-theme="light"] .cs-search,html[data-theme="light"] .searchbar{background:#f0f2f5;color:#667781}
+html[data-theme="light"] .chats-search input,html[data-theme="light"] .ud-search input,html[data-theme="light"] .cs-search input,html[data-theme="light"] .searchbar input{color:#111b21}
+html[data-theme="light"] .chip{border-color:#d7dee1;color:#54656f}
+html[data-theme="light"] .chip.active{background:#d9fdd3;border-color:#d9fdd3;color:#075e54}
+html[data-theme="light"] .fab{background:#0aa37e;color:#fff}
+html[data-theme="light"] .updates-dark{color:#111b21}
+html[data-theme="light"] .updates-dark .note{color:#667781}
+html[data-theme="light"] .updates-dark .create-row{color:#077a6b}
+html[data-theme="light"] .ud-chan{color:#111b21}
+html[data-theme="light"] .ud-chan:active{background:#f5f6f6}
+html[data-theme="light"] .ud-chan .last{color:#667781}
+html[data-theme="light"] .ud-chan .time{color:#1ebe5d}
+html[data-theme="light"] .ud-fab-pencil{background:#fff;color:#263238}
+html[data-theme="light"] .ud-fab-cam{background:#0aa37e;color:#fff}
+html[data-theme="light"] #conv{background:#ece5dd}
+html[data-theme="light"] #conv header{background:#fff;color:#111b21;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+html[data-theme="light"] #conv header .iconbtn{color:#263238}
+html[data-theme="light"] #conv header .who span{color:#667781}
+html[data-theme="light"] #msgs{background-color:#ece5dd}
+html[data-theme="light"] .daypill span{background:#fff;color:#54656f}
+html[data-theme="light"] .bubble{background:#fff;color:#111b21}
+html[data-theme="light"] .bubble.me{background:#dcf7c5}
+html[data-theme="light"] .bubble .sender{color:#077a6b}
+html[data-theme="light"] .bubble .meta{color:#667781}
+html[data-theme="light"] .bubble .quote{background:rgba(0,0,0,.06);color:#3b4a54}
+html[data-theme="light"] .bubble.me .quote{background:rgba(255,255,255,.45)}
+html[data-theme="light"] .bubble .quote b{color:#077a6b}
+html[data-theme="light"] .bubble.deleted{color:#667781}
+html[data-theme="light"] .composer .box{background:#fff;color:#111b21}
+html[data-theme="light"] .composer textarea{color:#111b21}
+html[data-theme="light"] .composer textarea::placeholder{color:#8696a0}
+html[data-theme="light"] .composer .iconbtn{color:#54656f}
+html[data-theme="light"] .micbtn{background:#0aa37e;color:#fff}
+html[data-theme="light"] #replyBar{background:#fff;color:#111b21}
+html[data-theme="light"] #replyBar .rb-name{color:#077a6b}
+html[data-theme="light"] #replyBar .rb-text{color:#54656f}
+html[data-theme="light"] #replyBar .iconbtn{color:#54656f}
+html[data-theme="light"] .sheet .card{background:#fff;color:#111b21}
+html[data-theme="light"] .sheet .card input[type=text],html[data-theme="light"] .sheet .card input[type=tel],html[data-theme="light"] .sheet .card input[type=datetime-local],html[data-theme="light"] .sheet .card textarea,html[data-theme="light"] .sheet .card .field input{background:#fff;border-color:#cfd8dc;color:#111b21}
+html[data-theme="light"] .sheet .card .field label{color:#077a6b}
+html[data-theme="light"] .sheet .note{color:#667781}
+html[data-theme="light"] .sheet .row{background:#fff;color:#111b21}
+html[data-theme="light"] .sheet .row .name{color:#111b21}
+html[data-theme="light"] .sheet .row .last{color:#667781}
+html[data-theme="light"] .sheet .row::after{border-bottom-color:#eef1f2}
+html[data-theme="light"] .actionbtn{border-bottom-color:#eef1f2;color:#111b21}
+html[data-theme="light"] .actionbtn svg{color:#54656f}
+html[data-theme="light"] .post{background:#fff;border-color:#e6eaeb;color:#111b21}
+html[data-theme="light"] .post .when{color:#667781}
+html[data-theme="light"] .followbtn{background:#077a6b;color:#fff}
+html[data-theme="light"] .followbtn.done{background:#e7f6ec;color:#077a6b}
+html[data-theme="light"] .comm-actions button{background:#e7f6ec;color:#077a6b}
+html[data-theme="light"] .contact-screen{background:#fff;color:#111b21}
+html[data-theme="light"] .contact-screen .cs-head .sub{color:#667781}
+html[data-theme="light"] .contact-screen .iconbtn{color:#263238}
+html[data-theme="light"] .cs-action{color:#111b21}
+html[data-theme="light"] .cs-action:active,html[data-theme="light"] .cs-row:active{background:#f5f6f6}
+html[data-theme="light"] .cs-action .g-ic{background:#0aa37e;color:#fff}
+html[data-theme="light"] .cs-action .qr{color:#263238}
+html[data-theme="light"] .cs-label{color:#667781}
+html[data-theme="light"] .cs-row{color:#111b21}
+html[data-theme="light"] .cs-row .last{color:#667781}
+html[data-theme="light"] .invite-btn{border-color:#0aa37e;color:#077a6b}
+html[data-theme="light"] .nc-input{border-color:#cfd8dc;color:#111b21;background:#fff}
+html[data-theme="light"] .nc-input:focus{border-color:#0aa37e}
+html[data-theme="light"] .nc-pill{border-color:#cfd8dc;color:#077a6b}
+html[data-theme="light"] .nc-pill:active{background:#f5f6f6}
+html[data-theme="light"] .nc-sync{color:#667781}
+html[data-theme="light"] .nc-sync b{color:#111b21}
+html[data-theme="light"] .nc-save{background:#0aa37e;color:#fff}
+html[data-theme="light"] .nc-save:disabled{background:#eef1f2;color:#8696a0}
+html[data-theme="light"] #statusAdd{background:#fff;color:#111b21}
+html[data-theme="light"] #statusAdd .ss-x{color:#263238}
+html[data-theme="light"] #statusAdd .ss-x:active{background:#f0f2f5}
+html[data-theme="light"] #statusAdd .ss-opt{color:#111b21}
+html[data-theme="light"] #statusAdd .ss-opt .pill{background:#f0f2f5;color:#077a6b}
+html[data-theme="light"] #statusAdd .ss-opt:active .pill{background:#e7f6ec}
+html[data-theme="light"] #statusAdd .ss-recents{color:#54656f}
+html[data-theme="light"] #statusAdd .ss-tile{background:#f0f2f5;color:#54656f}
+html[data-theme="light"] #statusAdd .ss-tile svg{color:#0aa37e}
 </style>
 </head>
 <body data-tab="chats">
@@ -430,6 +566,7 @@ nav.bottom .ic{position:relative}
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
+      <p class="note hidden" id="authOffline" style="text-align:center;margin-top:10px;color:#f5b301;font-weight:600">No internet connection. Turn on your data to sign in.</p>
     </form>
     <p class="switch" id="authSwitch">New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button></p>
   </section>
@@ -443,6 +580,7 @@ nav.bottom .ic{position:relative}
       <button class="own-avatar" id="ownAvatarBtn" title="My profile" aria-label="My profile"></button>
       <button class="iconbtn" id="menuBtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
     </header>
+    <div class="net-banner hidden" id="netBanner" role="status"></div>
     <nav class="tabs" id="tabs">
       <button data-tab="chats" class="active">Chats</button>
       <button data-tab="updates">Updates</button>
@@ -470,7 +608,9 @@ nav.bottom .ic{position:relative}
     <button class="iconbtn" data-call aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></button>
     <button class="iconbtn" id="convMenu" aria-label="Chat menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   </header>
+  <div class="net-banner hidden" id="convNetBanner" role="status"></div>
   <div id="msgs"></div>
+  <div class="draft-note hidden" id="draftNote">Draft saved on this phone — not sent. Turn on your data, then tap send.</div>
   <div id="replyBar" class="hidden"><div class="rb-mid"><div class="rb-name" id="replyName"></div><div class="rb-text" id="replyText"></div></div>
     <button class="iconbtn" id="replyCancel" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="composer">
@@ -610,6 +750,128 @@ function saveSession(){try{localStorage.setItem(TOKEN_KEY,token);
 function clearSession(){token='';me=null;
   try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(PROFILE_KEY);}catch(e){}
   document.documentElement.classList.remove('has-session');}
+
+/* ---------- theme: Light / Dark / System (default Dark) ---------- */
+const THEME_KEY='chatapp_theme';
+let themeChoice=document.documentElement.dataset.themeChoice||'dark';
+function resolvedTheme(choice){
+  return choice==='system'
+    ?((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark')
+    :choice;}
+function applyTheme(choice,save){
+  if(!['light','dark','system'].includes(choice))choice='dark';
+  themeChoice=choice;
+  document.documentElement.dataset.themeChoice=choice;
+  document.documentElement.dataset.theme=resolvedTheme(choice);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',document.documentElement.dataset.theme==='light'?'#ffffff':'#0b141a');
+  if(save!==false){try{localStorage.setItem(THEME_KEY,choice);}catch(e){}}
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>
+    b.classList.toggle('active',b.dataset.themeChoice===choice));}
+function themeHTML(){
+  const btn=(v,label)=>`<button type="button" class="theme-btn ${themeChoice===v?'active':''}" data-theme-choice="${v}">${label}</button>`;
+  return `<div class="field"><label>Theme — app background</label>
+    <div class="theme-row">${btn('light','☀ Light')}${btn('dark','☾ Dark')}${btn('system','System')}</div>
+    <p class="note" style="margin-top:-8px">System follows your phone light/dark setting.</p></div>`;}
+function bindThemeButtons(root){
+  (root||document).querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=async()=>{
+    applyTheme(b.dataset.themeChoice);
+    toast('Theme: '+b.textContent.trim());
+    if(me)me.theme=themeChoice;
+    saveSession();
+    if(token&&isOnline()){try{const d=await api('/api/me',{method:'PATCH',body:{theme:themeChoice}});
+      me=d.profile;saveSession();}catch(e){}}
+  });}
+if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: light)');
+  const onMq=()=>{if(themeChoice==='system')applyTheme('system',false);};
+  if(mq.addEventListener)mq.addEventListener('change',onMq);else if(mq.addListener)mq.addListener(onMq);}
+async function syncThemeOnReconnect(){
+  if(!token||!me||!isOnline())return;
+  if(me.theme&&me.theme!==themeChoice){
+    try{const d=await api('/api/me',{method:'PATCH',body:{theme:themeChoice}});
+      me=d.profile;saveSession();}catch(e){}}}
+/* ---------- online-only: enter offline, operate only with data ---------- */
+let netState=(navigator.onLine===false)?'offline':'online';
+function isOnline(){return netState==='online';}
+function netBannerHTML(){
+  if(netState==='offline')
+    return '<span class="net-dot"></span><span><b>No internet connection.</b> Waiting for network… '+
+      'You can look at chats already on this phone, but turn on your data to send messages.</span>';
+  if(netState==='connecting')
+    return '<span class="net-dot"></span><span><b>Connecting…</b></span>';
+  return '';}
+function updateNetUI(){
+  for(const id of['#netBanner','#convNetBanner']){
+    const el=$(id);if(!el)continue;
+    el.innerHTML=netBannerHTML();
+    el.classList.toggle('hidden',netState==='online');
+    el.classList.toggle('connecting',netState==='connecting');}
+  const ao=$('#authOffline');if(ao)ao.classList.toggle('hidden',netState==='online');
+  const sub=$('#convSub');
+  if(sub&&currentConv&&netState==='offline')sub.textContent='Waiting for network…';
+  updateDraftNote();}
+function setNetState(state){
+  if(netState===state){updateNetUI();return;}
+  const was=netState;netState=state;updateNetUI();
+  if(state==='online'&&was!=='online')onBackOnline();}
+async function onBackOnline(){
+  syncThemeOnReconnect();
+  if(!token||!me)return;
+  await refresh(false);
+  if(currentConv)await loadMessages(false);
+  else if(tab==='updates'||tab==='communities')render();
+  else if(tab==='chats')render();
+  if(!$('#selectContact').classList.contains('hidden'))openSelectContact();}
+function requireOnline(what){
+  if(isOnline())return true;
+  toast('Turn on your data to '+(what||'do that')+'.');
+  updateNetUI();return false;}
+function offlineError(what){
+  const e=new Error('Turn on your data to '+(what||'do that')+'.');
+  e.status=0;e.network=true;e.offline=true;return e;}
+window.addEventListener('offline',()=>setNetState('offline'));
+window.addEventListener('online',async()=>{
+  if(netState==='online')return;
+  setNetState('connecting');
+  try{await api('/api/me');setNetState('online');}
+  catch(e){if(e.status!==401)setNetState('offline');}});
+function cacheSet(key,value){
+  try{localStorage.setItem('chatapp_cache_'+key,JSON.stringify(value));}catch(e){}}
+function cacheGet(key){
+  try{const v=localStorage.getItem('chatapp_cache_'+key);
+    return v?JSON.parse(v):null;}catch(e){return null;}}
+function stripMedia(obj){
+  if(Array.isArray(obj))return obj.map(stripMedia);
+  if(obj&&typeof obj==='object'){const o={};
+    for(const k of Object.keys(obj)){
+      if((k==='media_url'||k==='avatar_url')&&typeof obj[k]==='string'&&obj[k].startsWith('data:'))o[k]='';
+      else o[k]=stripMedia(obj[k]);}
+    return o;}
+  return obj;}
+function cacheConversations(){cacheSet('conversations',stripMedia(conversations));}
+function loadCachedConversations(){
+  const c=cacheGet('conversations');
+  if(Array.isArray(c)&&c.length){conversations=c;updateChatsBadge();return true;}
+  return false;}
+function draftKey(id){return 'chatapp_draft_'+id;}
+function saveDraft(){
+  if(!currentConv)return;
+  try{const v=$('#msgInput').value;
+    if(v)localStorage.setItem(draftKey(currentConv),v);
+    else localStorage.removeItem(draftKey(currentConv));}catch(e){}
+  updateDraftNote();}
+function restoreDraft(){
+  const el=$('#msgInput');if(!el)return;
+  let v='';try{v=localStorage.getItem(draftKey(currentConv))||'';}catch(e){}
+  el.value=v;$('#micBtn').innerHTML=v.trim()?SEND_ICON:MIC_ICON;
+  updateDraftNote();}
+function clearDraft(id){
+  try{localStorage.removeItem(draftKey(id||currentConv));}catch(e){}
+  updateDraftNote();}
+function updateDraftNote(){
+  const el=$('#draftNote');if(!el)return;
+  const hasDraft=!!(currentConv&&$('#msgInput')&&$('#msgInput').value.trim());
+  el.classList.toggle('hidden',!(hasDraft&&!isOnline()));}
 let tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null,pollCount=0;
 let chatFilter='all',chatSearchQ='';
@@ -619,17 +881,30 @@ const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 async function api(path,opts={}){
+  const method=(opts.method||'GET').toUpperCase();
+  const silent=path.endsWith('/typing')||/\/statuses\/[^/]+\/view$/.test(path);
+  if(method!=='GET'&&!isOnline()&&!opts.allowOffline){
+    if(silent)return{ok:true,offline:true};
+    throw offlineError(opts.offlineWhat||'do that');}
   let r;
-  try{r=await fetch(path,{method:opts.method||'GET',
+  const ctrl=('AbortController' in window)?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),15000):null;
+  try{r=await fetch(path,{method,
     headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
-    body:opts.body?JSON.stringify(opts.body):undefined});}
-  catch(netErr){ // offline / server unreachable: NEVER log the user out
-    const e=new Error('No connection. You are still signed in — check your data and try again.');
-    e.status=0;e.network=true;throw e;}
+    body:opts.body?JSON.stringify(opts.body):undefined,
+    signal:ctrl?ctrl.signal:undefined});}
+  catch(netErr){
+    setNetState('offline');
+    const what=path.startsWith('/api/auth/')?'sign in':'do that';
+    const e=offlineError(opts.offlineWhat||what);
+    if(path.startsWith('/api/auth/'))
+      e.message='No internet connection. Turn on your data to '+
+        (path.includes('signup')?'create your account':'sign in')+'.';
+    throw e;}
+  finally{if(timer)clearTimeout(timer);}
+  if(netState!=='online')setNetState('online');
   const data=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;
-    // A real 401 on an authenticated call means the session is truly gone
-    // (signed out / expired): only then ask for login again.
     if(r.status===401&&token&&!path.startsWith('/api/auth/'))sessionEnded();
     throw e;}
   return data;}
@@ -674,6 +949,9 @@ function setAuthMode(signup){signupMode=signup;
     :'New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button>';
   const b=$('#toLogin')||$('#toSignup');if(b)b.onclick=()=>setAuthMode(!signup);}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
+  if(!isOnline()){const el=$('#authErr');
+    el.textContent='No internet connection. Turn on your data to '+(signupMode?'create your account':'sign in')+'.';
+    el.classList.remove('hidden');updateNetUI();return;}
   try{let data;
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
       data=await api('/api/auth/signup',{method:'POST',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:$('#authPhone').value.trim()}});}
@@ -681,7 +959,10 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     token=data.token;me=data.profile;saveSession();document.documentElement.classList.add('has-session');enterApp();
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
 async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
-  render(); // instant shell from the restored profile, even before/without network
+  if(me&&me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
+  loadCachedConversations();
+  updateNetUI();
+  render();
   await refresh();startPolling();}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>{
   if(currentConv)await loadMessages(false);
@@ -703,11 +984,14 @@ function setTab(t){tab=t;currentConv=null;$('#conv').classList.add('hidden');
 document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function updateChatsBadge(){const n=conversations.reduce((a,c)=>a+(c.unread||0),0);
   const b=$('#chatsBadge');if(!b)return;b.textContent=n>99?'99+':n;b.classList.toggle('hidden',!n);}
-async function refresh(rerender=true){try{const d=await api('/api/conversations');conversations=d.conversations;
-  updateChatsBadge();
+async function refresh(rerender=true){
+  if(!isOnline()){loadCachedConversations();updateNetUI();
+    if(rerender&&tab==='chats')render();return;}
+  try{const d=await api('/api/conversations');conversations=d.conversations;
+  cacheConversations();updateChatsBadge();
   if(rerender&&tab==='chats')render();}
-  catch(e){/* 401 already handled in api(); network errors keep the
-    signed-in shell and the poller retries — never force login offline. */}}
+  catch(e){loadCachedConversations();updateNetUI();
+    if(rerender&&tab==='chats')render();}}
 function chatRow(c){return `<button class="row" data-conv="${c.id}">${avatarHTML(c.avatar_url,c.title,c.online)}
   <span class="mid"><span class="name">${esc(c.title)}</span><span class="last" style="display:block">${lastText(c)}</span></span>
   <span class="side"><span class="time ${c.unread?'unread':''}">${fmtTime(c.last_message?c.last_message.created_at:c.created_at)}</span>
@@ -728,7 +1012,7 @@ function chatActions(c){sheet(`<h2>${esc(c.title)}</h2>
   <button class="actionbtn" id="caFav">${svgIcon('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>')}${c.favorite?'Remove from Favorites':'Add to Favorites'}</button>
   <button class="actionbtn" id="caCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
   <button class="actionbtn" id="caCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
-  const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body});
+  const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body,offlineWhat:'change this chat'});
     closeSheet();await refresh(true);}catch(e){toast(e.message);}};
   $('#caPin').onclick=()=>pref({pinned:!c.pinned});
   $('#caFav').onclick=()=>pref({favorite:!c.favorite});
@@ -759,6 +1043,7 @@ async function render(){const v=$('#view');
         :chatFilter==='unread'?'<div class="empty"><b>No unread chats</b><br>You have read everything.</div>'
         :chatFilter==='favorites'?'<div class="empty"><b>No favorites yet</b><br>Press and hold a chat, then tap Add to Favorites.</div>'
         :chatFilter==='groups'?'<div class="empty"><b>No groups yet</b><br>Tap the green + button, then New group.</div>'
+        :!isOnline()?`<div class="empty"><b>No internet connection</b><br>Turn on your data to load your chats.</div>`
         :`<div class="empty"><b>No chats yet</b><br>Tap the green + button to select a contact and start chatting.</div>`);
     bindChatRows(v);
     v.querySelectorAll('[data-chip]').forEach(el=>el.onclick=()=>{chatFilter=el.dataset.chip;render();});
@@ -781,8 +1066,14 @@ function statusPreviewHTML(s,profile){
   if(s.media_url&&(s.media_type==='image'||!s.media_type))return `<img src="${esc(s.media_url)}" alt="">`;
   if(s.media_url)return `<div class="ud-textprev" style="background:linear-gradient(160deg,#075e54,#0b141a)">${esc(s.music_name||s.caption||'♪ Status')}</div>`;
   return `<div class="ud-textprev" style="background:${esc(s.background||'#008069')}">${esc((s.text||s.caption||'Status').slice(0,90))}</div>`;}
-async function renderUpdates(v){v.innerHTML='<div class="updates-dark"><div class="empty" style="color:#aebac1">Loading…</div></div>';
-  try{const [sd,cd]=await Promise.all([api('/api/statuses'),api('/api/channels')]);
+async function renderUpdates(v){
+  const cachedU=cacheGet('updates');
+  if(!cachedU)v.innerHTML='<div class="updates-dark"><div class="empty" style="color:#aebac1">Loading…</div></div>';
+  try{let sd,cd;
+    if(isOnline()){[sd,cd]=await Promise.all([api('/api/statuses'),api('/api/channels')]);
+      cacheSet('updates',stripMedia({sd,cd}));}
+    else if(cachedU){sd=cachedU.sd;cd=cachedU.cd;}
+    else throw offlineError('see new status updates');
     // oldest first inside each person's group, so viewer plays 1st,2nd,3rd…
     const groups={};
     for(const s of sd.statuses.slice().reverse()){(groups[s.user_id]=groups[s.user_id]||[]).push(s);}
@@ -836,21 +1127,26 @@ async function renderUpdates(v){v.innerHTML='<div class="updates-dark"><div clas
     const chip=$('#pendingStatusChip');
     if(chip)chip.onclick=()=>{if(pendingStatus&&pendingStatus.failed)retryPendingStatus();};
     v.querySelectorAll('[data-status-user]').forEach(el=>el.onclick=e=>{
-      if(e.target.closest('[data-add-status]')){statusComposer();return;}
+      if(e.target.closest('[data-add-status]')){if(requireOnline('post a status'))statusComposer();return;}
       const uid=el.dataset.statusUser;
       if(uid==='me'){if(myStatusesCache.length)openStatusViewer(myStatusesCache,0);else statusComposer();}
       else openStatusViewer(groups[uid]||[],0);});
-    $('#udTextStatus').onclick=()=>openStatusEditor({kind:'text',text:'',background:SS_BG[0]});
-    $('#udCameraStatus').onclick=()=>statusComposer();
-    $('#newChannel').onclick=channelComposer;
+    $('#udTextStatus').onclick=()=>{if(requireOnline('post a status'))openStatusEditor({kind:'text',text:'',background:SS_BG[0]});};
+    $('#udCameraStatus').onclick=()=>{if(requireOnline('post a status'))statusComposer();};
+    $('#newChannel').onclick=()=>{if(requireOnline('create a channel'))channelComposer();};
     v.querySelectorAll('[data-channel]').forEach(el=>el.onclick=()=>openChannel(el.dataset.channel));
     const us=$('#updatesSearch');
     if(us)us.oninput=()=>{const q=us.value.trim().toLowerCase();
       v.querySelectorAll('[data-search]').forEach(el=>{
         el.style.display=(!q||el.dataset.search.includes(q))?'':'none';});};
   }catch(e){v.innerHTML=`<div class="updates-dark"><div class="empty" style="color:#aebac1">${esc(e.message)}</div></div>`;}}
-async function renderCommunities(v){v.innerHTML='<div class="empty">Loading…</div>';
-  try{const comm=await api('/api/communities');
+async function renderCommunities(v){
+  const cachedC=cacheGet('communities');
+  if(!cachedC)v.innerHTML='<div class="empty">Loading…</div>';
+  try{let comm;
+    if(isOnline()){comm=await api('/api/communities');cacheSet('communities',stripMedia(comm));}
+    else if(cachedC)comm=cachedC;
+    else throw offlineError('see new communities');
     v.innerHTML=`
     <div class="comm-actions">
       <button id="commNewGroup">+ New group</button>
@@ -870,8 +1166,8 @@ async function renderCommunities(v){v.innerHTML='<div class="empty">Loading…</
     evWrap.querySelectorAll('[data-del-event]').forEach(el=>el.onclick=async()=>{
       if(!confirm('Delete this event?'))return;
       try{await api(`/api/events/${el.dataset.delEvent}`,{method:'DELETE'});render();}catch(e){toast(e.message);}});
-    $('#commNewGroup').onclick=groupComposer;
-    $('#commNewChannel').onclick=channelComposer;
+    $('#commNewGroup').onclick=()=>{if(requireOnline('create a group'))groupComposer();};
+    $('#commNewChannel').onclick=()=>{if(requireOnline('create a channel'))channelComposer();};
     bindChatRows(v);
     v.querySelectorAll('[data-channel]').forEach(el=>el.onclick=()=>openChannel(el.dataset.channel));
   }catch(e){v.innerHTML=`<div class="empty">${esc(e.message)}</div>`;}}
@@ -889,18 +1185,19 @@ function bindUserSearch(idPrefix,onPick){const q=$('#'+idPrefix+'Q'),out=$('#'+i
     out.querySelectorAll('[data-user]').forEach(el=>el.onclick=()=>onPick(d.users.find(u=>u.id===el.dataset.user)));
   }catch(e){out.innerHTML=`<p class="note">${esc(e.message)}</p>`;}};
   q.oninput=run;run();}
-async function newChatSheet(){sheet(`<h2>New chat</h2>${await userSearchHTML('nc')}`);
+async function newChatSheet(){if(!requireOnline('start a chat'))return;sheet(`<h2>New chat</h2>${await userSearchHTML('nc')}`);
   bindUserSearch('nc',async u=>{try{const d=await api('/api/conversations',{method:'POST',body:{user_id:u.id}});
     closeSheet();await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}});}
-async function groupComposer(){sheet(`<h2>New group</h2>
+async function groupComposer(){if(!requireOnline('create a group'))return;sheet(`<h2>New group</h2>
   <input type="text" id="gTitle" placeholder="Group name" maxlength="80">
   <p class="note" style="margin-bottom:8px">Choose members:</p><div id="gMembers"></div>
   <button class="primary" id="gCreate" style="margin-top:14px">Create group</button>`);
-  const d=await api('/api/users?q=');
+  let d={users:[]};
+  try{d=await api('/api/users?q=');}catch(e){toast(e.message);}
   $('#gMembers').innerHTML=d.users.length?d.users.map(u=>`<label class="checkrow"><input type="checkbox" value="${u.id}">
     ${avatarHTML(u.avatar_url,u.display_name,u.online)}<span><b>${esc(u.display_name)}</b><br><span class="note">@${esc(u.username)}</span></span></label>`).join('')
     :'<p class="note">No other people on ChatApp yet. Ask friends to create accounts first.</p>';
-  $('#gCreate').onclick=async()=>{const ids=[...document.querySelectorAll('#gMembers input:checked')].map(x=>x.value);
+  $('#gCreate').onclick=async()=>{if(!requireOnline('create a group'))return;const ids=[...document.querySelectorAll('#gMembers input:checked')].map(x=>x.value);
     try{const r=await api('/api/conversations',{method:'POST',body:{is_group:true,title:$('#gTitle').value,member_ids:ids}});
       closeSheet();await refresh(false);setTab('communities');openConv(r.conversation.id);}catch(e){toast(e.message);}};}
 /* ---------- status: Add status / editor / viewer (WhatsApp-style) ---------- */
@@ -913,7 +1210,7 @@ function ssKindOf(file){if(!file)return'image';
   if(file.type.startsWith('video/'))return'video';
   if(file.type.startsWith('audio/'))return'music';
   return'image';}
-function openAddStatus(){closeSheet();
+function openAddStatus(){if(!requireOnline('post a status'))return;closeSheet();
   $('#statusAdd').classList.remove('hidden');
   const grid=$('#ssGrid');
   grid.innerHTML=`
@@ -935,7 +1232,7 @@ function openAddStatus(){closeSheet();
     openStatusViewer(myStatusesCache,myStatusesCache.findIndex(s=>s.id===el.dataset.myStatus));});
 }
 function closeAddStatus(){$('#statusAdd').classList.add('hidden');}
-function statusComposer(){openAddStatus();}
+function statusComposer(){if(requireOnline('post a status'))openAddStatus();}
 $('#ssAddClose').onclick=closeAddStatus;
 $('#ssGalleryFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openStatusEditor({kind:ssKindOf(f),file:f});};
 $('#ssCameraFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openStatusEditor({kind:ssKindOf(f),file:f});};
@@ -1061,7 +1358,10 @@ function uploadStatusFile(file,caption,overlay,background,onProgress){
       if(xhr.status>=200&&xhr.status<300)resolve(d);
       else{if(xhr.status===401&&token)sessionEnded();
         const e=new Error(d.error||'Status did not post. Please tap retry.');e.status=xhr.status;reject(e);}};
-    xhr.onerror=()=>reject(new Error('No connection. Your status is saved here — tap retry when data comes back.'));
+    xhr.onerror=()=>{setNetState('offline');
+      const e=offlineError('post your status');
+      e.message='No internet connection. Turn on your data, then tap retry to post your status.';
+      reject(e);};
     xhr.send(file);});}
 async function doPostStatus(draft,caption){
   if(draft.kind==='text'){
@@ -1078,6 +1378,7 @@ function updatePendingChip(){const el=$('#pendingStatusChip');if(!el||!pendingSt
     :'Posting… '+(pendingStatus.progress?pendingStatus.progress+'%':'');
   el.className='pending-chip'+(pendingStatus.failed?' failed':'');}
 $('#ssSend').onclick=async()=>{if(!ssDraft)return;
+  if(!requireOnline('post a status'))return;
   const draft={...ssDraft};const caption=$('#ssCaption').value.trim(); // optional
   if(draft.kind==='text'&&!(draft.text||'').trim()){toast('Write your status first, then tap the green button.');return;}
   if(draft.kind==='voice'&&!draft.file){toast('Record your voice status first.');return;}
@@ -1090,6 +1391,7 @@ $('#ssSend').onclick=async()=>{if(!ssDraft)return;
   }catch(e){if(pendingStatus){pendingStatus.failed=true;pendingStatus.error=e.message;}
     toast(e.message);if(tab==='updates')render();}};
 async function retryPendingStatus(){if(!pendingStatus)return;
+  if(!requireOnline('post your status'))return;
   pendingStatus.failed=false;pendingStatus.progress=0;updatePendingChip();
   try{await doPostStatus(pendingStatus.draft,pendingStatus.caption);
     pendingStatus=null;toast('Status posted. It will disappear after 24 hours.');
@@ -1129,16 +1431,17 @@ function pauseStatus(){if(svPaused||!svList.length)return;svPaused=true;
 function resumeStatus(){if(!svPaused||!svList.length)return;svPaused=false;
   if(svMediaEl&&svMediaEl.paused)svMediaEl.play().catch(()=>{});
   runSvClock();}
-async function recordStatusView(s){if(!s||s.user_id===me.id)return;
+async function recordStatusView(s){if(!s||s.user_id===me.id||!isOnline())return;
   s.viewed_by_me=true;
   try{await api(`/api/statuses/${s.id}/view`,{method:'POST'});}catch(e){}}
 async function loadOwnViews(s){const pill=$('#svViewsPill');if(!pill)return;
+  if(!isOnline()){pill.innerHTML='<span>'+(s.views_count!=null?s.views_count+' views':'Views')+'</span>';return;}
   try{const d=await api(`/api/statuses/${s.id}/views`);
     if(!svList[svIndex]||svList[svIndex].id!==s.id)return;
     s.views_count=d.views_count;s._viewers=d.viewers;
     const avas=d.viewers.slice(0,3).map(v=>avatarHTML(v.profile.avatar_url,v.profile.display_name)).join('');
     pill.innerHTML=`<span class="vavas">${avas}</span><span>${d.views_count} view${d.views_count===1?'':'s'}</span>`;
-  }catch(e){pill.innerHTML='<span>0 views</span>';}}
+  }catch(e){pill.innerHTML='<span>'+(s.views_count!=null?s.views_count+' views':'Views')+'</span>';}}
 function renderStatusViewer(){stopSvClock();svPaused=false;svMediaEl=null;
   const s=svList[svIndex];if(!s)return closeStatusViewer();
   recordStatusView(s);
@@ -1154,7 +1457,7 @@ function renderStatusViewer(){stopSvClock();svPaused=false;svMediaEl=null;
     <span>${timeAgo(s.created_at)}${music}</span></div>
     <button class="ss-x" id="svMenu" aria-label="Status menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>`;
   $('#svBack').onclick=closeStatusViewer;
-  const add=$('#svAdd');if(add)add.onclick=e=>{e.stopPropagation();closeStatusViewer();statusComposer();};
+  const add=$('#svAdd');if(add)add.onclick=e=>{e.stopPropagation();if(requireOnline('post a status')){closeStatusViewer();statusComposer();}};
   $('#svMenu').onclick=()=>statusViewerMenu(s);
   const media=$('#svMedia');
   media.querySelectorAll(':not(.sv-tap)').forEach(el=>el.remove());
@@ -1195,7 +1498,7 @@ function renderStatusViewer(){stopSvClock();svPaused=false;svMediaEl=null;
   if(durMs)setSvDuration(durMs);
   else{svDuration=60000;svRemaining=60000;runSvClock();
     setTimeout(()=>{if(svList[svIndex]===s&&(!svMediaEl||!svMediaEl.duration))setSvDuration(8000);},1500);}}
-function downloadStatus(s){if(!s.media_url)return;
+function downloadStatus(s){if(!s.media_url)return;if(!requireOnline('download this status'))return;
   const a=document.createElement('a');
   a.href=s.media_url;a.download='chatapp-status'+(s.media_url.match(/\.[a-z0-9]+$/i)||[''])[0];
   document.body.appendChild(a);a.click();a.remove();toast('Downloading status…');}
@@ -1208,7 +1511,10 @@ async function shareStatus(s){
   catch(e){toast(url);}}
 async function showStatusViewers(s){pauseStatus();
   sheet('<h2>Views</h2><p class="note">Loading…</p>');
-  try{const d=await api(`/api/statuses/${s.id}/views`);s._viewers=d.viewers;s.views_count=d.views_count;
+  try{let d;
+    if(isOnline()){d=await api(`/api/statuses/${s.id}/views`);s._viewers=d.viewers;s.views_count=d.views_count;}
+    else if(s._viewers)d={viewers:s._viewers,views_count:s.views_count!=null?s.views_count:s._viewers.length};
+    else throw offlineError('see who viewed your status');
     sheet(`<h2>${d.views_count} view${d.views_count===1?'':'s'}</h2>
       ${d.viewers.length?d.viewers.map(v=>`<div class="viewer-row">${avatarHTML(v.profile.avatar_url,v.profile.display_name)}
         <span class="mid" style="flex:1;min-width:0"><b>${esc(v.profile.display_name)}</b><br>
@@ -1234,9 +1540,9 @@ function statusViewerMenu(s){pauseStatus();const own=s.user_id===me.id;
   $('#svmShare').onclick=()=>{closeSheet();shareStatus(s);resumeStatus();};
   const dl=$('#svmDownload');if(dl)dl.onclick=()=>{downloadStatus(s);resume();};
   const mute=$('#svmMute');if(mute)mute.onclick=()=>{toast('Muting a person\'s status is coming soon.');resume();};
-  const add=$('#svmAdd');if(add)add.onclick=()=>{closeSheet();closeStatusViewer();statusComposer();};
+  const add=$('#svmAdd');if(add)add.onclick=()=>{if(!requireOnline('post a status'))return;closeSheet();closeStatusViewer();statusComposer();};
   const views=$('#svmViews');if(views)views.onclick=()=>showStatusViewers(s);
-  const del=$('#svmDelete');if(del)del.onclick=async()=>{
+  const del=$('#svmDelete');if(del)del.onclick=async()=>{if(!requireOnline('delete this status'))return;
     if(!confirm('Delete this status for everyone?')){resume();return;}
     try{await api(`/api/statuses/${s.id}`,{method:'DELETE'});
       closeSheet();svList.splice(svIndex,1);
@@ -1268,22 +1574,26 @@ bindStatusTap($('#svPrev'),-1);
   viewer.addEventListener('touchmove',e=>{if(startY===null)return;
     if(e.touches[0].clientY-startY>90){startY=null;closeStatusViewer();}},{passive:true});
   viewer.addEventListener('touchend',()=>{startY=null;},{passive:true});})();
-function channelComposer(title){sheet(`<h2>${esc(title||'Create channel')}</h2>
+function channelComposer(title){if(!requireOnline('create a channel'))return;sheet(`<h2>${esc(title||'Create channel')}</h2>
   <input type="text" id="chTitle" placeholder="Channel name" maxlength="80">
   <textarea id="chDesc" rows="2" placeholder="What is this channel about? (optional)" maxlength="300"></textarea>
   <button class="primary" id="chCreate">Create channel</button>`);
-  $('#chCreate').onclick=async()=>{try{const d=await api('/api/channels',{method:'POST',
+  $('#chCreate').onclick=async()=>{if(!requireOnline('create a channel'))return;try{const d=await api('/api/channels',{method:'POST',
     body:{title:$('#chTitle').value,description:$('#chDesc').value}});
     closeSheet();openChannel(d.channel.id);}catch(e){toast(e.message);}};}
-async function openChannel(id){sheet('<h2>Loading…</h2>');
-  try{let d;try{d=await api(`/api/channels/${id}/posts`);}
+async function openChannel(id){
+  const cachedCh=cacheGet('channel_'+id);
+  if(!cachedCh)sheet('<h2>Loading…</h2>');
+  try{let d;
+    if(!isOnline()){if(cachedCh)d=cachedCh;else throw offlineError('open this channel');}
+    else try{d=await api(`/api/channels/${id}/posts`);cacheSet('channel_'+id,stripMedia(d));}
     catch(e){ // not following yet: show follow screen from channel list
       const list=await api('/api/channels');const ch=list.channels.find(c=>c.id===id);
       if(!ch)throw e;
       sheet(`<h2>${esc(ch.title)}</h2><p class="note">${esc(ch.description||'')}</p>
         <p class="note" style="margin:10px 0">${ch.followers} follower${ch.followers===1?'':'s'} · by ${esc(ch.owner?ch.owner.display_name:'')}</p>
         <button class="primary" id="followBtn">Follow channel</button>`);
-      $('#followBtn').onclick=async()=>{await api(`/api/channels/${id}/follow`,{method:'POST'});openChannel(id);};
+      $('#followBtn').onclick=async()=>{if(!requireOnline('follow this channel'))return;try{await api(`/api/channels/${id}/follow`,{method:'POST'});openChannel(id);}catch(e){toast(e.message);}};
       return;}
     const ch=d.channel;
     sheet(`<h2>${esc(ch.title)}</h2><p class="note">${esc(ch.description||'')}</p>
@@ -1297,11 +1607,17 @@ async function openChannel(id){sheet('<h2>Loading…</h2>');
         ${pst.media_url?`<img src="${esc(pst.media_url)}" alt="">`:''}
         <div class="when">${fmtTime(pst.created_at)}</div></div>`).join('')
         :'<p class="note">No announcements yet.</p>'}</div>`);
-    const pb=$('#postBtn');if(pb)pb.onclick=async()=>{try{
+    const pb=$('#postBtn');if(pb)pb.onclick=async()=>{if(!requireOnline('post to this channel'))return;try{
       const media=await fileToDataUrl($('#postPhoto').files[0],1400000);
       await api(`/api/channels/${id}/posts`,{method:'POST',body:{content:$('#postText').value,media_url:media}});
       openChannel(id);}catch(e){toast(e.message);}};
-  }catch(e){sheet(`<h2>Channel</h2><p class="note">${esc(e.message)}</p>`);}}
+  }catch(e){if(cachedCh&&!isOnline()){sheet(`<h2>${esc(cachedCh.channel.title)}</h2>
+      <p class="note">No internet connection. Showing last known announcements. Turn on your data for new posts.</p>
+      <div style="margin-top:14px">${(cachedCh.posts||[]).slice().reverse().map(pst=>`
+        <div class="post" style="margin:10px 0"><b>${esc(pst.author?pst.author.display_name:'')}</b>
+        ${pst.content?`<p style="margin-top:5px">${esc(pst.content)}</p>`:''}
+        <div class="when">${fmtTime(pst.created_at)}</div></div>`).join('')||'<p class="note">No announcements yet.</p>'}</div>`);}
+    else sheet(`<h2>Channel</h2><p class="note">${esc(e.message)}</p>`);}}
 
 /* ---------- install + menu ---------- */
 function installSheet(){sheet(`<h2>Install ChatApp on your phone</h2>
@@ -1322,7 +1638,7 @@ $('#searchBtn').onclick=()=>{
   const w=$('#listSearchWrap');
   if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#listSearch').focus();}
   else openSelectContact();};
-$('#cameraTopBtn').onclick=()=>statusComposer();
+$('#cameraTopBtn').onclick=()=>{if(requireOnline('post a status'))statusComposer();};
 function profileSheet(){sheet(`
   <div class="profile-head">${avatarHTML(me.avatar_url,me.display_name)}
     <h2>${esc(me.display_name)}</h2>
@@ -1333,26 +1649,39 @@ function profileSheet(){sheet(`
   <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
   <div class="field"><label>Phone number (friends can add you by it)</label><input id="pfPhone" type="tel" placeholder="+234 801 234 5678" value="${esc(me.phone||'')}"></div>
   <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
+  ${themeHTML()}
   <button class="primary" id="pfSave" style="margin-bottom:10px">Save profile</button>
   <button class="primary" id="mInstall" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
-  $('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
-  $('#pfSave').onclick=async()=>{try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:$('#pfPhone').value.trim()};
+  bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
+  $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:$('#pfPhone').value.trim()};
       const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
       toast('Profile saved.');profileSheet();if(tab==='updates')render();
     }catch(e){toast(e.message);}};}
-$('#menuBtn').onclick=profileSheet;
+function menuSheet(){sheet(`<h2>Menu</h2>
+  ${themeHTML()}
+  <button class="actionbtn" id="menuProfile">${svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>')}Profile / Settings</button>
+  <button class="actionbtn" id="menuInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>
+  <button class="actionbtn danger" id="menuLogout">${svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}Sign out</button>`);
+  bindThemeButtons();
+  $('#menuProfile').onclick=profileSheet;
+  $('#menuInstall').onclick=installSheet;
+  $('#menuLogout').onclick=logout;}
+$('#menuBtn').onclick=menuSheet;
 $('#ownAvatarBtn').onclick=profileSheet;
 async function logout(){ // explicit Sign out: end session on server + this phone
   const t=token;
   try{await fetch('/api/auth/logout',{method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+t}});}catch(e){}
   clearSession();clearInterval(pollTimer);currentConv=null;conversations=[];
+  try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||k.startsWith('chatapp_draft_'))
+    .forEach(k=>localStorage.removeItem(k));}catch(e){}
   $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();}
 
 /* ---------- conversation ---------- */
-async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');await loadMessages(true);}
+async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');
+  restoreDraft();updateNetUI();await loadMessages(true);}
 $('#convBack').onclick=()=>{currentConv=null;clearReply();$('#conv').classList.add('hidden');refresh();};
 document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>callSheet($('#convName').textContent,currentConv));
 $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
@@ -1364,12 +1693,22 @@ $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
   <button class="actionbtn" id="cmInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>`);
   $('#cmInstall').onclick=installSheet;
   $('#cmCall').onclick=()=>callSheet($('#convName').textContent,currentConv);
-  if(c){const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body});
+  if(c){const pref=async body=>{try{await api(`/api/conversations/${c.id}/prefs`,{method:'PATCH',body,offlineWhat:'change this chat'});
       closeSheet();await refresh(false);}catch(e){toast(e.message);}};
     $('#cmPin').onclick=()=>pref({pinned:!c.pinned});
     $('#cmFav').onclick=()=>pref({favorite:!c.favorite});}};
 async function loadMessages(scroll){if(!currentConv)return;
-  try{const d=await api(`/api/conversations/${currentConv}/messages`);
+  let d=null;
+  if(isOnline()){try{d=await api(`/api/conversations/${currentConv}/messages`);
+      cacheSet('msgs_'+currentConv,stripMedia({...d,messages:d.messages.slice(-100)}));}
+    catch(e){if(e.status===401)return;}}
+  if(!d){d=cacheGet('msgs_'+currentConv);
+    if(!d){const c=conversations.find(x=>x.id===currentConv);
+      $('#convName').textContent=c?c.title:'Chat';
+      $('#convSub').textContent='Waiting for network…';
+      $('#msgs').innerHTML='<div class="empty" style="color:#aebac1"><b>No internet connection</b><br>Turn on your data to load this chat. You can type a draft below — it will not send until data is on.</div>';
+      updateNetUI();return;}}
+  try{
     const c=d.conversation;
     $('#convAvatar').outerHTML=avatarHTML(c.avatar_url,c.title,c.online).replace('class="avatar"','class="avatar" id="convAvatar"');
     $('#convName').textContent=c.title;
@@ -1401,10 +1740,12 @@ async function loadMessages(scroll){if(!currentConv)return;
         const m=currentMessages.find(x=>x.id===el.dataset.mid);if(m)messageActions(m);});
     });
     if(scroll||nearBottom)box.scrollTop=box.scrollHeight;
-  }catch(e){toast(e.message);}}
+    updateNetUI();
+  }catch(e){if(isOnline())toast(e.message);}}
 const input=$('#msgInput');
 input.oninput=()=>{$('#micBtn').innerHTML=input.value.trim()?SEND_ICON:MIC_ICON;
-  if(currentConv)api(`/api/conversations/${currentConv}/typing`,{method:'POST'}).catch(()=>{});};
+  saveDraft();
+  if(currentConv&&isOnline())api(`/api/conversations/${currentConv}/typing`,{method:'POST'}).catch(()=>{});};
 function clearReply(){replyTo=null;const b=$('#replyBar');if(b)b.classList.add('hidden');}
 function setReply(m){replyTo=m;
   $('#replyName').textContent=m.sender_id===me.id?'Replying to yourself':'Replying to '+m.sender_name;
@@ -1420,35 +1761,47 @@ function messageActions(m){if(m.deleted)return;
   $('#actReply').onclick=()=>{closeSheet();setReply(m);};
   $('#actCancel').onclick=closeSheet;
   const del=$('#actDelete');if(del)del.onclick=async()=>{
+    if(!requireOnline('delete this message'))return;
     if(!confirm('Delete this message for everyone?'))return;
     try{await api(`/api/conversations/${currentConv}/messages/${m.id}`,{method:'DELETE'});
       if(replyTo&&replyTo.id===m.id)clearReply();
       closeSheet();await loadMessages(false);refresh(false);
     }catch(e){toast(e.message);}};}
-async function sendMessage(body){if(replyTo)body={...body,reply_to_id:replyTo.id};
-  await api(`/api/conversations/${currentConv}/messages`,{method:'POST',body});
-  clearReply();await loadMessages(true);}
+async function sendMessage(body){
+  if(!requireOnline('send messages'))throw offlineError('send messages');
+  if(replyTo)body={...body,reply_to_id:replyTo.id};
+  await api(`/api/conversations/${currentConv}/messages`,
+    {method:'POST',body,offlineWhat:'send messages'});
+  clearReply();clearDraft();await loadMessages(true);refresh(false);}
 $('#micBtn').onclick=async()=>{
-  if(input.value.trim()){const text=input.value.trim();input.value='';$('#micBtn').innerHTML=MIC_ICON;
-    try{await sendMessage({type:'text',content:text});}catch(e){toast(e.message);input.value=text;}return;}
+  if(input.value.trim()){
+    if(!requireOnline('send messages')){saveDraft();return;}
+    const text=input.value.trim();
+    try{await sendMessage({type:'text',content:text});
+      input.value='';$('#micBtn').innerHTML=MIC_ICON;clearDraft();}
+    catch(e){toast(e.message);input.value=text;saveDraft();}return;}
+  if(!requireOnline('send a voice note'))return;
   toggleRecording();};
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#micBtn').click();}};
 $('#emojiBtn').onclick=()=>{input.value+='😊';input.focus();input.oninput();};
-$('#attachBtn').onclick=()=>$('#imgFile').click();
-$('#cameraBtn').onclick=()=>{$('#imgFile').setAttribute('capture','environment');$('#imgFile').click();};
+$('#attachBtn').onclick=()=>{if(requireOnline('send a photo'))$('#imgFile').click();};
+$('#cameraBtn').onclick=()=>{if(!requireOnline('send a photo'))return;$('#imgFile').setAttribute('capture','environment');$('#imgFile').click();};
 $('#imgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';$('#imgFile').removeAttribute('capture');
-  if(!f)return;try{const media=await fileToDataUrl(f,1400000);
+  if(!f)return;if(!requireOnline('send a photo'))return;
+  try{const media=await fileToDataUrl(f,1400000);
     const caption=input.value.trim();
     await sendMessage({type:'image',content:caption,media_url:media});
-    input.value='';$('#micBtn').innerHTML=MIC_ICON;}catch(err){toast(err.message);}};
+    input.value='';$('#micBtn').innerHTML=MIC_ICON;clearDraft();}catch(err){toast(err.message);}};
 let recorder=null,chunks=[];
 async function toggleRecording(){
   if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+  if(!requireOnline('send a voice note'))return;
   try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     recorder=new MediaRecorder(stream);chunks=[];
     recorder.ondataavailable=e=>chunks.push(e.data);
     recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
       $('#micBtn').classList.remove('rec');$('#micBtn').innerHTML=MIC_ICON;
+      if(!isOnline()){toast('Turn on your data to send a voice note. It was not sent.');return;}
       const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
       if(blob.size>1400000){toast('Voice note is too long. Record a shorter one.');return;}
       try{const media=await fileToDataUrl(blob,1400000);
@@ -1460,7 +1813,15 @@ async function toggleRecording(){
 
 /* ---------- contacts: Select contact / New contact (dark, like WhatsApp) ---------- */
 const QR_ICON=svgIcon('<path d="M4 4h6v6H4zM6 6v2h2V6zM14 4h6v6h-6zM16 6v2h2V6zM4 14h6v6H4zM6 16v2h2v-2zM14 14h3v3h-3zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/>',true);
-async function startChatWith(userId){try{const d=await api('/api/conversations',{method:'POST',body:{user_id:userId}});
+async function startChatWith(userId){
+  const existing=(me&&userId===me.id)
+    ?conversations.find(c=>c.is_self)
+    :conversations.find(c=>!c.is_group&&!c.is_self&&c.members&&
+        c.members.some(m=>m.id===userId));
+  if(!isOnline()&&existing){$('#selectContact').classList.add('hidden');
+    $('#newContact').classList.add('hidden');closeSheet();openConv(existing.id);return;}
+  if(!requireOnline('start a chat'))return;
+  try{const d=await api('/api/conversations',{method:'POST',body:{user_id:userId}});
   $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');closeSheet();
   await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}}
 async function inviteToChatApp(contact){const name=contact?contact.name:'';
@@ -1483,11 +1844,16 @@ function myCodeSheet(){sheet(`<h2>My ChatApp code</h2>
   $('#codeClose').onclick=closeSheet;}
 async function openSelectContact(){closeSheet();
   $('#selectContact').classList.remove('hidden');
-  const body=$('#scBody');body.innerHTML='<div class="empty" style="color:#aebac1">Loading contacts…</div>';
+  const body=$('#scBody');
+  const cached=cacheGet('contacts');
+  if(cached){contactsCache=cached.contacts||[];usersCache=cached.users||[];renderSelectContact('');}
+  else body.innerHTML='<div class="empty" style="color:#aebac1">Loading contacts…</div>';
+  if(!isOnline()){if(!cached)body.innerHTML='<div class="empty" style="color:#aebac1"><b>No internet connection</b><br>Turn on your data to load contacts.</div>';return;}
   try{const [cd,ud]=await Promise.all([api('/api/contacts'),api('/api/users?q=')]);
     contactsCache=cd.contacts;usersCache=ud.users;
+    cacheSet('contacts',stripMedia({contacts:contactsCache,users:usersCache}));
     renderSelectContact('');
-  }catch(e){body.innerHTML=`<div class="empty" style="color:#aebac1">${esc(e.message)}</div>`;}}
+  }catch(e){if(!cached)body.innerHTML=`<div class="empty" style="color:#aebac1">${esc(e.message)}</div>`;}}
 function renderSelectContact(q){
   const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
   const saved=contactsCache.map(c=>({kind:'contact',contact:c,
@@ -1517,10 +1883,10 @@ function renderSelectContact(q){
       ${x.kind==='contact'&&!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`:''}
       </button>`).join('')
       :'<p class="note" style="padding:10px 18px;color:#aebac1">No contacts yet. Tap New contact to add someone by phone number or username.</p>'}`;
-  $('#scNewGroup').onclick=()=>{$('#selectContact').classList.add('hidden');groupComposer();};
-  $('#scNewContact').onclick=e=>{if(e.target.closest('[data-my-code]')){myCodeSheet();return;}openNewContact(null);};
-  $('#scNewCommunity').onclick=()=>{$('#selectContact').classList.add('hidden');channelComposer('New community');};
-  $('#scNewEvent').onclick=()=>eventComposer();
+  $('#scNewGroup').onclick=()=>{if(!requireOnline('create a group'))return;$('#selectContact').classList.add('hidden');groupComposer();};
+  $('#scNewContact').onclick=e=>{if(e.target.closest('[data-my-code]')){myCodeSheet();return;}if(requireOnline('add a contact'))openNewContact(null);};
+  $('#scNewCommunity').onclick=()=>{if(!requireOnline('create a community'))return;$('#selectContact').classList.add('hidden');channelComposer('New community');};
+  $('#scNewEvent').onclick=()=>{if(requireOnline('create an event'))eventComposer();};
   $('#scSelf').onclick=()=>startChatWith(me.id);
   $('#scBody').querySelectorAll('[data-person]').forEach(el=>{
     const x=people[Number(el.dataset.person)];
@@ -1555,9 +1921,10 @@ function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
     try{const d=await api('/api/conversations',{method:'POST',body:{user_id:c.linked_user_id}});
       callSheet(c.name,d.conversation.id);}catch(e){toast(e.message);}};
   const inv=$('#ctInvite');if(inv)inv.onclick=()=>inviteToChatApp(c);
-  $('#ctEdit').onclick=()=>{closeSheet();openNewContact(c);};
+  $('#ctEdit').onclick=()=>{if(!requireOnline('edit this contact'))return;closeSheet();openNewContact(c);};
   $('#ctCancel').onclick=closeSheet;
-  $('#ctDelete').onclick=async()=>{if(!confirm('Delete '+c.name+' from your contacts?'))return;
+  $('#ctDelete').onclick=async()=>{if(!requireOnline('delete this contact'))return;
+    if(!confirm('Delete '+c.name+' from your contacts?'))return;
     try{await api(`/api/contacts/${c.id}`,{method:'DELETE'});closeSheet();toast('Contact deleted.');
       if(!$('#selectContact').classList.contains('hidden'))openSelectContact();
     }catch(e){toast(e.message);}};}
@@ -1582,11 +1949,12 @@ $('#ncAddUsername').onclick=()=>{$('#ncAddUsername').classList.add('hidden');
   const f=$('#ncUsername');f.classList.remove('hidden');if(!f.value)f.value='@';f.focus();ncValidate();};
 ['ncFirst','ncLast','ncPhone','ncUsername'].forEach(id=>{$('#'+id).oninput=ncValidate;});
 $('#ncDelete').onclick=async()=>{if(!editingContactId)return;
+  if(!requireOnline('delete this contact'))return;
   if(!confirm('Delete this contact?'))return;
   try{await api(`/api/contacts/${editingContactId}`,{method:'DELETE'});
     $('#newContact').classList.add('hidden');toast('Contact deleted.');openSelectContact();
   }catch(e){toast(e.message);}};
-$('#ncSave').onclick=async()=>{const body={first_name:$('#ncFirst').value.trim(),last_name:$('#ncLast').value.trim(),
+$('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;const body={first_name:$('#ncFirst').value.trim(),last_name:$('#ncLast').value.trim(),
     phone:$('#ncPhone').value.trim(),username:$('#ncUsername').value.trim()};
   try{const d=editingContactId
       ?await api(`/api/contacts/${editingContactId}`,{method:'PATCH',body})
@@ -1608,12 +1976,12 @@ $('#ncSave').onclick=async()=>{const body={first_name:$('#ncFirst').value.trim()
       $('#ncInvite').onclick=()=>inviteToChatApp(c);
       $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
   }catch(e){toast(e.message);}};
-function eventComposer(){sheet(`<h2>New event</h2>
+function eventComposer(){if(!requireOnline('create an event'))return;sheet(`<h2>New event</h2>
   <input type="text" id="evTitle" placeholder="Event name" maxlength="100">
   <div class="field"><label>Date and time</label><input type="datetime-local" id="evWhen" style="width:100%;padding:12px;border:1px solid #2a3942;border-radius:10px;background:#1f2c34;color:#e9edef"></div>
   <textarea id="evDesc" rows="2" placeholder="What is this event about? (optional)" maxlength="500"></textarea>
   <button class="primary" id="evCreate">Create event</button>`);
-  $('#evCreate').onclick=async()=>{try{
+  $('#evCreate').onclick=async()=>{if(!requireOnline('create an event'))return;try{
     const when=$('#evWhen').value;
     await api('/api/events',{method:'POST',body:{title:$('#evTitle').value,
       starts_at:when?new Date(when).toISOString():'',description:$('#evDesc').value}});
@@ -1629,7 +1997,10 @@ function eventComposer(){sheet(`<h2>New event</h2>
   // Validate/refresh in the background. Offline or server hiccup keeps the
   // signed-in shell and polling retries; api() clears the session only on
   // a real 401.
-  try{const d=await api('/api/me');me=d.profile;saveSession();
+  updateNetUI();
+  try{const d=await api('/api/me');me=d.profile;
+    if(me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
+    saveSession();
     if($('#main').classList.contains('hidden'))enterApp();
     else{updateHeaderAvatar();if(tab==='updates')render();}
   }catch(e){if(!me&&e.status!==401){
@@ -1638,9 +2009,11 @@ function eventComposer(){sheet(`<h2>New event</h2>
     // returns instead of demanding login.
     me={id:'',username:'',display_name:'ChatApp',avatar_url:'',about:''};enterApp();}}
 })();
-// Coming back to the app / data returning: refresh, never re-login.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&me)refresh(false);});
-window.addEventListener('online',()=>{if(token&&me)refresh(false);});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(navigator.onLine===false){setNetState('offline');return;}
+  if(token&&me&&isOnline())refresh(false);});
+applyTheme(themeChoice,false);updateNetUI();
 </script>
 </body>
 </html>
