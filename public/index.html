@@ -49,7 +49,35 @@ if(['light','dark','system'].indexOf(_tc)<0)_tc='dark';
 document.documentElement.dataset.themeChoice=_tc;
 document.documentElement.dataset.theme=_tc==='system'
   ?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_tc;
-}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeChoice='dark';}</script>
+}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeChoice='dark';}
+/* Self-heal: if a broken/mixed cached copy ever renders raw app code as
+page text (seen on a phone after an update), clear every cache, drop the
+service worker, and reload the clean live copy once. Markers are built by
+concatenation so this guard's own source can never match itself, and code
+inside a real chat message (inside #app) does not trigger it. */
+document.addEventListener('DOMContentLoaded',function(){
+  try{
+    var bodyText=(document.body&&document.body.innerText)||'';
+    var appEl=document.getElementById('app');
+    var appText=(appEl&&appEl.innerText)||'';
+    var m1='boot: sign in '+'once',m2='startCallTo(u'+'.id';
+    var leaked=bodyText.indexOf(m1)>-1&&bodyText.indexOf(m2)>-1&&
+      !(appText.indexOf(m1)>-1&&appText.indexOf(m2)>-1);
+    if(!leaked){try{sessionStorage.removeItem('chatapp_code_heal');}catch(e){}return;}
+    try{
+      if(sessionStorage.getItem('chatapp_code_heal'))return;
+      sessionStorage.setItem('chatapp_code_heal','1');
+    }catch(e){}
+    var done=function(){location.replace('/?v=22');};
+    var jobs=[];
+    if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){return r.unregister();}));}));
+    Promise.all(jobs).then(done,done);
+  }catch(e){}
+});</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--teal:#077a6b;--teal2:#00a884;--green:#1ebe5d;--bubble:#dcf7c5;--bg:#fff;--muted:#667781;--line:#e6eaeb;--chatbg:#ece5dd;--ink:#111b21}
@@ -1314,7 +1342,25 @@ let contactsCache=[],usersCache=[],editingContactId=null;
 const CHATAPP_LINK='https://chatapp-website-production.up.railway.app';
 const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1 0 2h-3v6c0 2.5 1 7 1 7Z" transform="rotate(0 12 12)"/><path d="M9 3h6"/>');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  /* Update cleanly: when a new service worker takes over a page that an
+  old one controlled, reload once so the phone never runs a mixed
+  old-page/new-worker copy (which can show broken screens or raw code).
+  A timestamp guard prevents reload loops. */
+  const hadController=!!navigator.serviceWorker.controller;
+  let swReloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController||swReloading)return;
+    try{
+      const last=Number(localStorage.getItem('chatapp_sw_reload_at')||0);
+      if(Date.now()-last<60000)return;
+      localStorage.setItem('chatapp_sw_reload_at',String(Date.now()));
+    }catch(e){}
+    swReloading=true;location.reload();});
+  navigator.serviceWorker.register('/sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden){try{reg.update();}catch(e){}}});
+  }).catch(()=>{});}
 async function api(path,opts={}){
   const method=(opts.method||'GET').toUpperCase();
   const silent=path.endsWith('/typing')||/\/statuses\/[^/]+\/view$/.test(path);
