@@ -191,6 +191,25 @@ nav.bottom button.active .ic{background:#d9fdd3}
 .profile-head{text-align:center;padding:6px 0 18px}
 .profile-head .avatar{width:96px;height:96px;font-size:36px;margin:0 auto 12px}
 .profile-head h2{margin-bottom:3px}
+.profile-photo-btn{position:relative;display:block;width:132px;height:132px;margin:0 auto 10px;border-radius:50%;padding:0}
+.profile-head .profile-photo-btn .avatar{width:132px;height:132px;font-size:48px;margin:0}
+.pf-camera{position:absolute;right:1px;bottom:3px;width:42px;height:42px;border-radius:50%;background:#25d366;color:#06281c;display:flex;align-items:center;justify-content:center;border:3px solid #111b21;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pf-camera svg{width:21px;height:21px}
+html[data-theme="light"] .pf-camera{border-color:#fff}
+.pf-photo-hint{color:#25d366;font-weight:700;font-size:14px;margin-top:2px}
+html[data-theme="light"] .pf-photo-hint{color:var(--teal)}
+.pf-edit-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.pf-edit-row .pf-ic{color:#8696a0;padding-top:30px;flex:none;display:flex}
+.pf-edit-row .pf-ic svg{width:22px;height:22px}
+.pf-edit-row .field{flex:1;min-width:0;margin-bottom:0}
+.pf-pencil{flex:none;width:40px;height:40px;margin-top:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#25d366}
+.pf-pencil svg{width:20px;height:20px}
+.pf-pencil:active{background:#1f2c34}
+html[data-theme="light"] .pf-pencil{color:var(--teal)}
+html[data-theme="light"] .pf-pencil:active{background:#e7f6ec}
+.pf-crop-wrap{text-align:center}
+.pf-crop{width:min(300px,80vw);height:min(300px,80vw);margin:8px auto 14px;border-radius:50%;display:block;background:#1f2c34;box-shadow:0 0 0 3px #25d366}
+.pf-crop-range{width:100%;accent-color:#25d366;margin:4px 0 10px}
 .own-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:var(--teal2);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0}
 .own-avatar img{width:100%;height:100%;object-fit:cover}
 .search-empty{text-align:center;color:var(--muted);padding:26px 24px;line-height:1.55}
@@ -2502,16 +2521,88 @@ $('#searchBtn').onclick=()=>{
   if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#listSearch').focus();}
   else openSelectContact();};
 $('#cameraTopBtn').onclick=()=>{if(requireOnline('post a status'))statusComposer();};
-function profileSheet(){sheet(`
-  <div class="profile-head">${avatarHTML(me.avatar_url,me.display_name)}
-    <h2>${esc(me.display_name)}</h2>
+const CAMERA_ICON=svgIcon('<path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>');
+const PENCIL_ICON=svgIcon('<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>');
+const PERSON_ICON=svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>');
+const INFO_ICON=svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>');
+function captureProfileDraft(){const n=$('#pfName');if(!n)return null;
+  return{display_name:n.value,about:$('#pfAbout')?$('#pfAbout').value:'',phone:getPhoneValue('pfPhone')};}
+async function saveProfilePhoto(avatarUrl,draft,okMsg){
+  const d=await api('/api/me',{method:'PATCH',offlineWhat:'change your profile picture',body:{avatar_url:avatarUrl}});
+  me=d.profile;saveSession();updateHeaderAvatar();toast(okMsg);
+  profileSheet(draft);refresh(false);if(tab==='updates'||tab==='calls')render();}
+function profilePhotoOptions(draft){sheet(`<h2>Profile picture</h2>
+  <p class="note" style="margin-bottom:8px">Take a new photo or choose one from your gallery.</p>
+  <button class="actionbtn" id="pfTakePhoto">${CAMERA_ICON}Take photo</button>
+  <button class="actionbtn" id="pfChoosePhoto">${svgIcon('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/>')}Choose from gallery</button>
+  ${me.avatar_url?`<button class="actionbtn danger" id="pfRemovePhoto">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Remove photo</button>`:''}
+  <button class="actionbtn" id="pfPhotoCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>
+  <input id="pfCameraInput" type="file" accept="image/*" capture="user" class="hidden">
+  <input id="pfGalleryInput" type="file" accept="image/*" class="hidden">`);
+  const wire=(btn,input)=>{$(btn).onclick=()=>{if(!requireOnline('change your profile picture'))return;$(input).click();};
+    $(input).onchange=()=>{const f=$(input).files[0];if(f)profilePhotoCrop(f,draft);};};
+  wire('#pfTakePhoto','#pfCameraInput');wire('#pfChoosePhoto','#pfGalleryInput');
+  const rm=$('#pfRemovePhoto');
+  if(rm)rm.onclick=async()=>{if(!requireOnline('remove your profile picture'))return;
+    if(!confirm('Remove your profile picture?'))return;
+    try{await saveProfilePhoto('',draft,'Profile picture removed.');}catch(e){toast(e.message);profileSheet(draft);}};
+  $('#pfPhotoCancel').onclick=()=>profileSheet(draft);}
+function profilePhotoCrop(file,draft){
+  if(!file.type||!file.type.startsWith('image/')){toast('That is not a picture. Choose a photo.');profileSheet(draft);return;}
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{sheet(`<div class="pf-crop-wrap"><h2>Move and zoom your picture</h2>
+    <p class="note">Your profile picture will be the circle. Drag the sliders to fit your face in the circle.</p>
+    <canvas id="pfCropCanvas" class="pf-crop" width="512" height="512"></canvas>
+    <div class="field" style="text-align:left"><label>Zoom</label>
+      <input id="pfCropZoom" class="pf-crop-range" type="range" min="100" max="300" value="100"></div>
+    <div class="field" style="text-align:left"><label>Move left / right</label>
+      <input id="pfCropX" class="pf-crop-range" type="range" min="-100" max="100" value="0"></div>
+    <div class="field" style="text-align:left"><label>Move up / down</label>
+      <input id="pfCropY" class="pf-crop-range" type="range" min="-100" max="100" value="0"></div>
+    <button class="primary" id="pfCropSave" style="margin-bottom:10px">Use this picture</button>
+    <button class="primary" id="pfCropCancel" style="background:#1f2c34;color:#e9edef">Cancel</button></div>`);
+    const canvas=$('#pfCropCanvas'),ctx=canvas.getContext('2d');
+    const draw=()=>{const zoom=Number($('#pfCropZoom').value)/100;
+      const scale=Math.max(512/img.naturalWidth,512/img.naturalHeight)*zoom;
+      const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      const maxX=Math.max(0,(w-512)/2),maxY=Math.max(0,(h-512)/2);
+      const x=(512-w)/2+(Number($('#pfCropX').value)/100)*maxX;
+      const y=(512-h)/2+(Number($('#pfCropY').value)/100)*maxY;
+      ctx.fillStyle='#1f2c34';ctx.fillRect(0,0,512,512);ctx.drawImage(img,x,y,w,h);};
+    ['#pfCropZoom','#pfCropX','#pfCropY'].forEach(id=>$(id).oninput=draw);draw();
+    $('#pfCropCancel').onclick=()=>{URL.revokeObjectURL(url);profileSheet(draft);};
+    $('#pfCropSave').onclick=async()=>{if(!requireOnline('change your profile picture'))return;
+      try{let dataUrl=canvas.toDataURL('image/jpeg',0.85);
+        // Compress client-side so the photo is small and fast for everyone.
+        for(const q of [0.75,0.65,0.55]){if(dataUrl.length<=450000)break;dataUrl=canvas.toDataURL('image/jpeg',q);}
+        if(dataUrl.length>650000)throw new Error('That picture is too large. Choose a smaller one.');
+        URL.revokeObjectURL(url);
+        await saveProfilePhoto(dataUrl,draft,'Profile picture saved.');
+      }catch(e){toast(e.message);}};};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that picture. Choose another photo.');profileSheet(draft);};
+  img.src=url;}
+function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_name;
+  const aboutVal=draft?draft.about:(me.about||'');
+  const phoneVal=draft?draft.phone:(me.phone||'');
+  sheet(`<h2>Profile</h2>
+  <div class="profile-head">
+    <button class="profile-photo-btn" id="pfPhotoBtn" aria-label="Change profile picture" title="Change profile picture">
+      ${avatarHTML(me.avatar_url,me.display_name)}<span class="pf-camera">${CAMERA_ICON}</span></button>
+    <div class="pf-photo-hint">Tap your picture to change it</div>
+    <h2 style="margin-top:10px">${esc(me.display_name)}</h2>
     <p class="note">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</p>
     ${me.about?`<p style="margin-top:8px">${esc(me.about)}</p>`:''}
   </div>
-  <div class="field"><label>Display name</label><input id="pfName" maxlength="60" value="${esc(me.display_name)}"></div>
-  <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
+  <div class="pf-edit-row"><span class="pf-ic">${PERSON_ICON}</span>
+    <div class="field"><label for="pfName">Name</label><input id="pfName" maxlength="60" autocomplete="name" placeholder="Write your name" value="${esc(nameVal)}">
+    <div class="hint">This is the name people see on ChatApp.</div></div>
+    <button class="pf-pencil" id="pfNamePencil" aria-label="Edit your name" title="Edit your name">${PENCIL_ICON}</button></div>
+  <div class="pf-edit-row"><span class="pf-ic">${INFO_ICON}</span>
+    <div class="field"><label for="pfAbout">About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(aboutVal)}"></div>
+    <button class="pf-pencil" id="pfAboutPencil" aria-label="Edit your About" title="Edit your About">${PENCIL_ICON}</button></div>
   <div class="field"><label>${me.phone?'Phone number (people can add and chat/call you by it)':'Add your phone number so people can find you and chat you by your number'}</label><div id="pfPhoneWrap"></div></div>
-  <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
+  <div class="field"><label>Username</label><input id="pfUsername" value="@${esc(me.username)}" disabled>
+    <div class="hint">Username cannot be changed. People can contact you by phone number — username is optional for contacts.</div></div>
   ${themeHTML()}
   <button class="primary" id="pfSave" style="margin-bottom:14px">Save profile</button>
   <div class="settings-box">
@@ -2531,12 +2622,16 @@ function profileSheet(){sheet(`
   $('#pfStarred').onclick=starredSheet;$('#pfPrivacy').onclick=privacySheet;$('#pfBlocked').onclick=blockedSheet;
   $('#pfDevices').onclick=linkedDevicesSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
-  mountPhoneField('pfPhoneWrap','pfPhone',me.phone||'');
+  mountPhoneField('pfPhoneWrap','pfPhone',phoneVal);
   $('#pfSecurity').onclick=securityQuestionSheet;$('#pfChangePw').onclick=changePasswordSheet;
-  $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:getPhoneValue('pfPhone')};
-      const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
+  $('#pfPhotoBtn').onclick=()=>profilePhotoOptions(captureProfileDraft());
+  $('#pfNamePencil').onclick=()=>{const f=$('#pfName');f.focus();f.select();};
+  $('#pfAboutPencil').onclick=()=>{const f=$('#pfAbout');f.focus();f.select();};
+  $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;
+    if(!$('#pfName').value.trim()){toast('Write your name first.');$('#pfName').focus();return;}
+    try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:getPhoneValue('pfPhone')};
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
-      toast('Profile saved.');profileSheet();if(tab==='updates')render();
+      toast('Profile saved.');profileSheet();refresh(false);if(tab==='updates'||tab==='calls')render();
     }catch(e){toast(e.message);}};}
 function securityQuestionSheet(){if(!requireOnline('set your favorite question'))return;
   const cur=me.security_question||'favorite_color';
