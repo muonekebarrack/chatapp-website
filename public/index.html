@@ -669,6 +669,56 @@ html[data-theme="light"] .calls-head-note{color:#667781}
 html[data-theme="light"] .newcall-row .sub{color:#667781}
 .newcall-row .nc-call-ic{color:#25d366;padding:9px;display:inline-flex}
 .newcall-row .nc-call-ic svg{width:24px;height:24px}
+
+/* ---- Version 2 Part 2: E2E notes + desktop two-pane sync ---- */
+.e2e-banner{margin:4px auto 14px;max-width:88%;text-align:center;background:#1f2c34;color:#aebac1;
+  border-radius:10px;padding:9px 14px;font-size:12.5px;line-height:1.5;box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.e2e-banner b{color:#25d366}
+.e2e-banner.warn{background:#3b2f12;color:#ffd970}
+.e2e-banner.warn b{color:#fff}
+html[data-theme="light"] .e2e-banner{background:#fdf3c6;color:#5b4300}
+html[data-theme="light"] .e2e-banner b{color:#075e54}
+html[data-theme="light"] .e2e-banner.warn{background:#fff3cd;color:#7a5b00}
+.bubble .lock-ic{font-size:11px;opacity:.75}
+.safety-num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px;font-weight:700;
+  letter-spacing:1px;line-height:1.9;text-align:center;word-break:break-all;padding:14px 10px;
+  border:1.5px dashed #2a3942;border-radius:14px;margin:12px 0}
+html[data-theme="light"] .safety-num{border-color:#cfd8dc}
+.device-row{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #1f2c34;width:100%;text-align:left}
+html[data-theme="light"] .device-row{border-bottom-color:#eef1f2}
+.device-row .mid{flex:1;min-width:0}
+.device-row .sub{color:#aebac1;font-size:12.5px;margin-top:2px}
+html[data-theme="light"] .device-row .sub{color:#667781}
+#desktopPlaceholder{display:none}
+/* Desktop sync layout: wide screens get two panes — chat list / tabs on
+   the left, the open conversation on the right. Same account, same
+   server data, so phone and computer stay in sync by polling. */
+@media (min-width:900px){
+  #app{max-width:1280px}
+  #auth{max-width:520px;margin:0 auto;width:100%}
+  #main{width:400px;min-height:100dvh;border-right:1px solid #1f2c34;position:relative}
+  html[data-theme="light"] #main{border-right-color:#e6eaeb}
+  nav.bottom{left:max(0px,calc(50% - 640px));transform:none;width:400px}
+  .fab{right:auto;left:calc(max(0px,calc(50% - 640px)) + 324px)}
+  .ud-fabs{right:auto;left:calc(max(0px,calc(50% - 640px)) + 318px)}
+  .call-fab{right:auto;left:calc(max(0px,calc(50% - 640px)) + 324px)}
+  #conv{left:auto;right:max(0px,calc(50% - 640px));
+    width:calc(min(1280px,100vw) - 400px);max-width:none}
+  #convBack{display:none}
+  #desktopPlaceholder{position:fixed;top:0;bottom:0;right:max(0px,calc(50% - 640px));
+    width:calc(min(1280px,100vw) - 400px);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;text-align:center;padding:40px;
+    background:#0b141a;color:#aebac1;z-index:1}
+  html[data-theme="light"] #desktopPlaceholder{background:#f0f2f5;color:#667781}
+  #desktopPlaceholder img{width:96px;height:96px;border-radius:24px}
+  #desktopPlaceholder h2{color:#e9edef;font-size:28px}
+  html[data-theme="light"] #desktopPlaceholder h2{color:#111b21}
+  body.conv-open #desktopPlaceholder{display:none}
+  body.no-session #desktopPlaceholder{display:none}
+  .sheet .card{border-radius:20px;margin-bottom:24px}
+  #callScreen{max-width:1280px}
+  .contact-screen,.status-screen{max-width:560px;box-shadow:0 0 40px rgba(0,0,0,.45)}
+}
 </style>
 </head>
 <body data-tab="chats">
@@ -906,6 +956,14 @@ html[data-theme="light"] .newcall-row .sub{color:#667781}
   </div>
 </section>
 
+<div id="desktopPlaceholder" aria-hidden="true">
+  <img src="/assets/icon-192.png" alt="">
+  <h2>ChatApp on your computer</h2>
+  <p>Your chats, contacts, status and call history sync with your phone.<br>
+  Choose a chat on the left to start messaging.<br>
+  Press <b>Enter</b> to send, <b>Shift + Enter</b> for a new line.</p>
+  <p>🔒 1-on-1 chats are end-to-end encrypted.<br>Groups, channels and status are not encrypted yet.</p>
+</div>
 <div id="sheetRoot"></div>
 <script>
 'use strict';
@@ -1027,7 +1085,10 @@ function stripMedia(obj){
   if(Array.isArray(obj))return obj.map(stripMedia);
   if(obj&&typeof obj==='object'){const o={};
     for(const k of Object.keys(obj)){
-      if((k==='media_url'||k==='avatar_url')&&typeof obj[k]==='string'&&obj[k].startsWith('data:'))o[k]='';
+      if(k==='e2e'&&obj[k]&&typeof obj[k].ciphertext==='string'&&obj[k].ciphertext.length>200000)
+        o[k]={v:1,stripped:true};
+      else if(k==='_plain')o[k]=undefined; // never cache decrypted plaintext
+      else if((k==='media_url'||k==='avatar_url')&&typeof obj[k]==='string'&&obj[k].startsWith('data:'))o[k]='';
       else o[k]=stripMedia(obj[k]);}
     return o;}
   return obj;}
@@ -1055,7 +1116,7 @@ function updateDraftNote(){
   const el=$('#draftNote');if(!el)return;
   const hasDraft=!!(currentConv&&$('#msgInput')&&$('#msgInput').value.trim());
   el.classList.toggle('hidden',!(hasDraft&&!isOnline()));}
-let tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
+let tab='chats',conversations=[],currentConv=null,currentConvObj=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null,pollCount=0;
 let chatFilter='all',chatSearchQ='',showArchived=false;
 let contactsCache=[],usersCache=[],editingContactId=null;
@@ -1093,6 +1154,7 @@ async function api(path,opts={}){
     throw e;}
   return data;}
 function sessionEnded(){cleanupCall();clearSession();clearInterval(pollTimer);currentConv=null;
+  document.body.classList.remove('conv-open');document.body.classList.add('no-session');
   $('#main').classList.add('hidden');$('#conv').classList.add('hidden');
   $('#auth').classList.remove('hidden');closeSheet();
   toast('Please sign in again.');}
@@ -1109,18 +1171,324 @@ function tickHTML(tick){if(tick==='read')return'<span class="ticks">✓✓</span
 function lastText(c){const m=c.last_message;if(!m)return'Tap to start chatting';
   if(m.deleted)return'<i>This message was deleted</i>';
   const pre=(c.is_group&&m.sender_id!==me.id)?esc(m.sender_name)+': ':'';
-  const body=m.type==='image'?svgIcon('<path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>')+' Photo'
-    :m.type==='voice'?svgIcon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')+' Voice note'
-    :esc(m.content);
+  if(isE2E(m)&&!m._plain)return pre+'🔒 Encrypted message';
+  const body=msgType(m)==='image'?svgIcon('<path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>')+' Photo'
+    :msgType(m)==='voice'?svgIcon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>')+' Voice note'
+    :esc(msgContent(m));
   return pre+body;}
 function msgSnippet(m){if(!m)return'';if(m.deleted)return'This message was deleted';
-  if(m.type==='image')return m.content||'Photo';if(m.type==='voice')return'Voice note';return m.content||'';}
+  if(isE2E(m)&&!m._plain)return'🔒 Encrypted message';
+  if(msgType(m)==='image')return msgContent(m)||'Photo';
+  if(msgType(m)==='voice')return'Voice note';return msgContent(m)||'';}
 function updateHeaderAvatar(){const b=$('#ownAvatarBtn');if(!b||!me)return;
   b.innerHTML=me.avatar_url?`<img src="${esc(me.avatar_url)}" alt="">`:esc(initials(me.display_name));}
 function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(!file)return resolve('');
   if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
   const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Could not read that file.'));r.readAsDataURL(file);});}
+
+/* ---------- Version 2 Part 2: end-to-end encryption (1-on-1) ----------
+Each device (phone or computer browser) makes its own ECDH P-256
+keypair with WebCrypto. The private key stays on this device only —
+in IndexedDB as a non-extractable key where the browser supports it
+(some browsers, e.g. older Safari, cannot store CryptoKeys in
+IndexedDB; there we fall back to a JWK in localStorage, which is
+weaker and is labelled as such in Settings). Only the public key is
+uploaded, so people can encrypt to this device.
+
+Sending a 1-on-1 text/photo/voice note: the payload is encrypted with
+a random AES-GCM content key; that key is wrapped for every device of
+the other person AND every device of mine (so my computer can read
+what my phone sent, if the computer was already linked). The server
+stores ciphertext only and cannot read it.
+
+Honest scope: groups, channels and status are NOT end-to-end
+encrypted yet and are labelled that way. If the other person has no
+device key yet (old version), messages fall back to plain with a
+clear "not encrypted yet" note — never a fake lock. A brand-new
+phone/browser is a new device: old encrypted messages that were not
+wrapped for it cannot be decrypted there. */
+const LOCK_ICON=svgIcon('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>');
+function clientDeviceLabel(){
+  const ua=navigator.userAgent||'';
+  const os=/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'Mac'
+    :/Android/i.test(ua)?'Android phone':/iPhone|iPad/i.test(ua)?'iPhone/iPad'
+    :/Linux/i.test(ua)?'Linux':'this device';
+  const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome'
+    :/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'browser';
+  return br+' on '+os;}
+function myDeviceId(){
+  let v=null;try{v=localStorage.getItem('chatapp_device_id');}catch(e){}
+  if(!v){v=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+      :'dev-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+    try{localStorage.setItem('chatapp_device_id',v);}catch(e){}}
+  return v;}
+const b64urlEncode=buf=>{const bytes=new Uint8Array(buf);let bin='';
+  for(let i=0;i<bytes.length;i+=8192)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+function b64urlDecode(str){const s=String(str||'').replace(/-/g,'+').replace(/_/g,'/');
+  const bin=atob(s+'='.repeat((4-s.length%4)%4));
+  const out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out.buffer;}
+let e2eState=null; // {userId,privateKey,publicJwk,deviceId,fingerprint,storage}
+let e2ePromise=null;
+const deviceKeysCache={}; // userId -> {at,devices}
+const e2eKeyWarnings={};  // userId -> true when their key changed
+function idbOpen(){return new Promise((resolve,reject)=>{
+  if(!window.indexedDB)return reject(new Error('no idb'));
+  const req=indexedDB.open('chatapp-e2e',1);
+  req.onupgradeneeded=()=>{req.result.createObjectStore('keys');};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);});}
+async function idbGet(key){const db=await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const r=db.transaction('keys','readonly').objectStore('keys').get(key);
+    r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
+async function idbSet(key,value){const db=await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const r=db.transaction('keys','readwrite').objectStore('keys').put(value,key);
+    r.onsuccess=()=>resolve(true);r.onerror=()=>reject(r.error);});}
+async function fingerprintJwk(jwk){
+  try{const data=new TextEncoder().encode('chatapp-e2e:'+jwk.x+'.'+jwk.y);
+    const hash=await crypto.subtle.digest('SHA-256',data);
+    const hex=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    return hex.slice(0,40).replace(/(.{4})/g,'$1 ').trim().toUpperCase();}
+  catch(e){return '';}}
+async function ensureE2E(){
+  if(!me||!me.id||!window.crypto||!crypto.subtle||!window.isSecureContext)return null;
+  if(e2eState&&e2eState.userId===me.id)return e2eState;
+  if(e2ePromise)return e2ePromise;
+  e2ePromise=(async()=>{
+    const deviceId=myDeviceId();
+    let privateKey=null,publicJwk=null,storage='indexeddb';
+    try{const saved=await idbGet('key_'+me.id);
+      if(saved&&saved.privateKey&&saved.publicJwk){
+        privateKey=saved.privateKey;publicJwk=saved.publicJwk;}}
+    catch(e){}
+    if(!privateKey){
+      try{const saved=JSON.parse(localStorage.getItem('chatapp_e2e_key_'+me.id)||'null');
+        if(saved&&saved.privateJwk&&saved.publicJwk){
+          privateKey=await crypto.subtle.importKey('jwk',saved.privateJwk,
+            {name:'ECDH',namedCurve:'P-256'},false,['deriveKey','deriveBits']);
+          publicJwk=saved.publicJwk;storage='localstorage';}}
+      catch(e){}}
+    if(!privateKey){
+      // Non-extractable private key first choice (IndexedDB).
+      try{const pair=await crypto.subtle.generateKey(
+          {name:'ECDH',namedCurve:'P-256'},false,['deriveKey','deriveBits']);
+        publicJwk=await crypto.subtle.exportKey('jwk',pair.publicKey);
+        await idbSet('key_'+me.id,{privateKey:pair.privateKey,
+          publicJwk,deviceId,createdAt:Date.now()});
+        privateKey=pair.privateKey;storage='indexeddb';}
+      catch(e){
+        // Fallback: extractable key stored as JWK in localStorage.
+        // Weaker (any script on this origin could read it) — labelled
+        // honestly in Settings/README.
+        const pair=await crypto.subtle.generateKey(
+          {name:'ECDH',namedCurve:'P-256'},true,['deriveKey','deriveBits']);
+        publicJwk=await crypto.subtle.exportKey('jwk',pair.publicKey);
+        const privateJwk=await crypto.subtle.exportKey('jwk',pair.privateKey);
+        try{localStorage.setItem('chatapp_e2e_key_'+me.id,
+          JSON.stringify({privateJwk,publicJwk,deviceId}));}catch(_){}
+        privateKey=pair.privateKey;storage='localstorage';}}
+    publicJwk={kty:'EC',crv:'P-256',x:publicJwk.x,y:publicJwk.y};
+    e2eState={userId:me.id,privateKey,publicJwk,deviceId,storage,
+      fingerprint:await fingerprintJwk(publicJwk)};
+    if(isOnline()&&token){
+      try{await api('/api/devices/key',{method:'POST',
+        body:{device_id:deviceId,public_key_jwk:publicJwk,
+          label:clientDeviceLabel()},offlineWhat:'set up encryption'});}
+      catch(e){}}
+    return e2eState;})().finally(()=>{e2ePromise=null;});
+  return e2ePromise;}
+async function fetchDeviceKeys(userId){
+  if(!userId)return[];
+  const cached=deviceKeysCache[userId];
+  if(cached&&Date.now()-cached.at<30000)return cached.devices;
+  if(!isOnline())return cached?cached.devices:[];
+  try{const d=await api('/api/devices/keys?user_id='+encodeURIComponent(userId));
+    const devices=d.devices||[];
+    deviceKeysCache[userId]={at:Date.now(),devices};
+    if(me&&userId!==me.id&&devices.length)notePeerKeys(userId,devices);
+    return devices;}
+  catch(e){return cached?cached.devices:[];}}
+async function notePeerKeys(userId,devices){
+  // Key-change warning: remember the fingerprints we have seen for a
+  // person; if a new device key appears that we never saw, warn in
+  // the chat (it can be a new phone — or someone else. Verify the
+  // safety number with them outside ChatApp if unsure).
+  try{const fps=[];
+    for(const d of devices)fps.push(await fingerprintJwk(d.public_key_jwk));
+    const key='chatapp_known_e2e_'+userId;
+    const known=JSON.parse(localStorage.getItem(key)||'[]');
+    if(known.length&&fps.some(f=>f&&!known.includes(f)))
+      e2eKeyWarnings[userId]=true;
+    localStorage.setItem(key,JSON.stringify([...new Set([...known,...fps])]));
+  }catch(e){}}
+async function deriveKek(privateKey,publicJwk,usages){
+  const pub=await crypto.subtle.importKey('jwk',
+    {kty:'EC',crv:'P-256',x:publicJwk.x,y:publicJwk.y},
+    {name:'ECDH',namedCurve:'P-256'},false,[]);
+  return crypto.subtle.deriveKey({name:'ECDH',public:pub},privateKey,
+    {name:'AES-GCM',length:256},false,usages);}
+async function encryptPayload(conv,payload){
+  // Returns an envelope, or null when this chat cannot be E2E
+  // (group, other person has no key yet, or no WebCrypto here).
+  if(!conv||conv.is_group)return null;
+  const mine=await ensureE2E();
+  if(!mine)return null;
+  const otherId=conv.is_self?me.id:conv.other_user_id;
+  if(!otherId)return null;
+  const [peerDevices,myDevices]=await Promise.all([
+    fetchDeviceKeys(otherId),fetchDeviceKeys(me.id)]);
+  if(!peerDevices.length)return null;
+  const targets=[];const seen=new Set();
+  const annotated=[...peerDevices.map(d=>({uid:otherId,d})),
+                   ...myDevices.map(d=>({uid:me.id,d}))];
+  for(const{uid,d}of annotated){
+    const tag=uid+'|'+d.device_id;
+    if(seen.has(tag))continue;seen.add(tag);
+    targets.push({user_id:uid,device_id:d.device_id,public_key_jwk:d.public_key_jwk});}
+  if(!targets.some(t=>t.user_id===me.id&&t.device_id===mine.deviceId))
+    targets.push({user_id:me.id,device_id:mine.deviceId,public_key_jwk:mine.publicJwk});
+  const contentKey=await crypto.subtle.generateKey(
+    {name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const aad=new TextEncoder().encode('chatapp-e2e:'+conv.id+':'+me.id);
+  const ciphertext=await crypto.subtle.encrypt(
+    {name:'AES-GCM',iv,additionalData:aad},contentKey,
+    new TextEncoder().encode(JSON.stringify(payload)));
+  const wraps=[];
+  for(const t of targets.slice(0,16)){
+    const kek=await deriveKek(mine.privateKey,t.public_key_jwk,['wrapKey']);
+    const wrapIv=crypto.getRandomValues(new Uint8Array(12));
+    const wrapped=await crypto.subtle.wrapKey('raw',contentKey,kek,
+      {name:'AES-GCM',iv:wrapIv});
+    wraps.push({user_id:t.user_id,device_id:t.device_id,
+      iv:b64urlEncode(wrapIv),wrapped_key:b64urlEncode(wrapped)});}
+  return{v:1,iv:b64urlEncode(iv),ciphertext:b64urlEncode(ciphertext),
+    sender_device_id:mine.deviceId,sender_public_key_jwk:mine.publicJwk,wraps};}
+async function decryptMessage(m){
+  if(!m||m.type!=='e2e'||m.deleted||m._plain||m._decryptFailed)return m;
+  const mine=await ensureE2E();
+  if(!mine||!m.e2e){m._decryptFailed=true;return m;}
+  const wrap=(m.e2e.wraps||[]).find(w=>
+    w.user_id===me.id&&w.device_id===mine.deviceId);
+  if(!wrap){m._decryptFailed=true;return m;}
+  try{const kek=await deriveKek(mine.privateKey,
+      m.e2e.sender_public_key_jwk,['unwrapKey']);
+    const contentKey=await crypto.subtle.unwrapKey('raw',
+      b64urlDecode(wrap.wrapped_key),kek,
+      {name:'AES-GCM',iv:new Uint8Array(b64urlDecode(wrap.iv))},
+      {name:'AES-GCM',length:256},false,['decrypt']);
+    const aad=new TextEncoder().encode(
+      'chatapp-e2e:'+m.conversation_id+':'+m.sender_id);
+    const plain=await crypto.subtle.decrypt(
+      {name:'AES-GCM',iv:new Uint8Array(b64urlDecode(m.e2e.iv)),
+       additionalData:aad},contentKey,b64urlDecode(m.e2e.ciphertext));
+    m._plain=JSON.parse(new TextDecoder().decode(plain));
+  }catch(e){m._decryptFailed=true;}
+  return m;}
+async function decryptMessages(list){
+  if(!Array.isArray(list))return list;
+  await Promise.all(list.filter(m=>m&&m.type==='e2e').map(decryptMessage));
+  return list;}
+const isE2E=m=>!!(m&&m.type==='e2e');
+const msgType=m=>isE2E(m)?((m._plain&&m._plain.type)||'text'):(m?m.type:'text');
+const msgContent=m=>isE2E(m)?((m._plain&&m._plain.content)||''):(m?m.content||'':'');
+const msgMedia=m=>isE2E(m)?((m._plain&&m._plain.media_url)||''):(m?m.media_url||'':'');
+function e2eBannerHTML(c){
+  if(!c)return'';
+  if(c.is_group)
+    return '<div class="e2e-banner">👥 Group chats are <b>not end-to-end encrypted yet</b>. '+
+      'Messages here are stored on the ChatApp server. 1-on-1 chats are encrypted.</div>';
+  if(c.is_self)
+    return '<div class="e2e-banner">🔒 Notes to yourself are <b>end-to-end encrypted</b> '+
+      'for your linked devices.</div>';
+  if(c.other_user_id&&e2eKeyWarnings[c.other_user_id])
+    return '<div class="e2e-banner warn">⚠️ <b>'+esc(c.title)+' has a new device key.</b> '+
+      'This can happen with a new phone or computer. Tap their name, then '+
+      '<b>Verify encryption</b>, and compare the safety number with them if you are unsure.</div>';
+  if(c.e2e_supported)
+    return '<div class="e2e-banner">🔒 Messages are <b>end-to-end encrypted</b>. '+
+      'Only you and '+esc(c.title)+' can read them on your devices — not ChatApp.</div>';
+  return '<div class="e2e-banner warn">🔓 <b>Not encrypted yet.</b> '+esc(c.title)+
+    ' has not opened the new ChatApp version, so messages in this chat are '+
+    'stored on the server. Encryption starts automatically when they update.</div>';}
+async function verifyEncryptionSheet(c){
+  if(!c||c.is_group||!c.other_user_id){
+    toast('Safety numbers are for 1-on-1 encrypted chats.');return;}
+  sheet('<h2>🔒 Verify encryption</h2><p class="note">Loading device keys…</p>');
+  const mine=await ensureE2E();
+  const devices=await fetchDeviceKeys(c.other_user_id);
+  if(!mine){sheet('<h2>🔒 Verify encryption</h2><p class="note">'+
+    'Encryption needs a secure browser (https) with WebCrypto. '+
+    'This browser cannot make a device key, so 1-on-1 messages from here are not encrypted.</p>'+
+    '<button class="primary" id="vfClose">Close</button>');
+    $('#vfClose').onclick=closeSheet;return;}
+  const peerFps=[];
+  for(const d of devices)
+    peerFps.push({label:d.label||'their device',fp:await fingerprintJwk(d.public_key_jwk)});
+  sheet(`<h2>🔒 Verify encryption</h2>
+    <p class="note">Messages in this chat are end-to-end encrypted. To check nobody is in the middle,
+    compare these numbers with ${esc(c.title)} outside ChatApp (in person or on a call you trust).
+    If they match on both phones, your chat is private.</p>
+    <p class="note" style="margin-top:14px"><b>Your device</b> (${esc(clientDeviceLabel())})</p>
+    <div class="safety-num">${esc(mine.fingerprint)}</div>
+    ${peerFps.length?peerFps.map(x=>`<p class="note"><b>${esc(c.title)}</b> (${esc(x.label)})</p>
+      <div class="safety-num">${esc(x.fp)}</div>`).join('')
+      :'<p class="note">🔓 '+esc(c.title)+' has no device key yet, so this chat is not encrypted yet. It starts automatically when they open the new ChatApp version.</p>'}
+    <p class="note">A new phone or computer makes a new device key and a new number here.
+    Old encrypted messages cannot be read on a brand-new device.</p>
+    <button class="primary" id="vfCopy" style="margin:14px 0 10px">Copy my safety number</button>
+    <button class="primary" id="vfClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  $('#vfCopy').onclick=()=>copyText(mine.fingerprint,'Safety number copied.');
+  $('#vfClose').onclick=closeSheet;}
+async function linkedDevicesSheet(){
+  sheet('<h2>📱💻 Linked devices</h2><p class="note">Loading…</p>');
+  const mine=await ensureE2E();
+  let sessions=[];
+  try{const d=await api('/api/sessions');sessions=d.sessions||[];}
+  catch(e){sheet('<h2>📱💻 Linked devices</h2><p class="note">'+esc(e.message)+'</p>');return;}
+  sheet(`<h2>📱💻 Linked devices</h2>
+    <p class="note" style="margin-bottom:10px">Sign in with the same account on your computer browser
+    and your chats, contacts, status and call history sync here. You stay signed in on each device
+    until you sign out or remove it below.</p>
+    ${sessions.map((x,i)=>`<div class="device-row">
+      <span style="font-size:24px">${/Windows|Mac|Linux|Chrome|Edge|Firefox|Safari/i.test(x.device_label)&&!/phone|Android|iPhone/i.test(x.device_label)?'💻':'📱'}</span>
+      <span class="mid"><b>${esc(x.device_label||'Device')}${x.current?' (this device)':''}</b>
+      <span class="sub" style="display:block">Signed in ${esc(fmtTime(x.created_at))} · last active ${esc(fmtTime(x.last_used_at))}</span></span>
+      ${x.current?'':`<button class="followbtn" data-revoke="${i}">Remove</button>`}
+    </div>`).join('')||'<p class="note">No linked devices found.</p>'}
+    ${sessions.length>1?'<button class="primary" id="ldRevokeOthers" style="margin:16px 0 10px;background:#b3261e">Sign out all other devices</button>':''}
+    <div class="recovery-box" style="margin-top:16px"><h3>🔒 Encryption on this device</h3>
+    <p class="note">${mine
+      ?'This device has its own encryption key ('+(mine.storage==='indexeddb'
+        ?'private key kept non-extractable in this browser'
+        :'private key kept in this browser storage — this browser cannot use the stronger storage')
+        +'). Safety number:<br><b>'+esc(mine.fingerprint)+'</b>'
+      :'This browser cannot make an encryption key (needs https + WebCrypto), so 1-on-1 messages from here are not end-to-end encrypted.'}
+    <br><br>1-on-1 chats are end-to-end encrypted. Groups, channels and status are not encrypted yet.
+    A brand-new phone/computer cannot read old encrypted messages.</p></div>
+    <button class="primary" id="ldClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
+  document.querySelectorAll('[data-revoke]').forEach(el=>el.onclick=async()=>{
+    const x=sessions[Number(el.dataset.revoke)];
+    if(!confirm('Remove '+(x.device_label||'this device')+'? It will be signed out.'))return;
+    try{await api('/api/sessions/'+x.id,{method:'DELETE',
+        offlineWhat:'remove a linked device'});
+      toast('Device removed and signed out.');linkedDevicesSheet();}
+    catch(e){toast(e.message);}});
+  const ro=$('#ldRevokeOthers');
+  if(ro)ro.onclick=async()=>{
+    if(!confirm('Sign out all other devices? This device stays signed in.'))return;
+    try{await api('/api/sessions/revoke-others',{method:'POST',
+        offlineWhat:'sign out other devices'});
+      toast('Other devices signed out.');linkedDevicesSheet();}
+    catch(e){toast(e.message);}};
+  $('#ldClose').onclick=closeSheet;}
+
 
 /* ---------- worldwide phone numbers ----------
 People in any country can use ChatApp: every phone field has a
@@ -1266,8 +1634,8 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     el.classList.remove('hidden');updateNetUI();return;}
   try{let data;
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
-      data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone')}});}
-    else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value}});
+      data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),device_label:clientDeviceLabel()}});}
+    else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value,device_label:clientDeviceLabel()}});
     finishAuth(data);
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
 $('#forgotForm').onsubmit=async e=>{e.preventDefault();
@@ -1278,11 +1646,13 @@ $('#forgotForm').onsubmit=async e=>{e.preventDefault();
   if(pw.length<6)return fail('New password must be at least 6 characters.');
   if(pw!==pw2)return fail('The two new passwords are not the same. Type them again.');
   try{const data=await api('/api/auth/forgot-password',{method:'POST',offlineWhat:'reset your password',
-      body:{identifier:$('#forgotId').value.trim(),recovery_code:$('#forgotCode').value.trim(),new_password:pw}});
+      body:{identifier:$('#forgotId').value.trim(),recovery_code:$('#forgotCode').value.trim(),new_password:pw,device_label:clientDeviceLabel()}});
     toast('Password reset. Save your new recovery code.');
     finishAuth(data); // shows the NEW single-use code, then stays signed in
   }catch(err){fail(err.message);}};
 async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
+  document.body.classList.remove('no-session');
+  ensureE2E(); // make this device's encryption key + upload public key
   if(me&&me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
   loadCachedConversations();
   updateNetUI();
@@ -1296,7 +1666,8 @@ function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>
 },2000);}
 
 /* ---------- tabs / lists ---------- */
-function setTab(t){tab=t;showArchived=false;currentConv=null;$('#conv').classList.add('hidden');
+function setTab(t){tab=t;showArchived=false;currentConv=null;currentConvObj=null;
+  document.body.classList.remove('conv-open');$('#conv').classList.add('hidden');
   document.body.dataset.tab=t;
   const title=document.querySelector('header.top h1');
   if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':t==='calls'?'Calls':'ChatApp';
@@ -1313,6 +1684,7 @@ async function refresh(rerender=true){
   if(!isOnline()){loadCachedConversations();updateNetUI();
     if(rerender&&tab==='chats')render();return;}
   try{const d=await api('/api/conversations');conversations=d.conversations;
+  await decryptMessages(conversations.map(c=>c.last_message).filter(Boolean));
   cacheConversations();updateChatsBadge();
   if(rerender&&tab==='chats')render();}
   catch(e){loadCachedConversations();updateNetUI();
@@ -1405,7 +1777,7 @@ async function render(){const v=$('#view');
     if(chatFilter==='unread')list=list.filter(c=>c.unread>0);
     else if(chatFilter==='favorites')list=list.filter(c=>c.favorite);
     else if(chatFilter==='groups')list=list.filter(c=>c.is_group);
-    if(chatSearchQ)list=list.filter(c=>(c.title+' '+(c.last_message?((c.last_message.deleted?'This message was deleted':(c.last_message.content||''))+' '+(c.last_message.sender_name||'')):'')).toLowerCase().includes(chatSearchQ));
+    if(chatSearchQ)list=list.filter(c=>(c.title+' '+(c.last_message?((c.last_message.deleted?'This message was deleted':msgSnippet(c.last_message))+' '+(c.last_message.sender_name||'')):'')).toLowerCase().includes(chatSearchQ));
     const chip=(key,label)=>`<button class="chip ${chatFilter===key?'active':''}" data-chip="${key}">${label}</button>`;
     const archivedUnread=archivedConvs.reduce((a,c)=>a+(c.unread||0),0);
     const archivedRow=(!showArchived&&archivedConvs.length&&!chatSearchQ&&chatFilter==='all')
@@ -2004,8 +2376,10 @@ async function openChannel(id){
     else sheet(`<h2>Channel</h2><p class="note">${esc(e.message)}</p>`);}}
 
 /* ---------- install + menu ---------- */
-function installSheet(){sheet(`<h2>Install ChatApp on your phone</h2>
-  <p class="note" style="margin-bottom:10px">No Play Store or Apple Store needed. Install free from Chrome:</p>
+function installSheet(){sheet(`<h2>Install ChatApp on your phone or computer</h2>
+  <p class="note" style="margin-bottom:10px">No Play Store or Apple Store needed. Install free from Chrome.
+  On a computer, just open the ChatApp link in Chrome and sign in with the same account —
+  your chats sync, and you stay signed in. See <b>Linked devices</b> in Settings to manage devices.</p>
   <ol class="steps">
     <li>Open the ChatApp link in <b>Chrome</b></li>
     <li>Tap the <b>three dots ⋮</b> at the top right</li>
@@ -2046,9 +2420,11 @@ function profileSheet(){sheet(`
   <button class="actionbtn" id="pfStarred">${STAR_ICON}Starred messages</button>
   <button class="actionbtn" id="pfPrivacy">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Privacy</button>
   <button class="actionbtn" id="pfBlocked">${BLOCK_ICON}Blocked contacts</button>
+  <button class="actionbtn" id="pfDevices">${svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')}Linked devices</button>
   <button class="primary" id="mInstall" style="margin:12px 0 10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
   $('#pfStarred').onclick=starredSheet;$('#pfPrivacy').onclick=privacySheet;$('#pfBlocked').onclick=blockedSheet;
+  $('#pfDevices').onclick=linkedDevicesSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
   mountPhoneField('pfPhoneWrap','pfPhone',me.phone||'');
   $('#pfRecovery').onclick=recoveryCodeSheet;$('#pfChangePw').onclick=changePasswordSheet;
@@ -2098,11 +2474,13 @@ function changePasswordSheet(){if(!requireOnline('change your password'))return;
       profileSheet();
     }catch(e){toast(e.message);}};}
 
-function msgPreviewText(m){return m.type==='image'?'📷 Photo':m.type==='voice'?'🎤 Voice note':(m.content||'');}
+function msgPreviewText(m){if(isE2E(m)&&!m._plain)return'🔒 Encrypted message';
+  return msgType(m)==='image'?'📷 Photo':msgType(m)==='voice'?'🎤 Voice note':(msgContent(m)||'');}
 async function starredSheet(){sheet('<h2>⭐ Starred messages</h2><p class="note">Loading…</p>');
   try{const d=isOnline()?await api('/api/starred'):{starred:[]};
     if(isOnline())cacheSet('starred',stripMedia(d));
     const list=d.starred||[];
+    await decryptMessages(list.map(x=>x.message));
     sheet(`<h2>⭐ Starred messages</h2>
       ${list.length?list.map((x,i)=>`<button class="row" data-starred="${i}" style="padding-left:2px;padding-right:2px">
         <span class="mid"><span class="name">${esc(x.conversation_title)} <span class="star-ic">★</span></span>
@@ -2156,6 +2534,7 @@ function menuSheet(){sheet(`<h2>Menu</h2>
   <button class="actionbtn" id="menuStarred">${STAR_ICON}Starred messages</button>
   <button class="actionbtn" id="menuPrivacy">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Privacy</button>
   <button class="actionbtn" id="menuBlocked">${BLOCK_ICON}Blocked contacts</button>
+  <button class="actionbtn" id="menuDevices">${svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')}Linked devices</button>
   <button class="actionbtn" id="menuInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>
   <button class="actionbtn danger" id="menuLogout">${svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>')}Sign out</button>`);
   bindThemeButtons();
@@ -2163,6 +2542,7 @@ function menuSheet(){sheet(`<h2>Menu</h2>
   $('#menuStarred').onclick=starredSheet;
   $('#menuPrivacy').onclick=privacySheet;
   $('#menuBlocked').onclick=blockedSheet;
+  $('#menuDevices').onclick=linkedDevicesSheet;
   $('#menuInstall').onclick=installSheet;
   $('#menuLogout').onclick=logout;}
 $('#menuBtn').onclick=menuSheet;
@@ -2175,12 +2555,15 @@ async function logout(){ // explicit Sign out: end session on server + this phon
   clearSession();clearInterval(pollTimer);currentConv=null;conversations=[];
   try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||k.startsWith('chatapp_draft_'))
     .forEach(k=>localStorage.removeItem(k));}catch(e){}
+  document.body.classList.remove('conv-open');document.body.classList.add('no-session');
   $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();}
 
 /* ---------- conversation ---------- */
 async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');
+  document.body.classList.add('conv-open');
   restoreDraft();updateNetUI();await loadMessages(true);}
-$('#convBack').onclick=()=>{currentConv=null;clearReply();$('#conv').classList.add('hidden');refresh();};
+$('#convBack').onclick=()=>{currentConv=null;currentConvObj=null;clearReply();
+  document.body.classList.remove('conv-open');$('#conv').classList.add('hidden');refresh();};
 function convInfoSheet(){const c=conversations.find(x=>x.id===currentConv);if(!c)return;
   const other=c.other_user_id?(c.members||[]).find(m=>m.id===c.other_user_id):null;
   sheet(`<div class="profile-head">${avatarHTML(c.avatar_url,c.title,c.online)}
@@ -2189,10 +2572,13 @@ function convInfoSheet(){const c=conversations.find(x=>x.id===currentConv);if(!c
     ${other&&other.about?`<p style="margin-top:8px">${esc(other.about)}</p>`:''}</div>
     <button class="actionbtn" id="ciMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
     <button class="actionbtn" id="ciArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
+    ${c.other_user_id?`<button class="actionbtn" id="ciVerify">${LOCK_ICON}Verify encryption</button>`:''}
+    ${c.is_group?'<p class="note" style="margin:8px 2px">👥 Group chats are not end-to-end encrypted yet. 1-on-1 chats are encrypted.</p>':''}
     ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="ciBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}
     <button class="actionbtn" id="ciCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
   $('#ciMute').onclick=()=>muteSheet(c);
   $('#ciArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
+  const vf=$('#ciVerify');if(vf)vf.onclick=()=>verifyEncryptionSheet(c);
   const bl=$('#ciBlock');if(bl)bl.onclick=()=>toggleBlock(c);
   $('#ciCancel').onclick=closeSheet;}
 document.querySelector('#conv header .who').onclick=convInfoSheet;
@@ -2211,10 +2597,12 @@ $('#convMenu').onclick=()=>{const c=conversations.find(x=>x.id===currentConv);
   <button class="actionbtn" id="cmArchive">${ARCHIVE_ICON}${c.archived?'Unarchive chat':'Archive chat'}</button>
   <button class="actionbtn" id="cmMute">${MUTE_ICON}${c.muted?'Unmute chat':'Mute chat'}</button>
   ${c.other_user_id?`<button class="actionbtn ${c.blocked_by_me?'':'danger'}" id="cmBlock">${BLOCK_ICON}${c.blocked_by_me?'Unblock':'Block'}</button>`:''}`:''}
+  ${c&&c.other_user_id?`<button class="actionbtn" id="cmVerify">${LOCK_ICON}Verify encryption</button>`:''}
   <button class="actionbtn" id="cmCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Call</button>
   <button class="actionbtn" id="cmInstall">${svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>')}Install app</button>`);
   $('#cmInstall').onclick=installSheet;
   $('#cmCall').onclick=()=>callSheet($('#convName').textContent,currentConv);
+  const cmv=$('#cmVerify');if(cmv&&c)cmv.onclick=()=>verifyEncryptionSheet(c);
   if(c){$('#cmPin').onclick=()=>chatPref(c,{pinned:!c.pinned});
     $('#cmFav').onclick=()=>chatPref(c,{favorite:!c.favorite});
     $('#cmArchive').onclick=()=>chatPref(c,{archived:!c.archived},c.archived?'Chat unarchived.':'Chat archived.');
@@ -2245,7 +2633,7 @@ function voiceBubbleHTML(m,c){
       <span class="voice-sub"><span data-voice-time="${m.id}">${fmtDur(m.voice_duration)}</span>
       <button class="voice-speed" data-voice-speed="${m.id}" aria-label="Playback speed">${speed}×</button></span>
     </span>
-    <audio preload="metadata" src="${esc(m.media_url)}" data-voice-audio="${m.id}"></audio>
+    <audio preload="metadata" src="${esc(msgMedia(m))}" data-voice-audio="${m.id}"></audio>
   </div>`;}
 function paintVoice(m,audio){
   const wrap=document.querySelector(`[data-voice="${m.id}"]`);if(!wrap)return;
@@ -2319,7 +2707,13 @@ async function loadMessages(scroll){if(!currentConv)return;
       $('#msgs').innerHTML='<div class="empty" style="color:#aebac1"><b>No internet connection</b><br>Turn on your data to load this chat. You can type a draft below — it will not send until data is on.</div>';
       updateNetUI();return;}}
   try{
-    const c=d.conversation;
+    const c=d.conversation;currentConvObj=c;
+    // keep list copy fresh for send/verify (e2e_supported etc.)
+    const li=conversations.findIndex(x=>x.id===c.id);
+    if(li>=0)conversations[li]={...conversations[li],...c,
+      last_message:conversations[li].last_message};
+    await decryptMessages(d.messages);
+    if(c.other_user_id)fetchDeviceKeys(c.other_user_id);
     $('#convAvatar').outerHTML=avatarHTML(c.avatar_url,c.title,c.online).replace('class="avatar"','class="avatar" id="convAvatar"');
     $('#convName').textContent=c.title;
     const others=c.members.filter(m=>m.id!==me.id);
@@ -2332,15 +2726,19 @@ async function loadMessages(scroll){if(!currentConv)return;
     if(c.blocked_by_me)$('#convSub').textContent='You blocked this person';
     input.disabled=!!c.blocked_by_me;
     input.placeholder=c.blocked_by_me?'You blocked this person. Unblock to message.':'Type a message...';
-    box.innerHTML='<div class="daypill"><span>Today</span></div>'+d.messages.map(m=>`
+    const quoteText=m=>{if(!m.reply_to)return'';
+      const orig=d.messages.find(x=>x.id===m.reply_to.id);
+      return orig?msgSnippet(orig):msgSnippet(m.reply_to);};
+    box.innerHTML='<div class="daypill"><span>Today</span></div>'+e2eBannerHTML(c)+d.messages.map(m=>`
       <div class="bubble ${m.sender_id===me.id?'me':''} ${m.deleted?'deleted':''}" data-mid="${m.id}">
         ${c.is_group&&m.sender_id!==me.id&&!m.deleted?`<div class="sender">${esc(m.sender_name)}</div>`:''}
         ${m.forwarded&&!m.deleted?`<div class="fwd-label">↪ Forwarded</div>`:''}
-        ${m.reply_to&&!m.deleted?`<div class="quote"><b>${esc(m.reply_to.sender_id===me.id?'You':m.reply_to.sender_name)}</b><span>${esc(msgSnippet(m.reply_to))}</span></div>`:''}
-        ${!m.deleted&&m.type==='image'?`<img src="${esc(m.media_url)}" alt="Photo">`:''}
-        ${!m.deleted&&m.type==='voice'?voiceBubbleHTML(m,c):''}
-        ${m.deleted?'This message was deleted':(m.type!=='voice'&&m.content?esc(m.content):'')}
-        <span class="meta">${m.starred_by_me?'<span class="star-ic">★</span> ':''}${fmtTime(m.created_at)} ${m.sender_id===me.id?tickHTML(m.tick):''}</span>
+        ${m.reply_to&&!m.deleted?`<div class="quote"><b>${esc(m.reply_to.sender_id===me.id?'You':m.reply_to.sender_name)}</b><span>${esc(quoteText(m))}</span></div>`:''}
+        ${!m.deleted&&isE2E(m)&&!m._plain?`<i>🔒 Encrypted message — cannot decrypt on this device. It was sent before this phone/computer was linked, or to another device. Open it on the device that received it.</i>`:''}
+        ${!m.deleted&&msgType(m)==='image'&&msgMedia(m)?`<img src="${esc(msgMedia(m))}" alt="Photo">`:''}
+        ${!m.deleted&&msgType(m)==='voice'&&msgMedia(m)?voiceBubbleHTML(m,c):''}
+        ${m.deleted?'This message was deleted':(msgType(m)!=='voice'&&msgContent(m)?esc(msgContent(m)):'')}
+        <span class="meta">${isE2E(m)?'<span class="lock-ic" title="End-to-end encrypted">🔒</span> ':''}${m.starred_by_me?'<span class="star-ic">★</span> ':''}${fmtTime(m.created_at)} ${m.sender_id===me.id?tickHTML(m.tick):''}</span>
         ${!m.deleted&&m.reactions&&m.reactions.length?`<div class="reaction-chips">${m.reactions.map(r=>
           `<span class="reaction-chip ${r.mine?'mine':''}" title="${esc(r.users.map(u=>u.display_name).join(', '))}">${r.emoji}${r.count>1?' '+r.count:''}</span>`).join('')}</div>`:''}
       </div>`).join('')+'<div style="clear:both"></div>';
@@ -2412,6 +2810,23 @@ async function forwardSheet(m){if(!requireOnline('forward messages'))return;
   let users=[];
   try{const d=await api('/api/users?q=');users=d.users||[];}catch(e){}
   const doForward=async body=>{try{
+      if(isE2E(m)){
+        if(!m._plain){toast('This encrypted message cannot be read on this device, so it cannot be forwarded from here.');return;}
+        let targetId=body.target_conversation_id;
+        if(!targetId){const cd=await api('/api/conversations',
+          {method:'POST',body:{user_id:body.user_id},offlineWhat:'forward messages'});
+          targetId=cd.conversation.id;}
+        await refresh(false);
+        const targetConv=conversations.find(x=>x.id===targetId);
+        const payload={type:m._plain.type,
+          content:(targetConv&&targetConv.is_group?'↪ Forwarded\n':'')+(m._plain.content||''),
+          media_url:m._plain.media_url||''};
+        if(targetConv&&targetConv.is_group)
+          toast('Groups are not end-to-end encrypted yet, so this forward is plain there.');
+        await sendMessageTo(targetId,payload,
+          {voice_duration:m.voice_duration,voice_peaks:m.voice_peaks});
+        closeSheet();toast('Message forwarded.');await refresh(false);
+        openConv(targetId);return;}
       const d=await api(`/api/conversations/${currentConv}/messages/${m.id}/forward`,
         {method:'POST',body,offlineWhat:'forward messages'});
       closeSheet();toast('Message forwarded.');await refresh(false);
@@ -2437,11 +2852,28 @@ async function forwardSheet(m){if(!requireOnline('forward messages'))return;
       doForward({user_id:el.dataset.fwdUser}));};
   draw('');
   const inp=$('#fwdQ');if(inp)inp.oninput=()=>draw(inp.value.trim().toLowerCase());}
+async function sendMessageTo(convId,body,extra){
+  if(!requireOnline('send messages'))throw offlineError('send messages');
+  let conv=conversations.find(x=>x.id===convId)||
+    (currentConvObj&&currentConvObj.id===convId?currentConvObj:null);
+  if(!conv){await refresh(false);conv=conversations.find(x=>x.id===convId);}
+  let out=body;
+  if(conv&&!conv.is_group&&['text','image','voice'].includes(body.type)){
+    const envelope=await encryptPayload(conv,
+      {type:body.type,content:body.content||'',media_url:body.media_url||''});
+    if(envelope)out={type:'e2e',e2e:envelope,
+      voice_duration:(extra&&extra.voice_duration)||body.voice_duration||null,
+      voice_peaks:(extra&&extra.voice_peaks)||body.voice_peaks||[]};
+    // No envelope = other person has no key yet (or no WebCrypto here):
+    // send plain; the chat banner already says "Not encrypted yet".
+  }
+  const d=await api(`/api/conversations/${convId}/messages`,
+    {method:'POST',body:out,offlineWhat:'send messages'});
+  return d;}
 async function sendMessage(body){
   if(!requireOnline('send messages'))throw offlineError('send messages');
   if(replyTo)body={...body,reply_to_id:replyTo.id};
-  await api(`/api/conversations/${currentConv}/messages`,
-    {method:'POST',body,offlineWhat:'send messages'});
+  await sendMessageTo(currentConv,body);
   clearReply();clearDraft();await loadMessages(true);refresh(false);}
 /* ---- WhatsApp-standard voice notes: hold to record ----
 Hold the mic: timer + live waveform bars. Slide left to cancel,
@@ -3134,6 +3566,7 @@ async function newCallSheet(){
 
 
 /* ---------- boot: sign in once, stay signed in ---------- */
+if(!token)document.body.classList.add('no-session');
 (async()=>{
   if(!token)return; // no saved session: login screen (first time / after Sign out)
   if(me){enterApp();} // restored profile: straight into the app, no login flash
@@ -3143,7 +3576,7 @@ async function newCallSheet(){
   updateNetUI();
   try{const d=await api('/api/me');me=d.profile;
     if(me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
-    saveSession();
+    saveSession();ensureE2E();
     if($('#main').classList.contains('hidden'))enterApp();
     else{updateHeaderAvatar();if(tab==='updates')render();}
   }catch(e){if(!me&&e.status!==401){
