@@ -1,5 +1,5 @@
-const CACHE='chatapp-v19-settings-about';
-const ASSETS=['/','/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/assets/favicon.png','/assets/logo.png'];
+const CACHE='chatapp-v20-owner-picture';
+const ASSETS=['/','/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/assets/favicon.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
