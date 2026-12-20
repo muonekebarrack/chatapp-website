@@ -65,15 +65,20 @@ one device, or sign out all other devices. Each linked computer also
 gets its own encryption device key (above).
 
 Real chat app (not a demo) for people in any country — sign-up screen
-says "Chat with people in any country": sign up (optional phone number
+says "Chat with people in any country": sign up (**phone number required**
 with a country-code selector, default +234 Nigeria, common countries +
-custom +code, so friends anywhere can add you by it), dark WhatsApp-style Chats screen (search pill, All / Unread /
+custom +code — phone is the main identity, so anyone who has your
+number can add you with any name they choose and chat/call you by it,
+no username needed; older accounts without a phone see an "Add your
+phone number" banner and can still use the app), dark WhatsApp-style Chats screen (search pill, All / Unread /
 Favorites / Groups filter chips, pin + favorite chats by press-and-hold,
 green + button), Select contact screen (New group / New contact / New
 community / New event, "Contacts on ChatApp", Message yourself), New
-contact form (first/last name, Add phone number with country-code
-selector, Add username — saved
-contacts link automatically to a ChatApp account by phone or username,
+contact form (first/last name — any name you choose — Add phone number
+with country-code selector, Add username **(optional)** — name + phone
+is enough to save and, if that number is on ChatApp, chat/voice-call/
+video-call straight away; saved contacts link automatically by phone
+first, then username,
 including when the person joins later; unlinked contacts get an Invite
 share/copy of the ChatApp link), 1-on-1 and group chats, image and voice-note messages, sent/delivered/read ticks, online and
 typing indicators, WhatsApp-style 24-hour Status (dark Add status screen
@@ -159,7 +164,8 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 - `profiles` — `id, username, display_name, avatar_url, last_seen_at`
   (plus `about`, the short bio line, `theme` light/dark/system returned only to its owner, privacy fields
   `privacy_last_seen` / `privacy_photo` / `privacy_about`
-  (everyone|nobody) and `read_receipts` (bool, reciprocal), and optional `phone` in normalized
+  (everyone|nobody) and `read_receipts` (bool, reciprocal), and `phone` (required at signup;
+  older accounts may have none and are prompted to add it) in normalized
   international form, e.g. +234…; phone is only returned to its owner,
   never in user lists; older records without them still work)
 - `conversations` — `id, is_group, title, created_at`
@@ -229,7 +235,7 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 ## How it works
 
 - Auth: sign up once (account stored server-side) with username + password
-  (scrypt-hashed), optional phone/profile photo, session token valid
+  (scrypt-hashed), required phone, optional profile photo, session token valid
   1 year with sliding refresh on use — sign in once and stay signed in
   when leaving/reopening the app or installed PWA; only explicit
   Sign out (or a year of no use) asks for login again. The token +

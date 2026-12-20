@@ -29,6 +29,10 @@ function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'
   else if(/^0\d{10}$/.test(v))v='+234'+v.slice(1); // Nigerian local number
   else if(/^234\d{10}$/.test(v))v='+'+v;
   else if(/^\d{7,15}$/.test(v))v='+'+v;
+  // People often write +234 (0)803… / +44 (0)7700…: drop the trunk 0
+  // after the country code for countries that use one.
+  const trunk=v.match(/^\+(234|233|254|27|44|237|225|221|20|251|255|256|260|263|244|212|213|223|226|227|229|228|231|232|224|250|258|267|264|265|243|242|241|235|249|218|216|92|880|62|63|49|33|34|353|351|90|86|82|61|64)0(\d+)$/);
+  if(trunk)v='+'+trunk[1]+trunk[2];
   return /^\+[1-9]\d{7,14}$/.test(v)?v:null;}
 // Privacy settings (Version 1): last seen/online, profile photo and
 // About can be Everyone or Nobody; read receipts can be off (reciprocal:
@@ -45,7 +49,7 @@ const publicProfile=(p,selfId)=>{if(!p)return null;
   return{id:p.id,username:p.username,display_name:p.display_name,
   avatar_url:(isSelf||priv.photo==='everyone')?(p.avatar_url||''):'',
   about:(isSelf||priv.about==='everyone')?(p.about||''):'',
-  ...(isSelf?{phone:p.phone||'',theme:p.theme||'dark',privacy:priv,
+  ...(isSelf?{phone:p.phone||'',needs_phone:!p.phone,theme:p.theme||'dark',privacy:priv,
     has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash}:{}),
   ...(selfId&&!isSelf?{blocked_by_me:blockedBy(selfId,p.id)}:{}),
   has_e2e_key:db.device_keys.some(k=>k.user_id===p.id),
@@ -300,15 +304,26 @@ const server=http.createServer(async(req,res)=>{
      if(pw.length<6)return json(res,400,{error:'Password must be at least 6 characters.'});
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
      if(db.profiles.some(x=>x.username===username))return json(res,409,{error:'That username is taken. Choose another.'});
-     let phone='';if(b.phone){phone=normalizePhone(b.phone);
-       if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
-       if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account.'});}
+     // Phone number is the main identity (like WhatsApp): it is required
+     // at signup so anyone who has your number can add you by that number
+     // (with any name they choose) and chat/call you — no username needed.
+     if(!String(b.phone||'').trim())
+       return json(res,400,{error:'Enter your phone number with country code. People who have your number can add you and chat you by it.'});
+     const phone=normalizePhone(b.phone);
+     if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
+     if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account. Sign in with that account, or use a different number.'});
      const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',privacy_last_seen:'everyone',privacy_photo:'everyone',privacy_about:'everyone',read_receipts:true,last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      const cred={user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)};
      db.credentials.push(cred);
-     const recoveryCode=setRecoveryCode(cred);save();
+     const recoveryCode=setRecoveryCode(cred);
+     // Connect saved contacts that were waiting for this phone number
+     // (or username): they can chat/call this person straight away now.
+     for(const c of db.contacts)if(!c.linked_user_id&&
+       ((c.phone&&c.phone===phone)||(c.username&&c.username===username))){
+       c.linked_user_id=prof.id;c.updated_at=now();}
+     save();
      presence.set(prof.id,Date.now());
      // recovery_code is returned ONCE here for the user to save; only its
      // hash is stored, so it can never be shown again.
@@ -414,17 +429,26 @@ const server=http.createServer(async(req,res)=>{
        if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
          return json(res,400,{error:'Profile photo is too large or not an image.'});
        me.avatar_url=b.avatar_url||'';}
-     if(b.phone!==undefined){if(!String(b.phone||'').trim())me.phone='';
+     if(b.phone!==undefined){if(!String(b.phone||'').trim()){
+         // Existing accounts without a phone can still use the app (the
+         // UI prompts them to add one), but once a number is on the
+         // account it stays — it is how people find/chat this person.
+         if(me.phone)return json(res,400,{error:'Your phone number is needed so people can add and chat you by it. You can change it, but not remove it.'});
+         me.phone='';}
        else{const phone=normalizePhone(b.phone);
          if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
          if(db.profiles.some(x=>x.id!==me.id&&x.phone&&x.phone===phone))
            return json(res,409,{error:'That phone number is already on another ChatApp account.'});
-         me.phone=phone;}}
+         me.phone=phone;
+         // Anyone who saved this number as a contact connects now.
+         for(const c of db.contacts)if(c.owner_id!==me.id&&!c.linked_user_id&&c.phone===phone){
+           c.linked_user_id=me.id;c.updated_at=now();}}}
      save();return json(res,200,{profile:publicProfile(me,me.id)});}
    if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
      // Username search works worldwide; phone search matches the full
      // international number (+44…, +1…) exactly without exposing it.
-     const qPhone=(q.startsWith('+')||q.startsWith('00')||/^0\d{10}$/.test(q.replace(/[\s\-().]/g,'')))
+     const qDigits=q.replace(/[\s\-().]/g,'');
+     const qPhone=(q.startsWith('+')||q.startsWith('00')||/^\d{7,15}$/.test(qDigits))
        ?normalizePhone(q):null;
      const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q)||(qPhone&&x.phone===qPhone))).slice(0,200).map(x=>publicProfile(x,me.id));
      return json(res,200,{users});}
@@ -433,10 +457,13 @@ const server=http.createServer(async(req,res)=>{
      return{id:c.id,first_name:c.first_name,last_name:c.last_name,
        name:((c.first_name||'')+' '+(c.last_name||'')).trim(),phone:c.phone||'',username:c.username||'',
        linked_user_id:linked?linked.id:null,on_chatapp:!!linked,
+       matched_by:linked?((c.phone&&linked.phone===c.phone)?'phone':'username'):null,
        profile:linked?publicProfile(linked,me.id):null,created_at:c.created_at,updated_at:c.updated_at||c.created_at};};
+   // Phone number is the main identity: match by phone first; username
+   // is only an optional extra way to find the person.
    const matchContact=(phone,username)=>{
-     if(username){const u=db.profiles.find(x=>x.username===username);if(u)return u;}
      if(phone){const u=db.profiles.find(x=>x.phone&&x.phone===phone);if(u)return u;}
+     if(username){const u=db.profiles.find(x=>x.username===username);if(u)return u;}
      return null;};
    const parseContact=b=>{
      const first=String(b.first_name||'').trim().slice(0,60);
@@ -445,8 +472,8 @@ const server=http.createServer(async(req,res)=>{
        if(!phone)return{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'};}
      let username=String(b.username||'').trim().replace(/^@+/,'').toLowerCase();
      if(username&&!/^[a-z0-9_]{3,24}$/.test(username))return{error:'Username: 3-24 letters, numbers or underscore.'};
-     if(!first)return{error:'Enter the first name.'};
-     if(!phone&&!username)return{error:'Add a phone number or a username.'};
+     if(!first)return{error:'Enter a name — any name you want to save this person with.'};
+     if(!phone&&!username)return{error:'Add their phone number. Username is optional.'};
      const linked=matchContact(phone,username);
      return{first_name:first,last_name:last,phone,username,linked_user_id:linked?linked.id:null};};
    const dupContact=(fields,excludeId)=>db.contacts.find(c=>c.owner_id===me.id&&c.id!==excludeId&&(
@@ -456,9 +483,13 @@ const server=http.createServer(async(req,res)=>{
    if(p==='/api/contacts'&&req.method==='GET'){
      // Re-match saved contacts: the person may have joined ChatApp since.
      let changed=false;
-     for(const c of db.contacts)if(c.owner_id===me.id&&!c.linked_user_id){
+     for(const c of db.contacts)if(c.owner_id===me.id){
+       // Phone first: (re)link to whoever is on ChatApp with the saved
+       // number — including someone who joined after the contact was
+       // saved. Username only links when there is no phone match.
        const linked=matchContact(c.phone,c.username);
-       if(linked){c.linked_user_id=linked.id;c.updated_at=now();changed=true;}}
+       if(linked&&c.linked_user_id!==linked.id){
+         c.linked_user_id=linked.id;c.updated_at=now();changed=true;}}
      if(changed)save();
      const list=db.contacts.filter(c=>c.owner_id===me.id).map(contactView)
        .sort((a,b)=>a.name.localeCompare(b.name));
