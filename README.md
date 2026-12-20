@@ -1,4 +1,4 @@
-# ChatApp — Version 2 Part 1 (calls) on Version 1
+# ChatApp — Version 2 (calls + end-to-end encryption + desktop sync) on Version 1
 
 **Version 2 Part 1 is voice + video calls** (1-on-1, WebRTC): tap the
 phone/video icon in a 1-on-1 chat, call from a contact or chat menu, or
@@ -19,9 +19,50 @@ history when they open it. Calls use Google public STUN; some
 networks/countries also need a **TURN relay** or the call may not
 connect — configure `TURN_URL` / `TURN_USERNAME` / `TURN_CREDENTIAL`
 environment variables to add one (a TURN server may cost money; none is
-purchased here). Group calls are not included yet. End-to-end encryption
-and multi-device desktop sync are **later Version 2 parts, not built
-yet** — do not claim them.
+purchased here). Group calls are not included yet.
+
+**Version 2 Part 2 is end-to-end encryption for 1-on-1 chats + desktop
+sync.** Each device (phone or computer browser) makes its own ECDH
+P-256 keypair with WebCrypto; the private key never leaves that device
+(IndexedDB non-extractable where the browser supports it; a weaker
+localStorage-JWK fallback, labelled in Settings, where it does not),
+and only the public key is uploaded (`device_keys`). Sending a 1-on-1
+text, photo or voice note encrypts the payload on the sender's device
+with a random AES-GCM content key, wrapped for every device of the
+other person and every device of the sender — so a linked computer can
+read what the phone sent, if it was linked before the message was sent.
+The server stores **ciphertext only** (`type: e2e` envelope) and cannot
+read it. The chat shows "🔒 Messages are end-to-end encrypted", each
+encrypted bubble carries a lock, and tapping the person's name →
+**Verify encryption** shows safety numbers (fingerprints of both
+device keys) to compare outside ChatApp; a new device key for a known
+person triggers a key-change warning in the chat. Replies quote the
+locally decrypted text, reactions/star work as before, forwarding an
+encrypted message decrypts it on your device and sends a fresh copy
+(re-encrypted to a 1-on-1 chat), and chat search matches the decrypted
+local view. **Honest E2E scope:** groups, channels and status are
+**not** end-to-end encrypted yet and are labelled that way in the UI —
+never claim a lock there. If the other person has no device key yet
+(old version), messages fall back to plain with a clear "Not encrypted
+yet" banner until they update. A brand-new phone/browser is a new
+device: old encrypted messages that were not wrapped for it show
+"cannot decrypt on this device" — there is no key backup yet, by
+design (a weak backup would weaken the encryption). Message metadata
+(who/when, voice-note duration/waveform, ticks, reactions) is still
+visible to the server; the content is not. Old plaintext messages
+still display as before.
+
+**Desktop sync:** on a wide screen ChatApp becomes two panes — chat
+list/tabs on the left, the open conversation on the right, with a
+welcome placeholder when no chat is open; Updates, Communities and
+Calls remain usable in the left pane. Sign in on a computer browser
+with the same account and chats, contacts, status and call history
+sync from the server by polling; login stays persistent on desktop
+too, Enter sends and Shift+Enter makes a new line. **Linked devices**
+(Profile/Settings or Menu) lists every signed-in session with device
+name, sign-in and last-active times, marks "this device", can remove
+one device, or sign out all other devices. Each linked computer also
+gets its own encryption device key (above).
 
 Real chat app (not a demo) for people in any country — sign-up screen
 says "Chat with people in any country": sign up (optional phone number
@@ -127,8 +168,11 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   `favorite` / `archived` / `muted_until` chat preferences; a new message
   clears `archived` for everyone; a 1-member conversation is the
   "Message yourself" self-chat)
-- `messages` — `id, conversation_id, sender_id, type (text|image|voice),
-  content, media_url, created_at` (plus `reply_to_id` for quoted replies,
+- `messages` — `id, conversation_id, sender_id, type (text|image|voice|e2e),
+  content, media_url, created_at` (for `e2e` 1-on-1 messages `content` /
+  `media_url` are empty and `e2e` holds the envelope
+  `{v, iv, ciphertext, sender_device_id, sender_public_key_jwk, wraps[]}`
+  — ciphertext only, the server cannot read it; plus `reply_to_id` for quoted replies,
   `deleted`/`deleted_at` for delete-for-everyone, `forwarded` /
   `forwarded_from_name`, and for voice notes `voice_duration`,
   `voice_peaks` (waveform bars) and `listened_by` (user ids who played
@@ -165,10 +209,15 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 - `events` — `id, owner_id, title, description, starts_at, created_at`
   (basic events from Select contact → New event, listed in Communities;
   only the owner can delete)
+- `device_keys` — `id, user_id, device_id, label, public_key_jwk
+  (EC P-256), created_at, updated_at` (one record per linked
+  phone/computer browser, newest 8 kept per account; private keys never
+  leave the device and are never stored here)
 - Extra: `credentials` (user_id, username, salt, password_hash, plus
   `recovery_salt` / `recovery_hash` / `recovery_created_at` for the
   single-use recovery code — only hashes are stored, never the plain
-  password or code; kept separate from profiles), `sessions` (hashed token, user_id, expires_at),
+  password or code; kept separate from profiles), `sessions` (id, hashed token, user_id, device_label, created_at,
+  last_used_at, expires_at — drives Linked devices list/revoke),
   `channels`, `channel_followers`, `channel_posts`, `channel_reads`
   (channel_id, user_id, last_read_at — drives channel unread badges).
 - Presence (online) and typing indicators are kept in server memory.
@@ -213,7 +262,8 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   restriction anywhere (a Nigerian local 0803… number is still understood
   as +234 for convenience).
 - Live updates use simple polling every ~2 seconds (messages, ticks, typing,
-  online). Robust and simple; no WebSocket server needed.
+  online). Robust and simple; no WebSocket server needed. The same
+  polling is what syncs a signed-in computer with the phone.
 - Chat image/voice and profile/channel photos are data URLs with size
   limits (profile ~0.5 MB, chat/channel ~1.4 MB).
 - **Status media is different:** photos are compressed/resized in the
@@ -253,7 +303,15 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   (may cost money; without TURN some networks/countries may fail to
   connect). No group calls yet, and no push notification when the app is
   fully closed — that call shows as Missed in history.
-- **Later Version 2 parts (not built yet):** end-to-end encryption
-  (Signal Protocol; currently TLS on the deployed https link + strict
-  server authorization), multi-device desktop syncing, phone OTP
-  sign-in. Do not claim these.
+- **Version 2 Part 2 (built):** end-to-end encryption for **1-on-1
+  chats only** (ECDH P-256 per device + AES-GCM envelope; safety
+  numbers + key-change warning; groups/channels/status remain
+  server-readable and are labelled not encrypted; a person with no
+  device key yet falls back to plain with a "Not encrypted yet" banner;
+  a brand-new device cannot decrypt old messages that were not wrapped
+  for it, and there is no encrypted key backup yet) and desktop sync
+  (two-pane wide layout, same-account sign-in on a computer, polling
+  sync, Linked devices list with remove / sign-out-others). This is a
+  per-device static-key design, not the Signal double-ratchet protocol:
+  if a device's private key were stolen, past messages wrapped for that
+  device could be read. Phone OTP sign-in is still not built.

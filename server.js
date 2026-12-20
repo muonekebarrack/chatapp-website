@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[],device_keys:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -48,6 +48,7 @@ const publicProfile=(p,selfId)=>{if(!p)return null;
   ...(isSelf?{phone:p.phone||'',theme:p.theme||'dark',privacy:priv,
     has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash}:{}),
   ...(selfId&&!isSelf?{blocked_by_me:blockedBy(selfId,p.id)}:{}),
+  has_e2e_key:db.device_keys.some(k=>k.user_id===p.id),
   last_seen_at:(isSelf||priv.last_seen==='everyone')?p.last_seen_at:null,
   online:(isSelf||priv.last_seen==='everyone')&&Date.now()-(presence.get(p.id)||0)<ONLINE_MS};};
 
@@ -117,10 +118,24 @@ function noteFailedAttempt(key,max){const a=attempts.get(key)||{n:0,until:0};
 // asks for login again. Only explicit logout (or expiry after a year of
 // no use at all) ends a session. Tokens are still stored hashed only.
 const SESSION_MS=365*24*3600*1000;
-function makeSession(userId){const token=crypto.randomBytes(32).toString('hex');
+function deviceLabel(req,bodyLabel){
+  const given=String(bodyLabel||'').trim().slice(0,80);
+  if(given)return given;
+  const ua=String((req&&req.headers&&req.headers['user-agent'])||'');
+  const os=/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'Mac'
+    :/Android/i.test(ua)?'Android phone':/iPhone|iPad/i.test(ua)?'iPhone/iPad'
+    :/Linux/i.test(ua)?'Linux':'this device';
+  const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome'
+    :/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'browser';
+  return br+' on '+os;}
+function makeSession(userId,req,bodyLabel){const token=crypto.randomBytes(32).toString('hex');
   db.sessions=db.sessions.filter(s=>new Date(s.expires_at)>new Date());
-  db.sessions.push({token_hash:crypto.createHash('sha256').update(token).digest('hex'),user_id:userId,
+  db.sessions.push({id:id(),token_hash:crypto.createHash('sha256').update(token).digest('hex'),user_id:userId,
+    device_label:deviceLabel(req,bodyLabel),
     created_at:now(),last_used_at:now(),expires_at:new Date(Date.now()+SESSION_MS).toISOString()});save();return token;}
+function currentSession(req){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return null;
+  const h=crypto.createHash('sha256').update(t).digest('hex');
+  return db.sessions.find(x=>x.token_hash===h&&new Date(x.expires_at)>new Date())||null;}
 function authUser(req){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return null;
   const h=crypto.createHash('sha256').update(t).digest('hex');
   const s=db.sessions.find(x=>x.token_hash===h&&new Date(x.expires_at)>new Date());if(!s)return null;
@@ -129,8 +144,14 @@ function authUser(req){const t=(req.headers.authorization||'').replace(/^Bearer\
   // Existing (e.g. old 30-day) sessions are extended the same way.
   // Only write when expiry actually moves by a day or more, so the
   // 2-second polling does not rewrite the DB on every request.
+  let dirty=false;
+  if(!s.id){s.id=id();dirty=true;}
+  if(!s.device_label){s.device_label=deviceLabel(req);dirty=true;}
+  if(!s.last_used_at||Date.now()-new Date(s.last_used_at).getTime()>5*60*1000){
+    s.last_used_at=now();dirty=true;}
   if(new Date(s.expires_at).getTime()<Date.now()+SESSION_MS-24*3600*1000){
-    s.expires_at=new Date(Date.now()+SESSION_MS).toISOString();s.last_used_at=now();save();}
+    s.expires_at=new Date(Date.now()+SESSION_MS).toISOString();s.last_used_at=now();dirty=true;}
+  if(dirty)save();
   presence.set(p.id,Date.now());p.last_seen_at=now();return p;}
 const membersOf=cid=>db.conversation_members.filter(m=>m.conversation_id===cid);
 const isMember=(cid,uid)=>membersOf(cid).some(m=>m.user_id===uid);
@@ -162,14 +183,17 @@ function replyPreview(m){if(!m.reply_to_id)return null;
   const orig=db.messages.find(x=>x.id===m.reply_to_id&&x.conversation_id===m.conversation_id);
   if(!orig)return null;const sender=profileById(orig.sender_id);
   return{id:orig.id,sender_id:orig.sender_id,sender_name:sender?sender.display_name:'',type:orig.type,
-    content:orig.deleted?'This message was deleted':orig.content,deleted:!!orig.deleted};}
+    content:orig.deleted?'This message was deleted':orig.type==='e2e'?'🔒 Encrypted message':orig.content,
+    deleted:!!orig.deleted};}
 function publicMessage(m,viewerId){const sender=profileById(m.sender_id);
   return{id:m.id,conversation_id:m.conversation_id,sender_id:m.sender_id,sender_name:sender?sender.display_name:'',
-    type:m.type,content:m.deleted?'This message was deleted':m.content,media_url:m.deleted?'':m.media_url,
+    type:m.type,content:m.deleted?'This message was deleted':m.type==='e2e'?'':m.content,
+    media_url:m.deleted||m.type==='e2e'?'':m.media_url,
+    e2e:(!m.deleted&&m.type==='e2e'&&m.e2e)?m.e2e:null,
     created_at:m.created_at,tick:tickFor(m),reply_to_id:m.reply_to_id||null,reply_to:replyPreview(m),deleted:!!m.deleted,
     forwarded:!!m.forwarded,forwarded_from_name:m.forwarded_from_name||'',
-    voice_duration:(m.type==='voice'&&m.voice_duration)?m.voice_duration:null,
-    voice_peaks:(m.type==='voice'&&Array.isArray(m.voice_peaks))?m.voice_peaks:[],
+    voice_duration:((m.type==='voice'||m.type==='e2e')&&m.voice_duration)?m.voice_duration:null,
+    voice_peaks:((m.type==='voice'||m.type==='e2e')&&Array.isArray(m.voice_peaks))?m.voice_peaks:[],
     voice_listened_by_me:!!(viewerId&&Array.isArray(m.listened_by)&&m.listened_by.includes(viewerId)),
     voice_listened:!!(Array.isArray(m.listened_by)&&m.listened_by.some(uid=>uid!==m.sender_id)),
     reactions:m.deleted?[]:reactionsFor(m,viewerId),
@@ -190,11 +214,24 @@ function conversationView(conv,me){const mem=membersOf(conv.id);
     pinned:!!(myMem&&myMem.pinned),favorite:!!(myMem&&myMem.favorite),
     archived:!!(myMem&&myMem.archived),muted,muted_until:muted?myMem.muted_until:null,
     other_user_id:otherId,blocked_by_me:!!(otherId&&blockedBy(me.id,otherId)),
+    // E2E is 1-on-1 only for now. Groups/channels/status stay
+    // server-readable and the UI must not claim a lock there.
+    e2e_supported:!conv.is_group&&!!otherId&&db.device_keys.some(k=>k.user_id===otherId),
+    e2e_device_count:otherId?db.device_keys.filter(k=>k.user_id===otherId).length:0,
     members:mem.map(m=>{const mp=profileById(m.user_id);
       const hideRead=m.user_id!==me.id&&(!privacyOf(mp).read_receipts||!privacyOf(me).read_receipts);
       return{...publicProfile(mp,me.id),role:m.role,
         last_read_at:hideRead?null:m.last_read_at};}),
     last_message:last?publicMessage(last,me.id):null,unread};}
+
+// ---- Version 2 Part 2: end-to-end encryption (1-on-1) + desktop sync ----
+// 1-on-1 text/photo/voice payloads are encrypted on the sender's device
+// (ECDH P-256 per device + AES-GCM envelope) and stored here as
+// ciphertext only. Groups, channels and status are NOT end-to-end
+// encrypted yet and remain server-readable; the UI labels them honestly.
+// Desktop sync: the same account signs in on a computer browser, chats /
+// contacts / status / call history sync from this server by polling, and
+// Settings lists linked devices (sessions) with revoke / sign-out-others.
 
 // ---- Version 2 Part 1: 1-on-1 voice/video calls (WebRTC) ----
 // Signaling (offer/answer/ICE candidates) is relayed through this server
@@ -275,7 +312,7 @@ const server=http.createServer(async(req,res)=>{
      presence.set(prof.id,Date.now());
      // recovery_code is returned ONCE here for the user to save; only its
      // hash is stored, so it can never be shown again.
-     return json(res,201,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id),
+     return json(res,201,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
        recovery_code:recoveryCode});}
    if(p==='/api/auth/login'&&req.method==='POST'){const b=await body(req);
      const username=String(b.username||'').trim().toLowerCase();
@@ -288,7 +325,7 @@ const server=http.createServer(async(req,res)=>{
        return json(res,401,{error:'Wrong username or password.'});}
      attempts.delete(key);const prof=profileById(cred.user_id);
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
-     return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id)});}
+     return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id)});}
    if(p==='/api/auth/forgot-password'&&req.method==='POST'){const b=await body(req);
      const identifier=String(b.identifier||b.username||'').trim();
      const newPw=String(b.new_password||b.password||'');
@@ -313,7 +350,7 @@ const server=http.createServer(async(req,res)=>{
      // that session then stays signed in (sign in once) as usual.
      db.sessions=db.sessions.filter(s=>s.user_id!==prof.id);save();
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
-     return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id),
+     return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
        recovery_code:recoveryCode,
        message:'Password reset. Save your new recovery code — the old one no longer works.'});}
    const me=authUser(req);
@@ -500,9 +537,67 @@ const server=http.createServer(async(req,res)=>{
          const view=conversationView(conv,me);
          return{starred_at:x.created_at,conversation_id:conv.id,
            conversation_title:view.title,is_group:conv.is_group,
+           other_user_id:view.other_user_id,
            message:publicMessage(msg,me.id)};})
        .filter(Boolean);
      return json(res,200,{starred:list});}
+   // ---- Version 2 Part 2: device keys (E2E) + linked devices ----
+   // Each phone/computer browser makes its own ECDH P-256 keypair.
+   // The private key never leaves that device; only the public key is
+   // uploaded here so other people can encrypt messages to this device.
+   const deviceKeyView=k=>({device_id:k.device_id,label:k.label||'',
+     public_key_jwk:k.public_key_jwk,created_at:k.created_at,updated_at:k.updated_at});
+   if(p==='/api/devices/key'&&req.method==='POST'){const b=await body(req);
+     const deviceId=String(b.device_id||'').trim().slice(0,80);
+     const jwk=b.public_key_jwk||{};
+     const b64=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{20,120}$/.test(v);
+     if(!deviceId||jwk.kty!=='EC'||jwk.crv!=='P-256'||!b64(jwk.x)||!b64(jwk.y))
+       return json(res,400,{error:'That device key could not be saved.'});
+     const clean={kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y};
+     let rec=db.device_keys.find(k=>k.user_id===me.id&&k.device_id===deviceId);
+     if(rec){rec.public_key_jwk=clean;rec.label=String(b.label||rec.label||'').slice(0,80);
+       rec.updated_at=now();}
+     else{rec={id:id(),user_id:me.id,device_id:deviceId,
+       label:String(b.label||'').slice(0,80),public_key_jwk:clean,
+       created_at:now(),updated_at:now()};db.device_keys.push(rec);}
+     // Keep the newest 8 devices per account so envelopes stay small.
+     const mine=db.device_keys.filter(k=>k.user_id===me.id)
+       .sort((a,b2)=>b2.updated_at.localeCompare(a.updated_at));
+     if(mine.length>8){const drop=new Set(mine.slice(8).map(k=>k.id));
+       db.device_keys=db.device_keys.filter(k=>!drop.has(k.id));}
+     save();return json(res,200,{device:deviceKeyView(rec),
+       devices:db.device_keys.filter(k=>k.user_id===me.id).map(deviceKeyView)});}
+   if(p==='/api/devices/keys'&&req.method==='GET'){
+     const targetId=String(url.searchParams.get('user_id')||me.id);
+     const target=profileById(targetId);
+     if(!target)return json(res,404,{error:'Person not found.'});
+     if(target.id!==me.id&&blockBetween(me.id,target.id))
+       return json(res,403,{error:'You cannot message this person.'});
+     return json(res,200,{user_id:target.id,
+       devices:db.device_keys.filter(k=>k.user_id===target.id).map(deviceKeyView)});}
+   const sessionView=(sess,cur)=>({id:sess.id,device_label:sess.device_label||'this device',
+     created_at:sess.created_at,last_used_at:sess.last_used_at||sess.created_at,
+     expires_at:sess.expires_at,current:!!(cur&&sess.id===cur.id)});
+   if(p==='/api/sessions'&&req.method==='GET'){
+     const cur=currentSession(req);
+     const list=db.sessions.filter(x=>x.user_id===me.id&&new Date(x.expires_at)>new Date())
+       .sort((a,b)=>String(b.last_used_at||b.created_at).localeCompare(String(a.last_used_at||a.created_at)))
+       .map(x=>sessionView(x,cur));
+     return json(res,200,{sessions:list});}
+   if(p==='/api/sessions/revoke-others'&&req.method==='POST'){
+     const cur=currentSession(req);
+     const before=db.sessions.length;
+     db.sessions=db.sessions.filter(x=>x.user_id!==me.id||(cur&&x.id===cur.id));
+     save();return json(res,200,{ok:true,revoked:before-db.sessions.length});}
+   const sessMatch=p.match(/^\/api\/sessions\/([\w-]+)$/);
+   if(sessMatch&&req.method==='DELETE'){
+     const cur=currentSession(req);
+     const target=db.sessions.find(x=>x.id===sessMatch[1]&&x.user_id===me.id);
+     if(!target)return json(res,404,{error:'Device not found.'});
+     if(cur&&target.id===cur.id)
+       return json(res,400,{error:'This is the device you are using. Use Sign out to leave here.'});
+     db.sessions=db.sessions.filter(x=>x.id!==target.id);save();
+     return json(res,200,{ok:true,revoked:1});}
    // ---- conversations ----
    if(p==='/api/conversations'&&req.method==='GET'){
      // fetching the list marks messages delivered to me
@@ -561,7 +656,7 @@ const server=http.createServer(async(req,res)=>{
      const msg=db.messages.find(m=>m.id===(delMatch[2]||delMatch[1])&&(!delMatch[2]||m.conversation_id===delMatch[1]));
      if(!msg||!isMember(msg.conversation_id,me.id))return json(res,404,{error:'Message not found.'});
      if(msg.sender_id!==me.id)return json(res,403,{error:'You can only delete your own messages.'});
-     msg.deleted=true;msg.content='';msg.media_url='';msg.deleted_at=now();
+     msg.deleted=true;msg.content='';msg.media_url='';msg.e2e=null;msg.deleted_at=now();
      db.reactions=db.reactions.filter(r=>r.message_id!==msg.id);save();
      return json(res,200,{message:publicMessage(msg,me.id)});}
    // ---- reactions / star / forward on one message ----
@@ -573,7 +668,7 @@ const server=http.createServer(async(req,res)=>{
      if(msg.deleted)return json(res,400,{error:'This message was deleted.'});
      const otherMem=!conv.is_group?membersOf(conv.id).find(m=>m.user_id!==me.id):null;
      if(msgAction[3]==='listened'&&req.method==='POST'){
-       if(msg.type!=='voice')return json(res,400,{error:'That is not a voice note.'});
+       if(msg.type!=='voice'&&!(msg.type==='e2e'&&msg.voice_duration))return json(res,400,{error:'That is not a voice note.'});
        if(msg.sender_id!==me.id){msg.listened_by=Array.isArray(msg.listened_by)?msg.listened_by:[];
          if(!msg.listened_by.includes(me.id)){msg.listened_by.push(me.id);save();}}
        return json(res,200,{message:publicMessage(msg,me.id)});}
@@ -604,6 +699,9 @@ const server=http.createServer(async(req,res)=>{
        if(!want)db.starred=db.starred.filter(x=>!(x.user_id===me.id&&x.message_id===msg.id));
        save();return json(res,200,{starred:want,message:publicMessage(msg,me.id)});}
      if(msgAction[3]==='forward'&&req.method==='POST'){const b=await body(req);
+       // The server cannot read or re-wrap an E2E message. The client
+       // decrypts it locally and sends a fresh (re-encrypted) copy.
+       if(msg.type==='e2e')return json(res,400,{error:'Encrypted messages are forwarded from your phone, not the server.'});
        let target=null;
        if(b.target_conversation_id){
          target=db.conversations.find(c=>c.id===b.target_conversation_id);
@@ -658,8 +756,35 @@ const server=http.createServer(async(req,res)=>{
          typing:typingUsers});}
      if(convMatch[2]==='messages'&&req.method==='POST'){const b=await body(req);
        const type=b.type;
-       if(!['text','image','voice'].includes(type))return json(res,400,{error:'Invalid message type.'});
-       const content=String(b.content||'').trim().slice(0,4000);
+       if(!['text','image','voice','e2e'].includes(type))return json(res,400,{error:'Invalid message type.'});
+       // End-to-end encrypted 1-on-1 message: the client encrypts the
+       // payload (text / photo / voice data) with a random AES-GCM key
+       // and wraps that key for each recipient+sender device using
+       // ECDH P-256. The server stores ciphertext only and cannot read
+       // it. Groups are NOT end-to-end encrypted yet, so e2e is refused
+       // there instead of faking a lock.
+       let e2e=null;
+       if(type==='e2e'){
+         if(conv.is_group)return json(res,400,{error:'Group chats are not end-to-end encrypted yet.'});
+         const env=b.e2e;
+         const b64=v=>typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v);
+         if(!env||env.v!==1||!b64(env.iv)||env.iv.length>64||
+            !b64(env.ciphertext)||env.ciphertext.length>2800000||
+            !Array.isArray(env.wraps)||!env.wraps.length||env.wraps.length>16||
+            !env.sender_public_key_jwk||env.sender_public_key_jwk.kty!=='EC'||
+            env.sender_public_key_jwk.crv!=='P-256'||
+            !b64(env.sender_public_key_jwk.x)||!b64(env.sender_public_key_jwk.y))
+           return json(res,400,{error:'That encrypted message could not be sent. Please try again.'});
+         for(const w of env.wraps){
+           if(!w||typeof w.user_id!=='string'||typeof w.device_id!=='string'||
+              !b64(w.iv)||w.iv.length>64||!b64(w.wrapped_key)||w.wrapped_key.length>512)
+             return json(res,400,{error:'That encrypted message could not be sent. Please try again.'});}
+         e2e={v:1,iv:env.iv,ciphertext:env.ciphertext,
+           sender_device_id:String(env.sender_device_id||'').slice(0,80),
+           sender_public_key_jwk:{kty:'EC',crv:'P-256',x:env.sender_public_key_jwk.x,y:env.sender_public_key_jwk.y},
+           wraps:env.wraps.map(w=>({user_id:w.user_id,device_id:String(w.device_id).slice(0,80),
+             iv:w.iv,wrapped_key:w.wrapped_key}))};}
+       const content=type==='e2e'?'':String(b.content||'').trim().slice(0,4000);
        if(type==='text'&&!content)return json(res,400,{error:'Write a message first.'});
        if(type==='image'&&!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],2000000)||type==='image'&&!b.media_url)
          return json(res,400,{error:'Image is too large or not an image.'});
@@ -674,9 +799,9 @@ const server=http.createServer(async(req,res)=>{
            return json(res,403,{error:blockedBy(me.id,otherMem.user_id)
              ?'You blocked this person. Unblock them to send a message.'
              :'You cannot message this person.'});}
-       const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type,content,media_url:type==='text'?'':b.media_url,created_at:now(),reply_to_id:replyToId,deleted:false,
-         voice_duration:type==='voice'&&Number.isFinite(Number(b.voice_duration))?Math.max(0,Math.min(3600,Number(b.voice_duration))):null,
-         voice_peaks:type==='voice'&&Array.isArray(b.voice_peaks)?b.voice_peaks.slice(0,80).map(v=>Math.max(0,Math.min(1,Number(v)||0))):[],
+       const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type,content,media_url:(type==='text'||type==='e2e')?'':b.media_url,e2e,created_at:now(),reply_to_id:replyToId,deleted:false,
+         voice_duration:(type==='voice'||type==='e2e')&&Number.isFinite(Number(b.voice_duration))?Math.max(0,Math.min(3600,Number(b.voice_duration))):null,
+         voice_peaks:(type==='voice'||type==='e2e')&&Array.isArray(b.voice_peaks)?b.voice_peaks.slice(0,80).map(v=>Math.max(0,Math.min(1,Number(v)||0))):[],
          listened_by:[]};
        db.messages.push(msg);
        // A new message unarchives the chat for everyone (WhatsApp-like).
