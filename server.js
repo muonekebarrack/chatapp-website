@@ -81,7 +81,8 @@ const publicProfile=(p,selfId)=>{if(!p)return null;
   avatar_url:(isSelf||priv.photo==='everyone')?(p.avatar_url||''):'',
   about:(isSelf||priv.about==='everyone')?(p.about||''):'',
   ...(isSelf?{phone:p.phone||'',needs_phone:!p.phone,theme:p.theme||'dark',privacy:priv,
-    has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash}:{}),
+    has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash,
+    ...securityQuestionInfo(db.credentials.find(c=>c.user_id===p.id))}:{}),
   ...(selfId&&!isSelf?{blocked_by_me:blockedBy(selfId,p.id)}:{}),
   has_e2e_key:db.device_keys.some(k=>k.user_id===p.id),
   last_seen_at:(isSelf||priv.last_seen==='everyone')?p.last_seen_at:null,
@@ -142,6 +143,39 @@ function verifySecret(given,salt,hashHex){
 const verifyPassword=(cred,pw)=>!!cred&&verifySecret(pw,cred.salt,cred.password_hash);
 const verifyRecoveryCode=(cred,code)=>!!cred&&
   verifySecret(normalizeRecoveryCode(code),cred.recovery_salt,cred.recovery_hash);
+// ---- security question (favorite color / food) replaces recovery code ----
+// Muoneke asked for no code again: to change a forgotten password the
+// user answers their own question, e.g. "What is your favorite color?"
+// or "What is your favorite food?". Only a scrypt hash of the normalized
+// answer (trim, lowercase, collapse spaces) is stored, never the answer.
+const SECURITY_QUESTIONS={
+  favorite_color:'What is your favorite color?',
+  favorite_food:'What is your favorite food?',
+  favorite_animal:'What is your favorite animal?',
+  favorite_city:'What is your favorite city?'};
+const normalizeSecurityAnswer=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+function securityQuestionInfo(cred){
+  const key=cred&&SECURITY_QUESTIONS[cred.security_question]&&cred.security_answer_hash
+    ?cred.security_question:null;
+  return{has_security_question:!!key,needs_security_question:!key,
+    security_question:key,security_question_text:key?SECURITY_QUESTIONS[key]:''};}
+function setSecurityQuestion(cred,question,answer){
+  cred.security_question=question;
+  cred.security_answer_salt=crypto.randomBytes(16).toString('hex');
+  cred.security_answer_hash=hashPassword(normalizeSecurityAnswer(answer),cred.security_answer_salt);
+  cred.security_question_set_at=now();}
+const verifySecurityAnswer=(cred,answer)=>!!cred&&!!cred.security_answer_hash&&
+  verifySecret(normalizeSecurityAnswer(answer),cred.security_answer_salt,cred.security_answer_hash);
+function validSecurityInput(b){
+  const question=String((b&&b.security_question)||'').trim();
+  const answer=normalizeSecurityAnswer(b&&b.security_answer);
+  if(!SECURITY_QUESTIONS[question])
+    return{error:'Choose your security question: your favorite color or your favorite food.',code:'security_question_needed'};
+  if(answer.length<2)
+    return{error:'Enter your answer. Choose an answer only you know, and do not share it.',code:'security_answer_needed'};
+  if(answer.length>80)
+    return{error:'That answer is too long. Keep it short so you can remember it.',code:'security_answer_too_long'};
+  return{question,answer};}
 function setPassword(cred,pw){cred.salt=crypto.randomBytes(16).toString('hex');
   cred.password_hash=hashPassword(pw,cred.salt);cred.password_changed_at=now();}
 // Rate limiting shared by login / reset / password changes.
@@ -407,12 +441,17 @@ const server=http.createServer(async(req,res)=>{
      const phone=normalizePhone(b.phone);
      if(!phone)return json(res,400,{error:'That phone number does not look correct. Enter it with country code, for example +234 801 234 5678 or +44 7700 900123.',code:'bad_phone'});
      if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:PHONE_TAKEN_MSG,code:'phone_taken'});
+     // No recovery code: the user picks a security question (favorite
+     // color / favorite food) and answer, used to reset a forgotten
+     // password. Answer is stored hashed only.
+     const sec=validSecurityInput(b);
+     if(sec.error)return json(res,400,{error:sec.error,code:sec.code});
      const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',privacy_last_seen:'everyone',privacy_photo:'everyone',privacy_about:'everyone',read_receipts:true,last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      const cred={user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)};
+     setSecurityQuestion(cred,sec.question,sec.answer);
      db.credentials.push(cred);
-     const recoveryCode=setRecoveryCode(cred);
      // Connect saved contacts that were waiting for this phone number
      // (or username): they can chat/call this person straight away now.
      for(const c of db.contacts)if(!c.linked_user_id&&
@@ -420,10 +459,7 @@ const server=http.createServer(async(req,res)=>{
        c.linked_user_id=prof.id;c.updated_at=now();}
      save();
      presence.set(prof.id,Date.now());
-     // recovery_code is returned ONCE here for the user to save; only its
-     // hash is stored, so it can never be shown again.
-     return json(res,201,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
-       recovery_code:recoveryCode});}
+     return json(res,201,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id)});}
    if(p==='/api/auth/login'&&req.method==='POST'){const b=await body(req);
      // One field knows everything: username (any case, optional @) or
      // phone number in any format. Exact helpful errors, rate-limited.
@@ -441,6 +477,22 @@ const server=http.createServer(async(req,res)=>{
      attempts.delete(key);const prof=prof0;
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
      return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id)});}
+   if(p==='/api/auth/forgot-password/question'&&req.method==='POST'){const b=await body(req);
+     // Step 1 of forgot password: show the account's own security
+     // question (favorite color / food) so the user can answer it.
+     const identifier=String(b.identifier||b.username||'').trim();
+     if(!identifier)return json(res,400,{error:'Enter your username or phone number.',code:'identifier_needed'});
+     const prof=profileByIdentifier(identifier,b.country_code);
+     const key='resetq|'+(req.socket.remoteAddress||'')+'|'+(prof?prof.id:normalizeUsername(identifier));
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
+     if(!prof){noteFailedAttempt(key,10);
+       return json(res,404,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+     const cred=db.credentials.find(c=>c.user_id===prof.id);
+     const info=securityQuestionInfo(cred);
+     if(!info.has_security_question)
+       return json(res,409,{error:'This account has no favorite color/food question yet. Sign in with your password, then set it in Settings. If you cannot sign in, create a new account with a different number.',code:'no_security_question'});
+     return json(res,200,{username:prof.username,security_question:info.security_question,
+       question:info.security_question_text});}
    if(p==='/api/auth/forgot-password'&&req.method==='POST'){const b=await body(req);
      const identifier=String(b.identifier||b.username||'').trim();
      const newPw=String(b.new_password||b.password||'');
@@ -449,29 +501,45 @@ const server=http.createServer(async(req,res)=>{
      const username=normalizeUsername(identifier);
      const prof=profileByIdentifier(identifier,b.country_code);
      const key='reset|'+(req.socket.remoteAddress||'')+'|'+(prof?prof.id:(phone||username));
-     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
      const cred=prof?db.credentials.find(c=>c.user_id===prof.id):null;
-     // Generic error: never reveal whether the username/phone exists, or
-     // whether the account simply has no recovery code yet.
-     if(!cred||!verifyRecoveryCode(cred,b.recovery_code)){
-       if(!cred)hashPassword(normalizeRecoveryCode(b.recovery_code),'chatapp-dummy-salt');
+     if(!prof||!cred){hashPassword(normalizeSecurityAnswer(b.security_answer),'chatapp-dummy-salt');
        noteFailedAttempt(key,5);
-       return json(res,401,{error:'That username/phone or recovery code is not correct. Check them and try again.'});}
+       return json(res,401,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+     if(!securityQuestionInfo(cred).has_security_question)
+       return json(res,409,{error:'This account has no favorite color/food question yet. Sign in with your password, then set it in Settings.',code:'no_security_question'});
+     if(!verifySecurityAnswer(cred,b.security_answer)){
+       noteFailedAttempt(key,5);
+       return json(res,401,{error:'That answer is not correct. Think of the answer you chose when you created your account and try again.',code:'wrong_security_answer'});}
      attempts.delete(key);
      setPassword(cred,newPw);
-     const recoveryCode=setRecoveryCode(cred); // old code is single-use: now dead
      // Sign out every other phone; this reset signs in fresh below, and
      // that session then stays signed in (sign in once) as usual.
      db.sessions=db.sessions.filter(s=>s.user_id!==prof.id);save();
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
      return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
-       recovery_code:recoveryCode,
-       message:'Password reset. Save your new recovery code — the old one no longer works.'});}
+       message:'Password changed. You stay signed in on this phone.'});}
    const me=authUser(req);
    if(!me)return json(res,401,{error:'Login needed.'});
    if(p==='/api/auth/logout'&&req.method==='POST'){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
      const h=crypto.createHash('sha256').update(t).digest('hex');
      db.sessions=db.sessions.filter(s=>s.token_hash!==h);save();return json(res,200,{ok:true});}
+   if(p==='/api/auth/security-question'&&req.method==='POST'){const b=await body(req);
+     // Set/change the favorite color/food question. This is also how
+     // existing accounts (from the recovery-code days, or with no
+     // question yet) set theirs. Requires the current password.
+     const sec=validSecurityInput(b);
+     if(sec.error)return json(res,400,{error:sec.error,code:sec.code});
+     const key='securityq|'+me.id;
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
+     const cred=db.credentials.find(c=>c.user_id===me.id);
+     if(!cred||!verifyPassword(cred,String(b.password||b.current_password||''))){
+       noteFailedAttempt(key,5);
+       return json(res,401,{error:'Your current password is not correct.',code:'wrong_password'});}
+     attempts.delete(key);
+     setSecurityQuestion(cred,sec.question,sec.answer);save();
+     return json(res,200,{ok:true,profile:publicProfile(me,me.id),
+       message:'Your favorite question is saved. Use it if you forget your password.'});}
    if(p==='/api/auth/recovery-code'&&req.method==='POST'){const b=await body(req);
      // Generate/regenerate the recovery code (also how existing users who
      // signed up before recovery codes get their first one). Requires the

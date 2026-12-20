@@ -107,7 +107,7 @@ after another, tap left/right to go back/forward, hold to pause, views
 pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
 Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
-sign out, **Change password**, and **Recovery code** generate/regenerate), reply-to-message quotes, delete-for-everyone on your own
+sign out, **Change password**, and **favorite color/food question** set/change), reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. **Message
 reactions** (❤️ 👍 😂 😮 😢 🙏 — tap again to remove, tap another to
 change, counts under the bubble, text/photo/voice, groups too),
@@ -247,9 +247,11 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   phone/computer browser, newest 8 kept per account; private keys never
   leave the device and are never stored here)
 - Extra: `credentials` (user_id, username, salt, password_hash, plus
-  `recovery_salt` / `recovery_hash` / `recovery_created_at` for the
-  single-use recovery code — only hashes are stored, never the plain
-  password or code; kept separate from profiles), `sessions` (id, hashed token, user_id, device_label, created_at,
+  `security_question` + `security_answer_salt` /
+  `security_answer_hash` for the favorite color/food question — only
+  hashes are stored, never the plain password or answer; older
+  `recovery_*` fields may remain on old records but are no longer used
+  by the UI; kept separate from profiles), `sessions` (id, hashed token, user_id, device_label, created_at,
   last_used_at, expires_at — drives Linked devices list/revoke),
   `channels`, `channel_followers`, `channel_posts`, `channel_reads`
   (channel_id, user_id, last_read_at — drives channel unread badges).
@@ -282,23 +284,21 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   rate-limited, the identifier stays filled and is remembered on the
   device, and the password field has a show/hide eye plus Caps Lock /
   stray-space warnings. Forgot password accepts the same identifier
-  forms (its error stays generic for recovery-code safety).
-- **Forgot password / account recovery:** at signup the user is shown one
-  strong recovery code (`XXXX-XXXX-XXXX-XXXX`) once, with Copy + "I have
-  saved my recovery code" confirmation before entering the app; only its
-  scrypt hash is stored. **Forgot password?** on the sign-in screen takes
-  username or phone + recovery code + new password, signs out other
-  phones, issues a **new** single-use code (old code dies), and signs in
-  fresh — after saving the new code the user stays signed in as usual.
-  Existing users (signed up before recovery codes) create/regenerate a
-  code in Profile/Settings with their current password; Settings also
-  has Change password (current + new; this phone stays signed in, other
-  phones are signed out). Reset/change/regenerate attempts are
-  rate-limited and reset errors are generic (they never reveal whether
-  the username/phone exists). **No email/SMS OTP** — those cost money,
-  so the recovery code is the reset method and the UI says so plainly;
-  if a user loses both password and recovery code the account cannot be
-  recovered and they must create a new account.
+  forms, then shows the account's favorite color/food question.
+- **Forgot password / favorite question (no code):** at signup the user
+  chooses a security question — **What is your favorite color?** or
+  **What is your favorite food?** (favorite animal/city also offered) —
+  and an answer; only a scrypt hash of the normalized answer (trim,
+  lowercase, collapse spaces) is stored. **Forgot password?** on the
+  sign-in screen takes username or phone, shows that account's
+  question, then answer + new password signs out other phones and signs
+  in fresh, staying signed in as usual. Wrong answers get a plain
+  error and attempts are rate-limited. Existing accounts with no
+  question are prompted in-app (banner + Profile/Settings) to set it
+  with their current password; Settings can also change the question/
+  answer. The UI says plainly: choose an answer only you know, and do
+  not share it. There is no recovery code in the UI anymore and no
+  email/SMS OTP.
 - **Worldwide use:** phone fields (signup, Profile/Settings, New contact)
   have a country-code selector (Nigeria +234 default, Ghana +233, Kenya
   +254, South Africa +27, UK +44, US/Canada +1, India +91 and many more,
@@ -327,7 +327,7 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   channel, contact and event action (contacts are owner-only; another
   user's contact id returns 404); user content is escaped in the UI;
   login, password-reset and password-change attempts are rate-limited;
-  session tokens, passwords and recovery codes are stored hashed only. A phone
+  session tokens, passwords and security answers are stored hashed only. A phone
   number can belong to only one account (signup/profile refuse duplicates).
 
 ## Honest limits
