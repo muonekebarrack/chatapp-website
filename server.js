@@ -5,7 +5,8 @@ const PORT=process.env.PORT||3000;
 const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data');
 const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
-fs.mkdirSync(DATA_DIR,{recursive:true});
+const MEDIA_DIR=path.join(DATA_DIR,'media');
+fs.mkdirSync(MEDIA_DIR,{recursive:true});
 const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],channels:[],channel_followers:[],channel_posts:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
@@ -19,6 +20,29 @@ function json(res,code,obj){res.writeHead(code,{'Content-Type':'application/json
 function body(req){return new Promise((resolve,reject)=>{let s='';req.on('data',c=>{s+=c;if(s.length>3500000){reject(new Error('too large'));req.destroy();}});req.on('end',()=>{try{resolve(s?JSON.parse(s):{});}catch{reject(new Error('bad json'));}});});}
 const profileById=uid=>db.profiles.find(p=>p.id===uid);
 const publicProfile=p=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
+
+const STATUS_MAX_BYTES=80*1024*1024; // 80 MB per status video/media file
+const STATUS_MIME={ 'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','image/gif':'.gif',
+  'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','video/3gpp':'.3gp',
+  'audio/webm':'.webm','audio/ogg':'.ogg','audio/mp4':'.m4a','audio/mpeg':'.mp3','audio/wav':'.wav','audio/x-m4a':'.m4a','audio/aac':'.aac'};
+function statusMediaType(mime){return mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':'voice';}
+function statusView(st){return{id:st.id,user_id:st.user_id,
+  media_url:st.media_file?('/media/'+st.media_file):(st.media_url||''),
+  media_type:st.media_type||(st.media_url?'image':'text'),
+  caption:st.caption||'',text:st.text||'',background:st.background||'',
+  text_overlay:st.text_overlay||'',created_at:st.created_at,expires_at:st.expires_at,
+  profile:publicProfile(profileById(st.user_id))};}
+function cleanupExpiredStatuses(){const t=now();let changed=false;
+  db.statuses=db.statuses.filter(st=>{if(st.expires_at>t)return true;
+    changed=true;
+    if(st.media_file){try{fs.unlinkSync(path.join(MEDIA_DIR,path.basename(st.media_file)));}catch{}}
+    return false;});
+  if(changed)save();return changed;}
+setInterval(()=>{try{cleanupExpiredStatuses();}catch{}},30*60*1000).unref();
+function makeStatus(me,fields){const st={id:id(),user_id:me.id,media_url:'',media_file:'',media_type:'text',
+  caption:'',text:'',background:'',text_overlay:'',...fields,created_at:now(),
+  expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
+  db.statuses.push(st);save();return st;}
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
 function makeSession(userId){const token=crypto.randomBytes(32).toString('hex');
   db.sessions=db.sessions.filter(s=>new Date(s.expires_at)>new Date());
@@ -184,19 +208,57 @@ const server=http.createServer(async(req,res)=>{
        typing.get(conv.id).set(me.id,Date.now()+4000);return json(res,200,{ok:true});}
      return json(res,404,{error:'Not found.'});}
    // ---- statuses (24 hours) ----
-   if(p==='/api/statuses'&&req.method==='GET'){const t=now();
-     const list=db.statuses.filter(s=>s.expires_at>t)
-       .map(s=>({...s,profile:publicProfile(profileById(s.user_id))}))
+   if(p==='/api/statuses'&&req.method==='GET'){cleanupExpiredStatuses();
+     const list=db.statuses.map(statusView)
        .sort((a,b)=>b.created_at.localeCompare(a.created_at));
      return json(res,200,{statuses:list});}
+   // Raw binary upload for status photo/video/voice/music: streams to disk,
+   // so normal phone videos are not squeezed into base64 JSON.
+   if(p==='/api/statuses/upload'&&req.method==='POST'){
+     cleanupExpiredStatuses();
+     const mime=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+     const ext=STATUS_MIME[mime];
+     if(!ext){req.resume();return json(res,400,{error:'Please choose a photo, video or voice recording for your status.'});}
+     const dec=v=>{try{return decodeURIComponent(String(v||''));}catch{return String(v||'');}};
+     const caption=dec(req.headers['x-status-caption']).trim().slice(0,500); // optional
+     const textOverlay=dec(req.headers['x-status-text-overlay']).trim().slice(0,200);
+     const background=dec(req.headers['x-status-background']).trim().slice(0,40);
+     const filename=id()+ext;
+     const dest=path.join(MEDIA_DIR,filename);
+     const out=fs.createWriteStream(dest);
+     let size=0,failed=false;
+     await new Promise(resolve=>{
+       req.on('data',c=>{size+=c.length;
+         if(size>STATUS_MAX_BYTES&&!failed){failed=true;out.destroy();
+           try{fs.unlinkSync(dest);}catch{}}
+         else if(!failed)out.write(c);});
+       req.on('end',()=>{if(!failed)out.end(()=>resolve());else resolve();});
+       req.on('error',()=>{failed=true;out.destroy();try{fs.unlinkSync(dest);}catch{}resolve();});
+     });
+     if(failed||size===0){try{fs.unlinkSync(dest);}catch{}
+       return json(res,failed?413:400,{error:failed
+         ?'This one is bigger than 80 MB. Please choose a shorter video (under 80 MB) and it will post.'
+         :'That file did not come through. Please choose it again.'});}
+     const st=makeStatus(me,{media_file:filename,media_type:statusMediaType(mime),
+       caption,text_overlay:textOverlay,background});
+     return json(res,201,{status:statusView(st)});}
    if(p==='/api/statuses'&&req.method==='POST'){const b=await body(req);
-     const caption=String(b.caption||'').trim().slice(0,500);
-     if(!caption&&!b.media_url)return json(res,400,{error:'Write something or add a photo for your status.'});
-     if(!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],2000000))
-       return json(res,400,{error:'Status photo is too large or not an image.'});
-     const st={id:id(),user_id:me.id,media_url:b.media_url||'',caption,created_at:now(),
-       expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
-     db.statuses.push(st);save();return json(res,201,{status:{...st,profile:publicProfile(me)}});}
+     cleanupExpiredStatuses();
+     const caption=String(b.caption||'').trim().slice(0,500); // always optional
+     const text=String(b.text||'').trim().slice(0,700);
+     const background=String(b.background||'').trim().slice(0,40);
+     const textOverlay=String(b.text_overlay||'').trim().slice(0,200);
+     // Text status (coloured background) — caption not needed.
+     if(text&&!b.media_url){
+       const st=makeStatus(me,{media_type:'text',caption,text,background,text_overlay:textOverlay});
+       return json(res,201,{status:statusView(st)});}
+     // Backward-compatible small data-URL photo status; caption optional.
+     if(b.media_url){
+       if(!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],6000000))
+         return json(res,400,{error:'Please choose a photo for your status, or post it from the gallery so it can be prepared for posting.'});
+       const st=makeStatus(me,{media_url:b.media_url,media_type:'image',caption,background,text_overlay:textOverlay});
+       return json(res,201,{status:statusView(st)});}
+     return json(res,400,{error:'Write something, or choose a photo, video or voice recording for your status.'});}
    // ---- channels / broadcasts ----
    const channelView=ch=>({id:ch.id,owner_id:ch.owner_id,title:ch.title,description:ch.description,created_at:ch.created_at,
      owner:publicProfile(profileById(ch.owner_id)),
@@ -240,6 +302,32 @@ const server=http.createServer(async(req,res)=>{
      return json(res,200,{groups,channels:chans});}
    return json(res,404,{error:'Not found.'});
   }
+  // ---- status media files (unguessable uuid names; statuses are visible
+  // to signed-in ChatApp users, same as the status list) ----
+  if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){
+    cleanupExpiredStatuses();
+    const name=path.basename(decodeURIComponent(p.slice(7)));
+    if(!/^[\w-]+\.(jpg|png|webp|gif|mp4|webm|mov|3gp|ogg|m4a|mp3|wav|aac)$/.test(name))
+      {res.writeHead(404);return res.end('Not found');}
+    const full=path.join(MEDIA_DIR,name);
+    if(!fs.existsSync(full)){res.writeHead(404);return res.end('Not found');}
+    const ext=path.extname(name).toLowerCase();
+    const type={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif',
+      '.mp4':'video/mp4','.webm':'video/webm','.mov':'video/quicktime','.3gp':'video/3gpp',
+      '.ogg':'audio/ogg','.m4a':'audio/mp4','.mp3':'audio/mpeg','.wav':'audio/wav','.aac':'audio/aac'}[ext]||'application/octet-stream';
+    const size=fs.statSync(full).size;
+    const range=req.headers.range&&String(req.headers.range).match(/bytes=(\d*)-(\d*)/);
+    res.setHeader('Content-Type',type);res.setHeader('Accept-Ranges','bytes');
+    res.setHeader('Cache-Control','private, max-age=86400');
+    if(range){const start=range[1]?parseInt(range[1],10):0;
+      const end=range[2]?Math.min(parseInt(range[2],10),size-1):size-1;
+      if(start>end){res.writeHead(416);return res.end();}
+      res.writeHead(206,{'Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':end-start+1});
+      if(req.method==='HEAD')return res.end();
+      return fs.createReadStream(full,{start,end}).pipe(res);}
+    res.writeHead(200,{'Content-Length':size});
+    if(req.method==='HEAD')return res.end();
+    return fs.createReadStream(full).pipe(res);}
   // ---- static ----
   let file=p==='/'?'/index.html':decodeURIComponent(p);
   const full=path.normalize(path.join(PUB,file));
@@ -249,6 +337,6 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream',
     'Cache-Control':['/index.html','/sw.js','/manifest.webmanifest'].includes(file)?'no-store, no-cache, must-revalidate':'public, max-age=604800'});
   fs.createReadStream(full).pipe(res);
- }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That file is too large.':'Something went wrong. Please try again.'});}
+ }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That one is too big to send here. Please choose a smaller one.':'Something went wrong. Please try again.'});}
 });
 server.listen(PORT,()=>console.log(`ChatApp listening on ${PORT}`));

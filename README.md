@@ -2,7 +2,9 @@
 
 Real chat app (not a demo): sign up, find people by username, 1-on-1 and group
 chats, image and voice-note messages, sent/delivered/read ticks, online and
-typing indicators, 24-hour Status updates, and Channels/Broadcasts with
+typing indicators, WhatsApp-style 24-hour Status (dark Add status screen
+with Text/Music/Layout/Voice, Camera + gallery, dark editor with optional
+caption, photo/video/voice/music/text/layout statuses), and Channels/Broadcasts with
 followers. Profile/Settings (display name, About line, photo, install help,
 sign out), reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. Communities lists the groups and channels you belong to.
@@ -62,7 +64,10 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   content, media_url, created_at` (plus `reply_to_id` for quoted replies and
   `deleted`/`deleted_at` for delete-for-everyone; older records still work)
 - `statuses` — `id, user_id, media_url, caption, expires_at`
-  (plus `created_at`; expires 24 hours after posting)
+  (plus `created_at`, `media_type` text|image|video|voice, `media_file`,
+  `text`, `background`, `text_overlay`; caption is always optional;
+  expires exactly 24 hours after posting, then the record and its media
+  file are deleted)
 - Extra: `credentials` (user_id, username, salt, password_hash — kept separate
   from profiles), `sessions` (hashed token, user_id, expires_at),
   `channels`, `channel_followers`, `channel_posts`.
@@ -79,8 +84,17 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   OTP.
 - Live updates use simple polling every ~2 seconds (messages, ticks, typing,
   online). Robust and simple; no WebSocket server needed.
-- Media is sent as data URLs with size limits: profile photo ~0.5 MB,
-  image/voice/status/channel photo ~1.4 MB each.
+- Chat image/voice and profile/channel photos are data URLs with size
+  limits (profile ~0.5 MB, chat/channel ~1.4 MB).
+- **Status media is different:** photos are compressed/resized in the
+  browser (max ~1600px JPEG) and photo/video/voice/music statuses upload
+  as raw files streamed to `$DATA_DIR/media/` (default `./data/media/`),
+  up to **80 MB per status**, served at `/media/<uuid>.<ext>` with range
+  support for video. Normal phone photos/videos post without a
+  "file is large" rejection; only a file over 80 MB is refused, with a
+  plain message saying the 80 MB maximum. Posting is optimistic: the
+  status shows in Updates immediately with "Posting… %", then posted,
+  with tap-to-retry if the connection fails.
 - Security: authorization checked on every conversation, message, status and
   channel action; user content is escaped in the UI; auth attempts are
   rate-limited; session tokens are stored hashed.
@@ -93,8 +107,14 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   real database, before relying on it for many users.
 - One server instance only (presence/typing are in memory; JSON file writes
   are not safe across multiple instances).
-- Media lives inside the JSON database as data URLs — fine for Version 1,
-  move to file/object storage as usage grows.
+- Chat media lives inside the JSON database as data URLs; status media
+  lives as files under `$DATA_DIR/media/`. On trial hosting without a
+  volume both can be wiped by a redeploy — attach a Railway volume and
+  set `DATA_DIR` to it before relying on statuses/chats for many users.
+  Status media filenames are unguessable UUIDs; anyone with the exact
+  link can open that one status file (statuses are visible to all
+  signed-in ChatApp users in Version 1 — there is no contacts-only
+  privacy list yet, the "Status (Contacts)" pill is the audience label).
 - **Version 2 (not in Version 1):** voice/video calls (WebRTC or a managed
   SDK like LiveKit/Agora — may cost money), end-to-end encryption (Signal
   Protocol; Version 1 uses TLS on the deployed https link + strict server
