@@ -16,6 +16,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* Sign in once: if this phone already has a saved session, show the
+app shell straight away instead of flashing the login screen. The saved
+profile is restored by the main script and validated in the background;
+only a real 401 from the server (or explicit Sign out) clears it. */
+try{if(localStorage.getItem('chatapp_token'))document.documentElement.classList.add('has-session');}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--teal:#077a6b;--teal2:#00a884;--green:#1ebe5d;--bubble:#dcf7c5;--bg:#fff;--muted:#667781;--line:#e6eaeb;--chatbg:#ece5dd;--ink:#111b21}
@@ -24,6 +29,8 @@ body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;back
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,textarea{font:inherit}
 .hidden{display:none!important}
+html.has-session #auth{display:none!important}
+html.has-session #main{display:block!important}
 /* auth */
 #auth{padding:36px 24px}
 #auth .logo{width:84px;height:84px;border-radius:22px;display:block;margin:8px auto 14px}
@@ -235,6 +242,7 @@ nav.bottom button.active .ic{background:#d9fdd3}
       <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
+      <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
     </form>
     <p class="switch" id="authSwitch">New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button></p>
   </section>
@@ -360,17 +368,43 @@ const VERIFIED_ICON='<svg class="verified" viewBox="0 0 24 24" aria-label="Chann
 const CHAN_COLORS=['#7c5cd6','#1d7fd1','#0aa37e','#e07b39','#d64570','#54656f'];
 function chanColor(title){let h=0;for(const ch of String(title||''))h=(h*31+ch.charCodeAt(0))>>>0;return CHAN_COLORS[h%CHAN_COLORS.length];}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let token=localStorage.getItem('chatapp_token')||'';
-let me=null,tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
+/* Persistent login: token + profile live in localStorage, so closing the
+app/PWA and coming back goes straight into ChatApp. They are cleared ONLY
+by explicit Sign out or a real 401 from the server — never by a network
+error, going offline, hiding the page, or a service-worker update. */
+const TOKEN_KEY='chatapp_token',PROFILE_KEY='chatapp_profile';
+function storedGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+let token=storedGet(TOKEN_KEY)||'';
+let me=null;
+try{const saved=storedGet(PROFILE_KEY);if(token&&saved)me=JSON.parse(saved);}catch(e){me=null;}
+function saveSession(){try{localStorage.setItem(TOKEN_KEY,token);
+  if(me)localStorage.setItem(PROFILE_KEY,JSON.stringify(me));}catch(e){}}
+function clearSession(){token='';me=null;
+  try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(PROFILE_KEY);}catch(e){}
+  document.documentElement.classList.remove('has-session');}
+let tab='chats',conversations=[],currentConv=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-async function api(path,opts={}){const r=await fetch(path,{method:opts.method||'GET',
-  headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
-  body:opts.body?JSON.stringify(opts.body):undefined});
+async function api(path,opts={}){
+  let r;
+  try{r=await fetch(path,{method:opts.method||'GET',
+    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+    body:opts.body?JSON.stringify(opts.body):undefined});}
+  catch(netErr){ // offline / server unreachable: NEVER log the user out
+    const e=new Error('No connection. You are still signed in — check your data and try again.');
+    e.status=0;e.network=true;throw e;}
   const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data.error||'Something went wrong.');
+  if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;
+    // A real 401 on an authenticated call means the session is truly gone
+    // (signed out / expired): only then ask for login again.
+    if(r.status===401&&token&&!path.startsWith('/api/auth/'))sessionEnded();
+    throw e;}
   return data;}
+function sessionEnded(){clearSession();clearInterval(pollTimer);currentConv=null;
+  $('#main').classList.add('hidden');$('#conv').classList.add('hidden');
+  $('#auth').classList.remove('hidden');closeSheet();
+  toast('Please sign in again.');}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
 function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';}
 function avatarHTML(url,name,online){return `<div class="avatar">${url?`<img src="${esc(url)}" alt="">`:esc(initials(name))}${online?'<span class="dot"></span>':''}</div>`;}
@@ -411,9 +445,10 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
       data=await api('/api/auth/signup',{method:'POST',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar}});}
     else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value}});
-    token=data.token;me=data.profile;localStorage.setItem('chatapp_token',token);enterApp();
+    token=data.token;me=data.profile;saveSession();document.documentElement.classList.add('has-session');enterApp();
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
 async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
+  render(); // instant shell from the restored profile, even before/without network
   await refresh();startPolling();}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>{
   if(currentConv)await loadMessages(false);
@@ -427,7 +462,9 @@ function setTab(t){tab=t;currentConv=null;$('#conv').classList.add('hidden');
   render();}
 document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 async function refresh(rerender=true){try{const d=await api('/api/conversations');conversations=d.conversations;
-  if(rerender&&(tab==='chats'||tab==='groups'))render();}catch(e){if(e.message==='Login needed.')logout();}}
+  if(rerender&&(tab==='chats'||tab==='groups'))render();}
+  catch(e){/* 401 already handled in api(); network errors keep the
+    signed-in shell and the poller retries — never force login offline. */}}
 function chatRow(c){return `<button class="row" data-conv="${c.id}">${avatarHTML(c.avatar_url,c.title,c.online)}
   <span class="mid"><span class="name">${esc(c.title)}</span><span class="last" style="display:block">${lastText(c)}</span></span>
   <span class="side"><span class="time ${c.unread?'unread':''}">${fmtTime(c.last_message?c.last_message.created_at:c.created_at)}</span>
@@ -678,7 +715,8 @@ function uploadStatusFile(file,caption,overlay,background,onProgress){
     xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100));};
     xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText);}catch{}
       if(xhr.status>=200&&xhr.status<300)resolve(d);
-      else reject(new Error(d.error||'Status did not post. Please tap retry.'));};
+      else{if(xhr.status===401&&token)sessionEnded();
+        const e=new Error(d.error||'Status did not post. Please tap retry.');e.status=xhr.status;reject(e);}};
     xhr.onerror=()=>reject(new Error('No connection. Your status is saved here — tap retry when data comes back.'));
     xhr.send(file);});}
 async function doPostStatus(draft,caption){
@@ -840,13 +878,16 @@ function profileSheet(){sheet(`
   $('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
   $('#pfSave').onclick=async()=>{try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value};
       const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
-      const d=await api('/api/me',{method:'PATCH',body});me=d.profile;updateHeaderAvatar();
+      const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
       toast('Profile saved.');profileSheet();if(tab==='updates')render();
     }catch(e){toast(e.message);}};}
 $('#menuBtn').onclick=profileSheet;
 $('#ownAvatarBtn').onclick=profileSheet;
-async function logout(){try{await api('/api/auth/logout',{method:'POST'});}catch{}
-  token='';me=null;localStorage.removeItem('chatapp_token');clearInterval(pollTimer);
+async function logout(){ // explicit Sign out: end session on server + this phone
+  const t=token;
+  try{await fetch('/api/auth/logout',{method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+t}});}catch(e){}
+  clearSession();clearInterval(pollTimer);currentConv=null;conversations=[];
   $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();}
 
 /* ---------- conversation ---------- */
@@ -946,9 +987,25 @@ async function toggleRecording(){
     toast('Recording… tap the red button to send.');
   }catch(e){toast('Microphone permission is needed for voice notes.');}}
 
-/* ---------- boot ---------- */
-(async()=>{if(token){try{const d=await api('/api/me');me=d.profile;enterApp();return;}
-  catch{token='';localStorage.removeItem('chatapp_token');}}})();
+/* ---------- boot: sign in once, stay signed in ---------- */
+(async()=>{
+  if(!token)return; // no saved session: login screen (first time / after Sign out)
+  if(me){enterApp();} // restored profile: straight into the app, no login flash
+  // Validate/refresh in the background. Offline or server hiccup keeps the
+  // signed-in shell and polling retries; api() clears the session only on
+  // a real 401.
+  try{const d=await api('/api/me');me=d.profile;saveSession();
+    if($('#main').classList.contains('hidden'))enterApp();
+    else{updateHeaderAvatar();if(tab==='updates')render();}
+  }catch(e){if(!me&&e.status!==401){
+    // Token saved but no cached profile and we are offline: keep the token
+    // and show the app shell; polling/refresh will fill it in when data
+    // returns instead of demanding login.
+    me={id:'',username:'',display_name:'ChatApp',avatar_url:'',about:''};enterApp();}}
+})();
+// Coming back to the app / data returning: refresh, never re-login.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&me)refresh(false);});
+window.addEventListener('online',()=>{if(token&&me)refresh(false);});
 </script>
 </body>
 </html>
