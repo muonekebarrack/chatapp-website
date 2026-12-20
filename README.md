@@ -22,7 +22,27 @@ pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
 Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
 sign out, **Change password**, and **Recovery code** generate/regenerate), reply-to-message quotes, delete-for-everyone on your own
-messages, and chat-list search by name or last message. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (header menu and Profile/Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
+messages, and chat-list search by name or last message. **Message
+reactions** (❤️ 👍 😂 😮 😢 🙏 — tap again to remove, tap another to
+change, counts under the bubble, text/photo/voice, groups too),
+**star messages** (Starred messages screen in menu/Profile, tap to open
+the chat), **forward messages** (text/photo/voice to another chat or
+person, marked Forwarded), **archive chats** (Archived row with count at
+the top of Chats; a new message unarchives the chat), **mute chats**
+(8 hours / 1 week / always; mute icon, grey unread badge, muted chats do
+not count on the Chats nav badge), **block/unblock** (from chat
+long-press, chat menu or tapping the chat header; blocked people cannot
+message you and you cannot message them until unblocked, their status is
+hidden, Blocked contacts list in Profile/Settings), and **Privacy
+settings** (last seen/online, profile photo, About: Everyone/Nobody;
+read receipts on/off — off is reciprocal, no blue ticks sent or seen;
+enforced server-side in every profile/message response). **WhatsApp-
+standard voice notes:** hold the mic to record with timer and live
+waveform bars, slide left to cancel, slide up to lock hands-free, then
+pause/resume, delete or send; playback bubble has sender avatar + mic
+icon, waveform progress (tap waveform to seek), play/pause, 1×/1.5×/2×
+speed, duration, and the mic turns blue once the receiver has listened;
+works 1-on-1 and in groups, online-only guard preserved. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (header menu and Profile/Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
 website. No build step.
@@ -71,17 +91,31 @@ help screen (⬇ button / menu) with these exact steps.
 Tables exactly as specified, plus only the extra tables/fields needed:
 
 - `profiles` — `id, username, display_name, avatar_url, last_seen_at`
-  (plus `about`, the short bio line, `theme` light/dark/system returned only to its owner, and optional `phone` in normalized
+  (plus `about`, the short bio line, `theme` light/dark/system returned only to its owner, privacy fields
+  `privacy_last_seen` / `privacy_photo` / `privacy_about`
+  (everyone|nobody) and `read_receipts` (bool, reciprocal), and optional `phone` in normalized
   international form, e.g. +234…; phone is only returned to its owner,
   never in user lists; older records without them still work)
 - `conversations` — `id, is_group, title, created_at`
 - `conversation_members` — `conversation_id, user_id, role, last_read_at`
   (plus `last_delivered_at` for delivered ticks, and per-user `pinned` /
-  `favorite` chat preferences; a 1-member conversation is the
+  `favorite` / `archived` / `muted_until` chat preferences; a new message
+  clears `archived` for everyone; a 1-member conversation is the
   "Message yourself" self-chat)
 - `messages` — `id, conversation_id, sender_id, type (text|image|voice),
-  content, media_url, created_at` (plus `reply_to_id` for quoted replies and
-  `deleted`/`deleted_at` for delete-for-everyone; older records still work)
+  content, media_url, created_at` (plus `reply_to_id` for quoted replies,
+  `deleted`/`deleted_at` for delete-for-everyone, `forwarded` /
+  `forwarded_from_name`, and for voice notes `voice_duration`,
+  `voice_peaks` (waveform bars) and `listened_by` (user ids who played
+  it — drives the blue listened mic); older records still work)
+- `reactions` — `id, message_id, conversation_id, user_id, emoji,
+  created_at, updated_at` (one reaction per person per message; same
+  emoji again removes it, a different emoji changes it)
+- `starred` — `id, user_id, message_id, conversation_id, created_at`
+  (per-user starred messages)
+- `blocks` — `id, blocker_id, blocked_id, created_at` (1-on-1 messaging,
+  forwarding and reacting are refused both ways while a block exists;
+  statuses are hidden both ways)
 - `statuses` — `id, user_id, media_url, caption, expires_at`
   (plus `created_at`, `media_type` text|image|video|voice, `media_file`,
   `text`, `background`, `text_overlay`, `music_name`; caption is always optional;
@@ -109,7 +143,8 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 - Presence (online) and typing indicators are kept in server memory.
 - Ticks: ✓ sent, ✓✓ delivered (recipient fetched the chat list or is
   online), blue ✓✓ read (from `last_read_at`; in groups, when all other
-  members have read).
+  members have read). Read receipts off (either side) means no blue ticks
+  for that message, and `last_read_at` is hidden from other members.
 
 ## How it works
 
