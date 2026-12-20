@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -19,7 +19,16 @@ const ONLINE_MS=15000;
 function json(res,code,obj){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));}
 function body(req){return new Promise((resolve,reject)=>{let s='';req.on('data',c=>{s+=c;if(s.length>3500000){reject(new Error('too large'));req.destroy();}});req.on('end',()=>{try{resolve(s?JSON.parse(s):{});}catch{reject(new Error('bad json'));}});});}
 const profileById=uid=>db.profiles.find(p=>p.id===uid);
-const publicProfile=p=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
+function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'');if(!v)return'';
+  if(v.startsWith('00'))v='+'+v.slice(2);
+  else if(v.startsWith('+')){}
+  else if(/^0\d{10}$/.test(v))v='+234'+v.slice(1); // Nigerian local number
+  else if(/^234\d{10}$/.test(v))v='+'+v;
+  else if(/^\d{7,15}$/.test(v))v='+'+v;
+  return /^\+[1-9]\d{7,14}$/.test(v)?v:null;}
+const publicProfile=(p,selfId)=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',
+  ...(selfId&&p.id===selfId?{phone:p.phone||''}:{}),
+  last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
 
 const STATUS_MAX_BYTES=80*1024*1024; // 80 MB per status video/media file
 const STATUS_MIME={ 'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','image/gif':'.gif',
@@ -96,10 +105,12 @@ function conversationView(conv,me){const mem=membersOf(conv.id);
   const last=msgs.length?msgs[msgs.length-1]:null;
   const myMem=mem.find(m=>m.user_id===me.id);
   const unread=msgs.filter(m=>m.sender_id!==me.id&&(!myMem.last_read_at||m.created_at>myMem.last_read_at)).length;
-  const title=conv.is_group?conv.title:(others[0]?others[0].display_name:'Chat');
-  const avatar=conv.is_group?'':(others[0]?others[0].avatar_url:'');
-  const online=!conv.is_group&&others[0]?others[0].online:false;
-  return{id:conv.id,is_group:conv.is_group,title,created_at:conv.created_at,avatar_url:avatar,online,
+  const isSelf=!conv.is_group&&mem.length===1&&mem[0].user_id===me.id;
+  const title=conv.is_group?conv.title:isSelf?(me.display_name+' (You)'):(others[0]?others[0].display_name:'Chat');
+  const avatar=conv.is_group?'':isSelf?(me.avatar_url||''):(others[0]?others[0].avatar_url:'');
+  const online=!conv.is_group&&(isSelf||(others[0]?others[0].online:false));
+  return{id:conv.id,is_group:conv.is_group,is_self:isSelf,title,created_at:conv.created_at,avatar_url:avatar,online,
+    pinned:!!(myMem&&myMem.pinned),favorite:!!(myMem&&myMem.favorite),
     members:mem.map(m=>({...publicProfile(profileById(m.user_id)),role:m.role,last_read_at:m.last_read_at})),
     last_message:last?publicMessage(last):null,unread};}
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.xml':'application/xml'};
@@ -119,12 +130,15 @@ const server=http.createServer(async(req,res)=>{
      if(pw.length<6)return json(res,400,{error:'Password must be at least 6 characters.'});
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
      if(db.profiles.some(x=>x.username===username))return json(res,409,{error:'That username is taken. Choose another.'});
-     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),last_seen_at:now()};
+     let phone='';if(b.phone){phone=normalizePhone(b.phone);
+       if(!phone)return json(res,400,{error:'Enter a correct phone number, for example +234 801 234 5678.'});
+       if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account.'});}
+     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      db.credentials.push({user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)});
      presence.set(prof.id,Date.now());
-     return json(res,201,{token:makeSession(prof.id),profile:publicProfile(prof)});}
+     return json(res,201,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id)});}
    if(p==='/api/auth/login'&&req.method==='POST'){const b=await body(req);
      const username=String(b.username||'').trim().toLowerCase();
      const key=(req.socket.remoteAddress||'')+'|'+username;const a=attempts.get(key)||{n:0,until:0};
@@ -137,13 +151,13 @@ const server=http.createServer(async(req,res)=>{
        return json(res,401,{error:'Wrong username or password.'});}
      attempts.delete(key);const prof=profileById(cred.user_id);
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
-     return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof)});}
+     return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id)});}
    const me=authUser(req);
    if(!me)return json(res,401,{error:'Login needed.'});
    if(p==='/api/auth/logout'&&req.method==='POST'){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
      const h=crypto.createHash('sha256').update(t).digest('hex');
      db.sessions=db.sessions.filter(s=>s.token_hash!==h);save();return json(res,200,{ok:true});}
-   if(p==='/api/me'&&req.method==='GET')return json(res,200,{profile:publicProfile(me)});
+   if(p==='/api/me'&&req.method==='GET')return json(res,200,{profile:publicProfile(me,me.id)});
    if((p==='/api/me'&&(req.method==='PATCH'||req.method==='PUT'))||(p==='/api/me/profile'&&req.method==='POST')){
      const b=await body(req);
      // Own profile only: refuse any attempt to target another user or rename username.
@@ -157,10 +171,95 @@ const server=http.createServer(async(req,res)=>{
        if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
          return json(res,400,{error:'Profile photo is too large or not an image.'});
        me.avatar_url=b.avatar_url||'';}
-     save();return json(res,200,{profile:publicProfile(me)});}
+     if(b.phone!==undefined){if(!String(b.phone||'').trim())me.phone='';
+       else{const phone=normalizePhone(b.phone);
+         if(!phone)return json(res,400,{error:'Enter a correct phone number, for example +234 801 234 5678.'});
+         if(db.profiles.some(x=>x.id!==me.id&&x.phone&&x.phone===phone))
+           return json(res,409,{error:'That phone number is already on another ChatApp account.'});
+         me.phone=phone;}}
+     save();return json(res,200,{profile:publicProfile(me,me.id)});}
    if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
-     const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q))).slice(0,30).map(publicProfile);
+     const qPhone=normalizePhone(q);
+     const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q)||(qPhone&&x.phone===qPhone))).slice(0,200).map(x=>publicProfile(x));
      return json(res,200,{users});}
+   // ---- contacts (saved per user; linked to a ChatApp account by phone/username) ----
+   const contactView=c=>{const linked=c.linked_user_id?profileById(c.linked_user_id):null;
+     return{id:c.id,first_name:c.first_name,last_name:c.last_name,
+       name:((c.first_name||'')+' '+(c.last_name||'')).trim(),phone:c.phone||'',username:c.username||'',
+       linked_user_id:linked?linked.id:null,on_chatapp:!!linked,
+       profile:linked?publicProfile(linked):null,created_at:c.created_at,updated_at:c.updated_at||c.created_at};};
+   const matchContact=(phone,username)=>{
+     if(username){const u=db.profiles.find(x=>x.username===username);if(u)return u;}
+     if(phone){const u=db.profiles.find(x=>x.phone&&x.phone===phone);if(u)return u;}
+     return null;};
+   const parseContact=b=>{
+     const first=String(b.first_name||'').trim().slice(0,60);
+     const last=String(b.last_name||'').trim().slice(0,60);
+     let phone='';if(String(b.phone||'').trim()){phone=normalizePhone(b.phone);
+       if(!phone)return{error:'Enter a correct phone number, for example +234 801 234 5678.'};}
+     let username=String(b.username||'').trim().replace(/^@+/,'').toLowerCase();
+     if(username&&!/^[a-z0-9_]{3,24}$/.test(username))return{error:'Username: 3-24 letters, numbers or underscore.'};
+     if(!first)return{error:'Enter the first name.'};
+     if(!phone&&!username)return{error:'Add a phone number or a username.'};
+     const linked=matchContact(phone,username);
+     return{first_name:first,last_name:last,phone,username,linked_user_id:linked?linked.id:null};};
+   const dupContact=(fields,excludeId)=>db.contacts.find(c=>c.owner_id===me.id&&c.id!==excludeId&&(
+     (fields.linked_user_id&&c.linked_user_id===fields.linked_user_id)||
+     (fields.phone&&c.phone===fields.phone)||
+     (fields.username&&c.username===fields.username)));
+   if(p==='/api/contacts'&&req.method==='GET'){
+     // Re-match saved contacts: the person may have joined ChatApp since.
+     let changed=false;
+     for(const c of db.contacts)if(c.owner_id===me.id&&!c.linked_user_id){
+       const linked=matchContact(c.phone,c.username);
+       if(linked){c.linked_user_id=linked.id;c.updated_at=now();changed=true;}}
+     if(changed)save();
+     const list=db.contacts.filter(c=>c.owner_id===me.id).map(contactView)
+       .sort((a,b)=>a.name.localeCompare(b.name));
+     return json(res,200,{contacts:list});}
+   if(p==='/api/contacts'&&req.method==='POST'){const b=await body(req);
+     const fields=parseContact(b);if(fields.error)return json(res,400,{error:fields.error});
+     const dup=dupContact(fields,null);
+     if(dup)return json(res,409,{error:'This person is already in your contacts.',contact:contactView(dup)});
+     const c={id:id(),owner_id:me.id,...fields,created_at:now(),updated_at:now()};
+     db.contacts.push(c);save();return json(res,201,{contact:contactView(c)});}
+   const contactMatch=p.match(/^\/api\/contacts\/([\w-]+)$/);
+   if(contactMatch){const c=db.contacts.find(x=>x.id===contactMatch[1]&&x.owner_id===me.id);
+     if(!c)return json(res,404,{error:'Contact not found.'});
+     if(req.method==='PATCH'||req.method==='PUT'){const b=await body(req);
+       const fields=parseContact({first_name:b.first_name??c.first_name,last_name:b.last_name??c.last_name,
+         phone:b.phone!==undefined?b.phone:c.phone,username:b.username!==undefined?b.username:c.username});
+       if(fields.error)return json(res,400,{error:fields.error});
+       const dup=dupContact(fields,c.id);
+       if(dup)return json(res,409,{error:'This person is already in your contacts.',contact:contactView(dup)});
+       Object.assign(c,fields,{updated_at:now()});save();
+       return json(res,200,{contact:contactView(c)});}
+     if(req.method==='DELETE'){db.contacts=db.contacts.filter(x=>x.id!==c.id);save();
+       return json(res,200,{ok:true,deleted:true});}
+     return json(res,404,{error:'Not found.'});}
+   // ---- events (basic, listed in Communities) ----
+   const eventView=ev=>({id:ev.id,owner_id:ev.owner_id,title:ev.title,description:ev.description||'',
+     starts_at:ev.starts_at||'',created_at:ev.created_at,
+     owner:publicProfile(profileById(ev.owner_id)),mine:ev.owner_id===me.id});
+   if(p==='/api/events'&&req.method==='GET'){
+     const list=db.events.map(eventView)
+       .sort((a,b)=>String(a.starts_at||a.created_at).localeCompare(String(b.starts_at||b.created_at)));
+     return json(res,200,{events:list});}
+   if(p==='/api/events'&&req.method==='POST'){const b=await body(req);
+     const title=String(b.title||'').trim().slice(0,100);
+     if(!title)return json(res,400,{error:'Enter an event name.'});
+     const starts=String(b.starts_at||'').trim().slice(0,40);
+     if(starts&&isNaN(Date.parse(starts)))return json(res,400,{error:'Choose a correct event date.'});
+     const ev={id:id(),owner_id:me.id,title,description:String(b.description||'').trim().slice(0,500),
+       starts_at:starts,created_at:now()};
+     db.events.push(ev);save();return json(res,201,{event:eventView(ev)});}
+   const eventMatch=p.match(/^\/api\/events\/([\w-]+)$/);
+   if(eventMatch&&req.method==='DELETE'){
+     const ev=db.events.find(x=>x.id===eventMatch[1]);
+     if(!ev)return json(res,404,{error:'Event not found.'});
+     if(ev.owner_id!==me.id)return json(res,403,{error:'You can only delete your own event.'});
+     db.events=db.events.filter(x=>x.id!==ev.id);save();
+     return json(res,200,{ok:true,deleted:true});}
    // ---- conversations ----
    if(p==='/api/conversations'&&req.method==='GET'){
      // fetching the list marks messages delivered to me
@@ -168,7 +267,7 @@ const server=http.createServer(async(req,res)=>{
      for(const m of db.conversation_members)if(m.user_id===me.id){m.last_delivered_at=now();changed=true;}
      if(changed)save();
      const mine=db.conversations.filter(c=>isMember(c.id,me.id)).map(c=>conversationView(c,me));
-     mine.sort((a,b)=>String(b.last_message?.created_at||b.created_at).localeCompare(String(a.last_message?.created_at||a.created_at)));
+     mine.sort((a,b)=>(b.pinned-a.pinned)||String(b.last_message?.created_at||b.created_at).localeCompare(String(a.last_message?.created_at||a.created_at)));
      return json(res,200,{conversations:mine});}
    if(p==='/api/conversations'&&req.method==='POST'){const b=await body(req);
      if(b.is_group){const title=String(b.title||'').trim().slice(0,80);
@@ -180,13 +279,27 @@ const server=http.createServer(async(req,res)=>{
        for(const uid of memberIds)db.conversation_members.push({conversation_id:conv.id,user_id:uid,role:'member',last_read_at:null,last_delivered_at:null});
        save();return json(res,201,{conversation:conversationView(conv,me)});}
      const other=profileById(String(b.user_id||''));
-     if(!other||other.id===me.id)return json(res,400,{error:'Choose a person to chat with.'});
+     if(!other)return json(res,400,{error:'Choose a person to chat with.'});
+     if(other.id===me.id){ // Message yourself
+       let selfConv=db.conversations.find(c=>!c.is_group&&membersOf(c.id).length===1&&isMember(c.id,me.id));
+       if(!selfConv){selfConv={id:id(),is_group:false,title:'',created_at:now()};db.conversations.push(selfConv);
+         db.conversation_members.push({conversation_id:selfConv.id,user_id:me.id,role:'member',last_read_at:now(),last_delivered_at:now()});
+         save();}
+       return json(res,201,{conversation:conversationView(selfConv,me)});}
      let conv=db.conversations.find(c=>!c.is_group&&isMember(c.id,me.id)&&isMember(c.id,other.id)&&membersOf(c.id).length===2);
      if(!conv){conv={id:id(),is_group:false,title:'',created_at:now()};db.conversations.push(conv);
        db.conversation_members.push({conversation_id:conv.id,user_id:me.id,role:'member',last_read_at:now(),last_delivered_at:now()});
        db.conversation_members.push({conversation_id:conv.id,user_id:other.id,role:'member',last_read_at:null,last_delivered_at:null});
        save();}
      return json(res,201,{conversation:conversationView(conv,me)});}
+   const prefMatch=p.match(/^\/api\/conversations\/([\w-]+)\/prefs$/);
+   if(prefMatch&&(req.method==='PATCH'||req.method==='POST')){
+     const conv=db.conversations.find(c=>c.id===prefMatch[1]);
+     if(!conv||!isMember(conv.id,me.id))return json(res,404,{error:'Chat not found.'});
+     const b=await body(req);const myMem=membersOf(conv.id).find(m=>m.user_id===me.id);
+     if(b.pinned!==undefined)myMem.pinned=!!b.pinned;
+     if(b.favorite!==undefined)myMem.favorite=!!b.favorite;
+     save();return json(res,200,{conversation:conversationView(conv,me)});}
    const delMatch=p.match(/^\/api\/conversations\/([\w-]+)\/messages\/([\w-]+)$/)||p.match(/^\/api\/messages\/([\w-]+)$/);
    if(delMatch&&req.method==='DELETE'){
      const msg=db.messages.find(m=>m.id===(delMatch[2]||delMatch[1])&&(!delMatch[2]||m.conversation_id===delMatch[1]));
@@ -355,7 +468,7 @@ const server=http.createServer(async(req,res)=>{
    if(p==='/api/communities'&&req.method==='GET'){
      const groups=db.conversations.filter(c=>c.is_group&&isMember(c.id,me.id)).map(c=>conversationView(c,me));
      const chans=db.channels.filter(ch=>ch.owner_id===me.id||db.channel_followers.some(f=>f.channel_id===ch.id&&f.user_id===me.id)).map(channelView);
-     return json(res,200,{groups,channels:chans});}
+     return json(res,200,{groups,channels:chans,events:db.events.map(ev=>({id:ev.id,owner_id:ev.owner_id,title:ev.title,description:ev.description||'',starts_at:ev.starts_at||'',created_at:ev.created_at,owner:publicProfile(profileById(ev.owner_id)),mine:ev.owner_id===me.id})).sort((a,b)=>String(a.starts_at||a.created_at).localeCompare(String(b.starts_at||b.created_at)))});}
    return json(res,404,{error:'Not found.'});
   }
   // ---- status media files (unguessable uuid names; statuses are visible

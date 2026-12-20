@@ -1,7 +1,14 @@
 # ChatApp — Version 1
 
-Real chat app (not a demo): sign up, find people by username, 1-on-1 and group
-chats, image and voice-note messages, sent/delivered/read ticks, online and
+Real chat app (not a demo): sign up (optional phone number so friends can
+add you by it), dark WhatsApp-style Chats screen (search pill, All / Unread /
+Favorites / Groups filter chips, pin + favorite chats by press-and-hold,
+green + button), Select contact screen (New group / New contact / New
+community / New event, "Contacts on ChatApp", Message yourself), New
+contact form (first/last name, Add phone number, Add username — saved
+contacts link automatically to a ChatApp account by phone or username,
+including when the person joins later; unlinked contacts get an Invite
+share/copy of the ChatApp link), 1-on-1 and group chats, image and voice-note messages, sent/delivered/read ticks, online and
 typing indicators, WhatsApp-style 24-hour Status (dark Add status screen
 with Text/Music/Layout/Voice, Camera + gallery, dark editor with optional
 caption, photo/video/voice/music/text/layout statuses; dark Updates screen
@@ -12,7 +19,7 @@ pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
 Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
 sign out), reply-to-message quotes, delete-for-everyone on your own
-messages, and chat-list search by name or last message. Communities lists the groups and channels you belong to.
+messages, and chat-list search by name or last message. Communities lists the groups, channels and basic events (title/date/description) you belong to.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
 website. No build step.
@@ -61,10 +68,14 @@ help screen (⬇ button / menu) with these exact steps.
 Tables exactly as specified, plus only the extra tables/fields needed:
 
 - `profiles` — `id, username, display_name, avatar_url, last_seen_at`
-  (plus `about`, the short bio line; older records without it still work)
+  (plus `about`, the short bio line, and optional `phone` in normalized
+  international form, e.g. +234…; phone is only returned to its owner,
+  never in user lists; older records without them still work)
 - `conversations` — `id, is_group, title, created_at`
 - `conversation_members` — `conversation_id, user_id, role, last_read_at`
-  (plus `last_delivered_at`, used for delivered ticks)
+  (plus `last_delivered_at` for delivered ticks, and per-user `pinned` /
+  `favorite` chat preferences; a 1-member conversation is the
+  "Message yourself" self-chat)
 - `messages` — `id, conversation_id, sender_id, type (text|image|voice),
   content, media_url, created_at` (plus `reply_to_id` for quoted replies and
   `deleted`/`deleted_at` for delete-for-everyone; older records still work)
@@ -77,6 +88,15 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   viewer per status, time updated on re-view; owner self-views are not
   counted; records are deleted with the status after 24 hours or on
   delete; only the owner can read the viewer list)
+- `contacts` — `id, owner_id, first_name, last_name, phone, username,
+  linked_user_id, created_at, updated_at` (saved per user, owner-only;
+  linked to a ChatApp account by normalized phone or username at save
+  time and re-matched on list, so a contact connects automatically when
+  that person joins; duplicates by linked user/phone/username are refused
+  with a friendly message)
+- `events` — `id, owner_id, title, description, starts_at, created_at`
+  (basic events from Select contact → New event, listed in Communities;
+  only the owner can delete)
 - Extra: `credentials` (user_id, username, salt, password_hash — kept separate
   from profiles), `sessions` (hashed token, user_id, expires_at),
   `channels`, `channel_followers`, `channel_posts`, `channel_reads`
@@ -109,9 +129,11 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   plain message saying the 80 MB maximum. Posting is optimistic: the
   status shows in Updates immediately with "Posting… %", then posted,
   with tap-to-retry if the connection fails.
-- Security: authorization checked on every conversation, message, status and
-  channel action; user content is escaped in the UI; auth attempts are
-  rate-limited; session tokens are stored hashed.
+- Security: authorization checked on every conversation, message, status,
+  channel, contact and event action (contacts are owner-only; another
+  user's contact id returns 404); user content is escaped in the UI; auth
+  attempts are rate-limited; session tokens are stored hashed. A phone
+  number can belong to only one account (signup/profile refuse duplicates).
 
 ## Honest limits
 
@@ -134,4 +156,5 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   Protocol; Version 1 uses TLS on the deployed https link + strict server
   authorization), multi-device desktop syncing, phone OTP sign-in.
 - The Calls tab honestly says calls are coming in Version 2 — there is no
-  fake calling.
+  fake calling. Tapping a call icon on a contact/chat opens the same
+  honest Version 2 sheet with a "Chat now" button.
