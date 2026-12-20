@@ -1,9 +1,21 @@
 # ChatApp — Version 2 (calls + end-to-end encryption + desktop sync) on Version 1
 
-**Version 2 Part 1 is voice + video calls** (1-on-1, WebRTC): tap the
-phone/video icon in a 1-on-1 chat, call from a contact or chat menu, or
-use the Calls tab (call history with direction/missed/duration, tap to
-call back, green new-call button with people picker). Incoming calls ring
+**Version 2 Part 1 is voice + video calls** (1-on-1 and group, WebRTC):
+tap the phone/video icon in a 1-on-1 chat, call from a contact or chat
+menu, tap phone/video in a **group chat** to start a group call, or use
+the Calls tab (call history with direction/missed/duration, tap to call
+back, green new-call button with people picker, and **New group call**
+to pick up to 4 people). **Group calls hold 4–5 people in total
+including the host** (mesh WebRTC: every pair of joined people makes
+its own peer connection, later joiners offer to people already in).
+In a group call you see a tile grid (video or avatar tiles, name
+labels, ringing/connecting chips, green speaking ring, participant
+count), mute / speaker / camera / switch camera, an **Add** button to
+invite another person up to the 5-person limit, and Leave — the host's
+button is **End for all**. Add also works during a 1-on-1 call: it
+upgrades that call into a group call and the other person gets an
+invite to accept. Incoming group calls ring full-screen with the
+group name/host and participant avatars. Incoming calls ring
 full-screen (accept green / decline red, ringtone + vibration), outgoing
 shows Calling…, in-call has mute, speaker (best-effort `setSinkId`),
 camera on/off and switch camera on video calls, remote video full-screen
@@ -19,7 +31,12 @@ history when they open it. Calls use Google public STUN; some
 networks/countries also need a **TURN relay** or the call may not
 connect — configure `TURN_URL` / `TURN_USERNAME` / `TURN_CREDENTIAL`
 environment variables to add one (a TURN server may cost money; none is
-purchased here). Group calls are not included yet.
+purchased here). **Group-call limits:** mesh calls use more data and
+battery than 1-on-1 (your phone sends your voice/video to each other
+person), so 5 people is the maximum; everyone needs data and the app
+open/recently open (no push if fully closed — the call shows as Missed
+in history), and some networks may need a TURN relay, same as 1-on-1.
+Blocked people cannot be invited by the person who blocked them.
 
 **Version 2 Part 2 is end-to-end encryption for 1-on-1 chats + desktop
 sync.** Each device (phone or computer browser) makes its own ECDH
@@ -212,6 +229,16 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   ringing over 45 seconds becomes missed). WebRTC signaling
   (offer/answer/ICE candidates) is relayed in server memory only and
   never stored.
+- `group_calls` — `id, host_id, title, conversation_id, type
+  (voice|video), status (active|ended), end_reason, started_at,
+  ended_at, duration, participants[]` where each participant is
+  `user_id, status (ringing|joined|declined|left|missed|busy),
+  invited_at, joined_at, left_at, invited_by` (max 5 people including
+  host; ringing over 45 seconds becomes missed; host ends for all,
+  anyone else leaves; shown in call history with all participants).
+  Per-pair mesh signaling (offer/answer/ICE between each two joined
+  people) is relayed in server memory only, room members only, and
+  never stored.
 - `events` — `id, owner_id, title, description, starts_at, created_at`
   (basic events from Select contact → New event, listed in Communities;
   only the owner can delete)
@@ -304,11 +331,12 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   link can open that one status file (statuses are visible to all
   signed-in ChatApp users in Version 1 — there is no contacts-only
   privacy list yet, the "Status (Contacts)" pill is the audience label).
-- **Version 2 Part 1 (built):** 1-on-1 voice/video calls via WebRTC +
-  server signaling polling, STUN included, optional TURN via env vars
-  (may cost money; without TURN some networks/countries may fail to
-  connect). No group calls yet, and no push notification when the app is
-  fully closed — that call shows as Missed in history.
+- **Version 2 Part 1 (built):** 1-on-1 **and group (up to 5 people,
+  mesh)** voice/video calls via WebRTC + server signaling polling, STUN
+  included, optional TURN via env vars (may cost money; without TURN
+  some networks/countries may fail to connect; mesh group calls use
+  more data/battery). No push notification when the app is fully
+  closed — that call shows as Missed in history.
 - **Version 2 Part 2 (built):** end-to-end encryption for **1-on-1
   chats only** (ECDH P-256 per device + AES-GCM envelope; safety
   numbers + key-change warning; groups/channels/status remain

@@ -7,7 +7,7 @@ const DB=path.join(DATA_DIR,'chatapp.json');
 const PUB=path.join(__dirname,'public');
 const MEDIA_DIR=path.join(DATA_DIR,'media');
 fs.mkdirSync(MEDIA_DIR,{recursive:true});
-const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[],device_keys:[]});
+const empty=()=>({profiles:[],credentials:[],sessions:[],conversations:[],conversation_members:[],messages:[],statuses:[],status_views:[],channels:[],channel_followers:[],channel_posts:[],channel_reads:[],contacts:[],events:[],reactions:[],starred:[],blocks:[],calls:[],group_calls:[],device_keys:[]});
 let db=empty();try{db={...empty(),...JSON.parse(fs.readFileSync(DB,'utf8'))};}catch{}
 function save(){const t=DB+'.tmp';fs.writeFileSync(t,JSON.stringify(db,null,2));fs.renameSync(t,DB);}
 const now=()=>new Date().toISOString();
@@ -264,10 +264,11 @@ function expireRingingCalls(){let changed=false;const t=Date.now();
     if(c.status==='ringing'&&t-new Date(c.started_at).getTime()>CALL_RING_MS){
       c.status='missed';c.ended_at=now();c.duration=0;changed=true;
       callSignals.delete(c.id);}}
+  if(expireGroupRinging())changed=true;
   if(changed)save();return changed;}
 setInterval(()=>{try{expireRingingCalls();}catch{}},10000).unref();
 const activeCallFor=uid=>db.calls.find(c=>(c.caller_id===uid||c.callee_id===uid)&&
-  (c.status==='ringing'||c.status==='accepted'));
+  (c.status==='ringing'||c.status==='accepted'))||activeGroupCallFor(uid);
 function callDuration(c){
   if(c.duration!=null)return c.duration;
   if(c.answered_at&&c.ended_at)
@@ -287,6 +288,69 @@ function signalsFor(c,me){const sig=callSignals.get(c.id)||{offer:null,answer:nu
   return{offer:mine==='callee'?sig.offer:null,
          answer:mine==='caller'?sig.answer:null,
          candidates:sig.candidates[theirs]||[]};}
+
+// ---- group voice/video calls: mesh WebRTC, max 5 people total ----
+// One room, host + up to 4 others. Every pair of joined participants
+// makes its own peer connection (mesh): the later joiner offers to each
+// person already joined, who answers. Signaling is relayed per pair
+// through server memory only (never stored); the room record (host,
+// title, participants + statuses, duration) is stored for history.
+// Mesh uses more data/battery than a 1-on-1 call, so 5 is the limit;
+// everyone needs data + the app open (no push if fully closed), and
+// some networks may need a TURN relay, same as 1-on-1 calls.
+const GROUP_CALL_MAX=5;
+const groupSignals=new Map(); // room_id -> [{seq,from,to,kind,sdp,candidate}]
+let groupSignalSeq=0;
+function groupRoomById(rid){return (db.group_calls||[]).find(r=>r.id===rid);}
+function groupParticipant(room,uid){return room?room.participants.find(x=>x.user_id===uid):null;}
+function groupActiveCount(room){return room.participants.filter(x=>['ringing','joined'].includes(x.status)).length;}
+function activeGroupCallFor(uid){return (db.group_calls||[]).find(r=>r.status==='active'&&
+  r.participants.some(x=>x.user_id===uid&&['ringing','joined'].includes(x.status)));}
+function expireGroupRinging(){let changed=false;const t=Date.now();
+  for(const room of(db.group_calls||[])){
+    if(room.status!=='active')continue;
+    for(const part of room.participants){
+      if(part.status==='ringing'&&t-new Date(part.invited_at).getTime()>CALL_RING_MS){
+        part.status='missed';part.left_at=now();changed=true;}}
+    // Nobody joined and nobody still ringing: the room is over.
+    if(!room.participants.some(x=>['ringing','joined'].includes(x.status))){
+      room.status='ended';room.ended_at=room.ended_at||now();
+      room.duration=room.duration!=null?room.duration:0;
+      groupSignals.delete(room.id);changed=true;}}
+  return changed;}
+function groupCallDuration(room){
+  if(room.duration!=null)return room.duration;
+  if(room.ended_at)return Math.max(0,Math.round(
+    (new Date(room.ended_at)-new Date(room.started_at))/1000));
+  return 0;}
+function groupCallView(room,me){
+  const mine=groupParticipant(room,me.id);
+  const host=profileById(room.host_id);
+  return{id:room.id,is_group:true,host_id:room.host_id,
+    title:room.title||((host?host.display_name:'ChatApp')+' group call'),
+    conversation_id:room.conversation_id||null,type:room.type,
+    status:room.status,end_reason:room.end_reason||'',
+    direction:room.host_id===me.id?'outgoing':'incoming',
+    my_status:mine?mine.status:null,max_participants:GROUP_CALL_MAX,
+    participant_count:groupActiveCount(room),
+    participants:room.participants.map(x=>({user_id:x.user_id,status:x.status,
+      invited_at:x.invited_at,joined_at:x.joined_at||null,left_at:x.left_at||null,
+      invited_by:x.invited_by||null,profile:publicProfile(profileById(x.user_id),me.id)})),
+    profile:publicProfile(host,me.id),other_user_id:room.host_id,
+    started_at:room.started_at,answered_at:room.started_at,
+    ended_at:room.ended_at||null,duration:groupCallDuration(room)};}
+function groupSignalsFor(room,me){
+  return (groupSignals.get(room.id)||[]).filter(x=>x.to===me.id)
+    .map(x=>({seq:x.seq,from_user_id:x.from,kind:x.kind,
+      sdp:x.sdp||null,candidate:x.candidate||null}));}
+function endGroupRoom(room,reason){
+  if(room.status==='ended')return;
+  room.status='ended';room.end_reason=reason||'ended';room.ended_at=now();
+  room.duration=groupCallDuration(room);
+  for(const part of room.participants){
+    if(part.status==='ringing'){part.status='missed';part.left_at=now();}
+    else if(part.status==='joined'){part.status='left';part.left_at=now();}}
+  groupSignals.delete(room.id);}
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.xml':'application/xml'};
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
@@ -929,17 +993,25 @@ const server=http.createServer(async(req,res)=>{
    if(p==='/api/calls/config'&&req.method==='GET'){
      return json(res,200,{ice_servers:iceServers(),
        turn_configured:!!String(process.env.TURN_URL||'').trim(),
-       ring_timeout_seconds:CALL_RING_MS/1000});}
+       ring_timeout_seconds:CALL_RING_MS/1000,group_max_participants:GROUP_CALL_MAX});}
    if(p==='/api/calls'&&req.method==='GET'){expireRingingCalls();
-     const list=db.calls.filter(c=>c.caller_id===me.id||c.callee_id===me.id)
-       .sort((a,b)=>b.started_at.localeCompare(a.started_at)).slice(0,100)
-       .map(c=>callView(c,me));
+     const list=[...db.calls.filter(c=>c.caller_id===me.id||c.callee_id===me.id)
+       .map(c=>callView(c,me)),
+       ...(db.group_calls||[]).filter(r=>groupParticipant(r,me.id))
+       .map(r=>groupCallView(r,me))]
+       .sort((a,b)=>b.started_at.localeCompare(a.started_at)).slice(0,100);
      return json(res,200,{calls:list});}
    if(p==='/api/calls/pending'&&req.method==='GET'){expireRingingCalls();
      const incoming=db.calls.find(c=>c.callee_id===me.id&&c.status==='ringing');
-     const active=activeCallFor(me.id);
+     const active=db.calls.find(c=>(c.caller_id===me.id||c.callee_id===me.id)&&
+       (c.status==='ringing'||c.status==='accepted'));
+     const gIncoming=(db.group_calls||[]).find(r=>r.status==='active'&&
+       r.participants.some(x=>x.user_id===me.id&&x.status==='ringing'));
+     const gActive=activeGroupCallFor(me.id);
      return json(res,200,{incoming:incoming?callView(incoming,me):null,
-       active:active?callView(active,me):null});}
+       active:active?callView(active,me):null,
+       group_incoming:gIncoming?groupCallView(gIncoming,me):null,
+       group_active:gActive?groupCallView(gActive,me):null});}
    if(p==='/api/calls'&&req.method==='POST'){expireRingingCalls();
      const b=await body(req);
      const type=b.type;
@@ -965,6 +1037,159 @@ const server=http.createServer(async(req,res)=>{
      db.calls.push(call);
      callSignals.set(call.id,{offer:null,answer:null,candidates:{caller:[],callee:[]}});
      save();return json(res,201,{call:callView(call,me),ice_servers:iceServers()});}
+   // ---- group calls (mesh WebRTC, max 5 people including host) ----
+   if(p==='/api/group-calls'&&req.method==='POST'){expireRingingCalls();
+     const b=await body(req);const type=b.type;
+     if(!['voice','video'].includes(type))
+       return json(res,400,{error:'Call type must be voice or video.'});
+     let conv=null;
+     if(b.conversation_id){
+       conv=db.conversations.find(c=>c.id===String(b.conversation_id));
+       if(!conv||!isMember(conv.id,me.id))
+         return json(res,404,{error:'Group not found.'});}
+     let ids=Array.isArray(b.participant_ids)?b.participant_ids:[];
+     ids=[...new Set(ids.map(x=>String(x||'')).filter(x=>x&&x!==me.id))];
+     if(conv&&conv.is_group&&!ids.length)
+       ids=membersOf(conv.id).map(m=>m.user_id).filter(x=>x!==me.id);
+     if(!ids.length)
+       return json(res,400,{error:'Choose at least one person for the group call.'});
+     if(ids.length+1>GROUP_CALL_MAX)
+       return json(res,409,{error:'A group call can have '+GROUP_CALL_MAX+
+         ' people at most, including you. Choose up to '+(GROUP_CALL_MAX-1)+' people.'});
+     const people=ids.map(x=>profileById(x));
+     if(people.some(x=>!x))return json(res,404,{error:'Person not found.'});
+     if(conv&&conv.is_group&&ids.some(x=>!isMember(conv.id,x)))
+       return json(res,403,{error:'Only people in this group can join its call.'});
+     for(const person of people)if(blockBetween(me.id,person.id))
+       return json(res,403,{error:blockedBy(me.id,person.id)
+         ?'You blocked '+person.display_name+'. Unblock them to add them to a call.'
+         :'You cannot add '+person.display_name+' to a call.'});
+     if(activeCallFor(me.id))
+       return json(res,409,{error:'You are already in a call.'});
+     const room={id:id(),host_id:me.id,
+       title:String(b.title||(conv?conv.title:'')||'').trim().slice(0,80),
+       conversation_id:conv?conv.id:null,type,status:'active',end_reason:'',
+       started_at:now(),ended_at:null,duration:null,
+       participants:[{user_id:me.id,status:'joined',invited_at:now(),
+         joined_at:now(),left_at:null,invited_by:me.id},
+         ...people.map(person=>({user_id:person.id,
+           status:activeCallFor(person.id)?'busy':'ringing',
+           invited_at:now(),joined_at:null,left_at:null,invited_by:me.id}))]};
+     db.group_calls.push(room);groupSignals.set(room.id,[]);save();
+     return json(res,201,{call:groupCallView(room,me),ice_servers:iceServers()});}
+   const gMatch=p.match(/^\/api\/group-calls\/([\w-]+)(\/(signal|join|decline|leave|end|invite))?$/);
+   if(gMatch){expireRingingCalls();
+     const room=groupRoomById(gMatch[1]);
+     const mine=room?groupParticipant(room,me.id):null;
+     if(!room||!mine)return json(res,404,{error:'Group call not found.'});
+     const action=gMatch[3];
+     if(!action&&req.method==='GET'){
+       return json(res,200,{call:groupCallView(room,me),
+         signals:groupSignalsFor(room,me),ice_servers:iceServers()});}
+     if(action==='join'&&req.method==='POST'){
+       if(room.status!=='active')
+         return json(res,409,{error:'This group call has ended.'});
+       if(mine.status==='joined')
+         return json(res,200,{call:groupCallView(room,me),
+           signals:groupSignalsFor(room,me),ice_servers:iceServers()});
+       if(mine.status!=='ringing')
+         return json(res,409,{error:'This group call is no longer ringing for you.'});
+       const other=db.calls.find(c=>(c.caller_id===me.id||c.callee_id===me.id)&&
+         (c.status==='ringing'||c.status==='accepted'));
+       const otherGroup=(db.group_calls||[]).find(r=>r.id!==room.id&&r.status==='active'&&
+         r.participants.some(x=>x.user_id===me.id&&['ringing','joined'].includes(x.status)));
+       if(other||otherGroup)
+         return json(res,409,{error:'You are already in a call.'});
+       mine.status='joined';mine.joined_at=now();mine.left_at=null;save();
+       return json(res,200,{call:groupCallView(room,me),
+         signals:groupSignalsFor(room,me),ice_servers:iceServers()});}
+     if(action==='decline'&&req.method==='POST'){
+       if(mine.status==='ringing'){mine.status='declined';mine.left_at=now();
+         if(!room.participants.some(x=>['ringing','joined'].includes(x.status)))
+           endGroupRoom(room,'ended');
+         save();}
+       return json(res,200,{call:groupCallView(room,me)});}
+     if(action==='leave'&&req.method==='POST'){
+       if(room.status==='active'){
+         if(room.host_id===me.id)endGroupRoom(room,'ended');
+         else if(['ringing','joined'].includes(mine.status)){
+           mine.status=mine.status==='ringing'?'declined':'left';mine.left_at=now();
+           if(!room.participants.some(x=>['ringing','joined'].includes(x.status)))
+             endGroupRoom(room,'ended');}
+         save();}
+       return json(res,200,{call:groupCallView(room,me)});}
+     if(action==='end'&&req.method==='POST'){
+       if(room.status==='active'){
+         // Host ends the call for everyone; anyone else just leaves.
+         if(room.host_id===me.id)endGroupRoom(room,'ended');
+         else if(['ringing','joined'].includes(mine.status)){
+           mine.status=mine.status==='ringing'?'declined':'left';mine.left_at=now();
+           if(!room.participants.some(x=>['ringing','joined'].includes(x.status)))
+             endGroupRoom(room,'ended');}
+         save();}
+       return json(res,200,{call:groupCallView(room,me)});}
+     if(action==='invite'&&req.method==='POST'){const b=await body(req);
+       if(room.status!=='active')
+         return json(res,409,{error:'This group call has ended.'});
+       if(mine.status!=='joined')
+         return json(res,403,{error:'Join the call before adding people.'});
+       let ids=Array.isArray(b.participant_ids)?b.participant_ids
+         :(b.user_id?[b.user_id]:[]);
+       ids=[...new Set(ids.map(x=>String(x||'')).filter(Boolean))];
+       if(!ids.length)return json(res,400,{error:'Choose a person to add.'});
+       // People who left/declined/missed can be invited again; people
+       // already ringing/joined are not counted twice.
+       const fresh=ids.filter(x=>{const ex=groupParticipant(room,x);
+         return !ex||!['ringing','joined'].includes(ex.status);});
+       if(groupActiveCount(room)+fresh.length>GROUP_CALL_MAX)
+         return json(res,409,{error:'This call is full. A group call can have '+
+           GROUP_CALL_MAX+' people at most, including the host.'});
+       const people=fresh.map(x=>profileById(x));
+       if(people.some(x=>!x))return json(res,404,{error:'Person not found.'});
+       if(people.some(x=>x.id===me.id))
+         return json(res,400,{error:'You are already in this call.'});
+       for(const person of people)if(blockBetween(me.id,person.id))
+         return json(res,403,{error:blockedBy(me.id,person.id)
+           ?'You blocked '+person.display_name+'. Unblock them to add them to a call.'
+           :'You cannot add '+person.display_name+' to a call.'});
+       for(const person of people){
+         const status=activeCallFor(person.id)?'busy':'ringing';
+         const ex=groupParticipant(room,person.id);
+         if(ex){ex.status=status;ex.invited_at=now();ex.joined_at=null;
+           ex.left_at=null;ex.invited_by=me.id;}
+         else room.participants.push({user_id:person.id,status,
+           invited_at:now(),joined_at:null,left_at:null,invited_by:me.id});}
+       save();return json(res,200,{call:groupCallView(room,me)});}
+     if(action==='signal'&&req.method==='POST'){const b=await body(req);
+       if(room.status!=='active')
+         return json(res,409,{error:'This group call has ended.'});
+       if(mine.status!=='joined')
+         return json(res,403,{error:'Join the call before sending call signals.'});
+       const to=groupParticipant(room,String(b.to_user_id||''));
+       if(!to||to.user_id===me.id)
+         return json(res,404,{error:'Person is not in this group call.'});
+       if(to.status!=='joined')
+         return json(res,409,{error:'That person has not joined the call yet.'});
+       const kind=b.kind;
+       if(!['offer','answer','candidate'].includes(kind))
+         return json(res,400,{error:'Signal kind must be offer, answer or candidate.'});
+       if(!groupSignals.has(room.id))groupSignals.set(room.id,[]);
+       const list=groupSignals.get(room.id);
+       const entry={seq:++groupSignalSeq,from:me.id,to:to.user_id,kind};
+       if(kind==='candidate'){
+         if(!b.candidate||typeof b.candidate!=='object')
+           return json(res,400,{error:'Candidate is missing.'});
+         if(JSON.stringify(b.candidate).length>4000)
+           return json(res,400,{error:'Candidate is too large.'});
+         entry.candidate=b.candidate;}
+       else{const sdp=String(b.sdp||'');
+         if(!sdp||sdp.length>30000)
+           return json(res,400,{error:'Call description is missing or too large.'});
+         entry.sdp=sdp;}
+       list.push(entry);
+       if(list.length>2000)list.splice(0,list.length-2000);
+       return json(res,200,{ok:true,call:groupCallView(room,me)});}
+     return json(res,404,{error:'Not found.'});}
    const callMatch=p.match(/^\/api\/calls\/([\w-]+)(\/(signal|accept|reject|end))?$/);
    if(callMatch){expireRingingCalls();
      const call=db.calls.find(c=>c.id===callMatch[1]);
