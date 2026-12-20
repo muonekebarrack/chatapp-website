@@ -19,6 +19,10 @@ const ONLINE_MS=15000;
 function json(res,code,obj){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));}
 function body(req){return new Promise((resolve,reject)=>{let s='';req.on('data',c=>{s+=c;if(s.length>3500000){reject(new Error('too large'));req.destroy();}});req.on('end',()=>{try{resolve(s?JSON.parse(s):{});}catch{reject(new Error('bad json'));}});});}
 const profileById=uid=>db.profiles.find(p=>p.id===uid);
+// Worldwide numbers: stored/matched in full international form
+// (+234 Nigeria, +233 Ghana, +44 UK, +1 US/Canada, +91 India, ...).
+// The UI country-code selector sends the full +code form; a Nigerian
+// local 0803… number is still understood as +234 for old contacts.
 function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'');if(!v)return'';
   if(v.startsWith('00'))v='+'+v.slice(2);
   else if(v.startsWith('+')){}
@@ -27,7 +31,8 @@ function normalizePhone(raw){let v=String(raw||'').trim().replace(/[\s\-().]/g,'
   else if(/^\d{7,15}$/.test(v))v='+'+v;
   return /^\+[1-9]\d{7,14}$/.test(v)?v:null;}
 const publicProfile=(p,selfId)=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',
-  ...(selfId&&p.id===selfId?{phone:p.phone||'',theme:p.theme||'dark'}:{}),
+  ...(selfId&&p.id===selfId?{phone:p.phone||'',theme:p.theme||'dark',
+    has_recovery_code:!!(db.credentials.find(c=>c.user_id===p.id)||{}).recovery_hash}:{}),
   last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
 
 const STATUS_MAX_BYTES=80*1024*1024; // 80 MB per status video/media file
@@ -61,6 +66,36 @@ function makeStatus(me,fields){const st={id:id(),user_id:me.id,media_url:'',medi
   expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
   db.statuses.push(st);save();return st;}
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
+// ---- account recovery (no email/SMS OTP: codes cost money) ----
+// Sign up once and the account is stored on the server. At signup the
+// user is shown ONE strong recovery code to save; only a scrypt hash of
+// it is stored. Forgot password = username/phone + recovery code + new
+// password. Codes are single-use: a successful reset (or regenerating in
+// Settings) replaces the code, and the new code is shown once.
+const RECOVERY_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+function makeRecoveryCode(){const groups=[];
+  for(let g=0;g<4;g++){let part='';
+    for(let i=0;i<4;i++)part+=RECOVERY_ALPHABET[crypto.randomInt(RECOVERY_ALPHABET.length)];
+    groups.push(part);}
+  return groups.join('-');} // e.g. K7QX-9M2P-4R8T-W3ZD (16 chars, ~80 bits)
+const normalizeRecoveryCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function setRecoveryCode(cred){const code=makeRecoveryCode();
+  cred.recovery_salt=crypto.randomBytes(16).toString('hex');
+  cred.recovery_hash=hashPassword(normalizeRecoveryCode(code),cred.recovery_salt);
+  cred.recovery_created_at=now();return code;}
+function verifySecret(given,salt,hashHex){
+  if(!salt||!hashHex)return false;
+  const a=Buffer.from(hashPassword(String(given||''),salt)),b=Buffer.from(hashHex);
+  return a.length===b.length&&crypto.timingSafeEqual(a,b);}
+const verifyPassword=(cred,pw)=>!!cred&&verifySecret(pw,cred.salt,cred.password_hash);
+const verifyRecoveryCode=(cred,code)=>!!cred&&
+  verifySecret(normalizeRecoveryCode(code),cred.recovery_salt,cred.recovery_hash);
+function setPassword(cred,pw){cred.salt=crypto.randomBytes(16).toString('hex');
+  cred.password_hash=hashPassword(pw,cred.salt);cred.password_changed_at=now();}
+// Rate limiting shared by login / reset / password changes.
+function rateLimited(key){const a=attempts.get(key);return !!(a&&a.until>Date.now());}
+function noteFailedAttempt(key,max){const a=attempts.get(key)||{n:0,until:0};
+  a.n++;if(a.n>=max){a.until=Date.now()+5*60*1000;a.n=0;}attempts.set(key,a);}
 // Sign in once, stay signed in: sessions last a year and slide forward on
 // use, so leaving/closing/reopening the app (or the installed PWA) never
 // asks for login again. Only explicit logout (or expiry after a year of
@@ -131,32 +166,90 @@ const server=http.createServer(async(req,res)=>{
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
      if(db.profiles.some(x=>x.username===username))return json(res,409,{error:'That username is taken. Choose another.'});
      let phone='';if(b.phone){phone=normalizePhone(b.phone);
-       if(!phone)return json(res,400,{error:'Enter a correct phone number, for example +234 801 234 5678.'});
+       if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
        if(db.profiles.some(x=>x.phone&&x.phone===phone))return json(res,409,{error:'That phone number is already on another ChatApp account.'});}
      const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),phone,theme:['light','dark','system'].includes(b.theme)?b.theme:'dark',last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
-     db.credentials.push({user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)});
+     const cred={user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)};
+     db.credentials.push(cred);
+     const recoveryCode=setRecoveryCode(cred);save();
      presence.set(prof.id,Date.now());
-     return json(res,201,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id)});}
+     // recovery_code is returned ONCE here for the user to save; only its
+     // hash is stored, so it can never be shown again.
+     return json(res,201,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id),
+       recovery_code:recoveryCode});}
    if(p==='/api/auth/login'&&req.method==='POST'){const b=await body(req);
      const username=String(b.username||'').trim().toLowerCase();
      const key=(req.socket.remoteAddress||'')+'|'+username;const a=attempts.get(key)||{n:0,until:0};
      if(a.until>Date.now())return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
      const cred=db.credentials.find(c=>c.username===username);
-     const given=cred?Buffer.from(hashPassword(String(b.password||''),cred.salt)):Buffer.alloc(0);
-     const real=cred?Buffer.from(cred.password_hash):Buffer.alloc(0);
-     const ok=cred&&given.length===real.length&&crypto.timingSafeEqual(given,real);
-     if(!ok){a.n++;if(a.n>=8){a.until=Date.now()+5*60*1000;a.n=0;}attempts.set(key,a);
+     if(!cred)hashPassword(String(b.password||''),'chatapp-dummy-salt'); // steady timing
+     const ok=verifyPassword(cred,String(b.password||''));
+     if(!ok){noteFailedAttempt(key,8);
        return json(res,401,{error:'Wrong username or password.'});}
      attempts.delete(key);const prof=profileById(cred.user_id);
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
      return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id)});}
+   if(p==='/api/auth/forgot-password'&&req.method==='POST'){const b=await body(req);
+     const identifier=String(b.identifier||b.username||'').trim();
+     const newPw=String(b.new_password||b.password||'');
+     if(newPw.length<6)return json(res,400,{error:'New password must be at least 6 characters.'});
+     const phone=normalizePhone(identifier);
+     const username=identifier.replace(/^@+/,'').toLowerCase();
+     const prof=(phone&&db.profiles.find(x=>x.phone&&x.phone===phone))||
+       db.profiles.find(x=>x.username===username);
+     const key='reset|'+(req.socket.remoteAddress||'')+'|'+(phone||username);
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
+     const cred=prof?db.credentials.find(c=>c.user_id===prof.id):null;
+     // Generic error: never reveal whether the username/phone exists, or
+     // whether the account simply has no recovery code yet.
+     if(!cred||!verifyRecoveryCode(cred,b.recovery_code)){
+       if(!cred)hashPassword(normalizeRecoveryCode(b.recovery_code),'chatapp-dummy-salt');
+       noteFailedAttempt(key,5);
+       return json(res,401,{error:'That username/phone or recovery code is not correct. Check them and try again.'});}
+     attempts.delete(key);
+     setPassword(cred,newPw);
+     const recoveryCode=setRecoveryCode(cred); // old code is single-use: now dead
+     // Sign out every other phone; this reset signs in fresh below, and
+     // that session then stays signed in (sign in once) as usual.
+     db.sessions=db.sessions.filter(s=>s.user_id!==prof.id);save();
+     presence.set(prof.id,Date.now());prof.last_seen_at=now();
+     return json(res,200,{token:makeSession(prof.id),profile:publicProfile(prof,prof.id),
+       recovery_code:recoveryCode,
+       message:'Password reset. Save your new recovery code — the old one no longer works.'});}
    const me=authUser(req);
    if(!me)return json(res,401,{error:'Login needed.'});
    if(p==='/api/auth/logout'&&req.method==='POST'){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
      const h=crypto.createHash('sha256').update(t).digest('hex');
      db.sessions=db.sessions.filter(s=>s.token_hash!==h);save();return json(res,200,{ok:true});}
+   if(p==='/api/auth/recovery-code'&&req.method==='POST'){const b=await body(req);
+     // Generate/regenerate the recovery code (also how existing users who
+     // signed up before recovery codes get their first one). Requires the
+     // current password; any old code stops working immediately.
+     const key='recovery|'+me.id;
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
+     const cred=db.credentials.find(c=>c.user_id===me.id);
+     if(!verifyPassword(cred,String(b.password||''))){noteFailedAttempt(key,5);
+       return json(res,401,{error:'That password is not correct.'});}
+     attempts.delete(key);
+     const recoveryCode=setRecoveryCode(cred);save();
+     return json(res,200,{recovery_code:recoveryCode,profile:publicProfile(me,me.id)});}
+   if(p==='/api/auth/change-password'&&req.method==='POST'){const b=await body(req);
+     const newPw=String(b.new_password||'');
+     if(newPw.length<6)return json(res,400,{error:'New password must be at least 6 characters.'});
+     const key='changepw|'+me.id;
+     if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.'});
+     const cred=db.credentials.find(c=>c.user_id===me.id);
+     if(!verifyPassword(cred,String(b.current_password||''))){noteFailedAttempt(key,5);
+       return json(res,401,{error:'Your current password is not correct.'});}
+     attempts.delete(key);setPassword(cred,newPw);
+     // Keep THIS phone signed in (sign in once); sign out other phones.
+     const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+     const h=crypto.createHash('sha256').update(t).digest('hex');
+     db.sessions=db.sessions.filter(s=>s.user_id!==me.id||s.token_hash===h);save();
+     return json(res,200,{ok:true,profile:publicProfile(me,me.id),
+       message:'Password changed. This phone stays signed in; other phones were signed out.'});}
    if(p==='/api/me'&&req.method==='GET')return json(res,200,{profile:publicProfile(me,me.id)});
    if((p==='/api/me'&&(req.method==='PATCH'||req.method==='PUT'))||(p==='/api/me/profile'&&req.method==='POST')){
      const b=await body(req);
@@ -175,13 +268,16 @@ const server=http.createServer(async(req,res)=>{
        me.avatar_url=b.avatar_url||'';}
      if(b.phone!==undefined){if(!String(b.phone||'').trim())me.phone='';
        else{const phone=normalizePhone(b.phone);
-         if(!phone)return json(res,400,{error:'Enter a correct phone number, for example +234 801 234 5678.'});
+         if(!phone)return json(res,400,{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'});
          if(db.profiles.some(x=>x.id!==me.id&&x.phone&&x.phone===phone))
            return json(res,409,{error:'That phone number is already on another ChatApp account.'});
          me.phone=phone;}}
      save();return json(res,200,{profile:publicProfile(me,me.id)});}
    if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
-     const qPhone=normalizePhone(q);
+     // Username search works worldwide; phone search matches the full
+     // international number (+44…, +1…) exactly without exposing it.
+     const qPhone=(q.startsWith('+')||q.startsWith('00')||/^0\d{10}$/.test(q.replace(/[\s\-().]/g,'')))
+       ?normalizePhone(q):null;
      const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q)||(qPhone&&x.phone===qPhone))).slice(0,200).map(x=>publicProfile(x));
      return json(res,200,{users});}
    // ---- contacts (saved per user; linked to a ChatApp account by phone/username) ----
@@ -198,7 +294,7 @@ const server=http.createServer(async(req,res)=>{
      const first=String(b.first_name||'').trim().slice(0,60);
      const last=String(b.last_name||'').trim().slice(0,60);
      let phone='';if(String(b.phone||'').trim()){phone=normalizePhone(b.phone);
-       if(!phone)return{error:'Enter a correct phone number, for example +234 801 234 5678.'};}
+       if(!phone)return{error:'Enter a correct phone number with country code, for example +234 801 234 5678 or +44 7700 900123.'};}
      let username=String(b.username||'').trim().replace(/^@+/,'').toLowerCase();
      if(username&&!/^[a-z0-9_]{3,24}$/.test(username))return{error:'Username: 3-24 letters, numbers or underscore.'};
      if(!first)return{error:'Enter the first name.'};

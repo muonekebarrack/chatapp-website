@@ -1,11 +1,14 @@
 # ChatApp — Version 1
 
-Real chat app (not a demo): sign up (optional phone number so friends can
-add you by it), dark WhatsApp-style Chats screen (search pill, All / Unread /
+Real chat app (not a demo) for people in any country — sign-up screen
+says "Chat with people in any country": sign up (optional phone number
+with a country-code selector, default +234 Nigeria, common countries +
+custom +code, so friends anywhere can add you by it), dark WhatsApp-style Chats screen (search pill, All / Unread /
 Favorites / Groups filter chips, pin + favorite chats by press-and-hold,
 green + button), Select contact screen (New group / New contact / New
 community / New event, "Contacts on ChatApp", Message yourself), New
-contact form (first/last name, Add phone number, Add username — saved
+contact form (first/last name, Add phone number with country-code
+selector, Add username — saved
 contacts link automatically to a ChatApp account by phone or username,
 including when the person joins later; unlinked contacts get an Invite
 share/copy of the ChatApp link), 1-on-1 and group chats, image and voice-note messages, sent/delivered/read ticks, online and
@@ -18,7 +21,7 @@ after another, tap left/right to go back/forward, hold to pause, views
 pill + viewer list for the owner, download/share, delete own status),
 and Channels/Broadcasts with followers. Bottom navigation is
 Chats / Updates / Communities / Calls; groups live under Communities. Profile/Settings (display name, About line, photo, install help,
-sign out), reply-to-message quotes, delete-for-everyone on your own
+sign out, **Change password**, and **Recovery code** generate/regenerate), reply-to-message quotes, delete-for-everyone on your own
 messages, and chat-list search by name or last message. Communities lists the groups, channels and basic events (title/date/description) you belong to. **Theme setting** (header menu and Profile/Settings): Light / Dark / System (follow phone), default Dark, applied immediately across Chats, conversation, Updates, Communities, Calls, Select/New contact, Add status and login (status editor/viewer stay dark for media); the choice persists on the device and on the profile. **Online-only operation:** the installed app shell opens without data and a signed-in user sees last-known chats/messages/statuses/contacts read-only with a "No internet connection — Waiting for network…" banner, but sending text/photo/voice, posting status, creating group/channel/contact/event, profile changes and other server actions are blocked with "Turn on your data to …" until data returns (typed drafts stay on the phone, clearly unsent, never queued as sent). When data returns the banner shows "Connecting…", then chats/messages/status auto-refresh and sending works again without re-login. Login/signup also need data. The service worker caches only the shell/icons; API and media are always live network, never cached or faked.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
@@ -97,8 +100,10 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 - `events` — `id, owner_id, title, description, starts_at, created_at`
   (basic events from Select contact → New event, listed in Communities;
   only the owner can delete)
-- Extra: `credentials` (user_id, username, salt, password_hash — kept separate
-  from profiles), `sessions` (hashed token, user_id, expires_at),
+- Extra: `credentials` (user_id, username, salt, password_hash, plus
+  `recovery_salt` / `recovery_hash` / `recovery_created_at` for the
+  single-use recovery code — only hashes are stored, never the plain
+  password or code; kept separate from profiles), `sessions` (hashed token, user_id, expires_at),
   `channels`, `channel_followers`, `channel_posts`, `channel_reads`
   (channel_id, user_id, last_read_at — drives channel unread badges).
 - Presence (online) and typing indicators are kept in server memory.
@@ -108,14 +113,39 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 
 ## How it works
 
-- Auth: username + password (scrypt-hashed), optional profile photo, session
-  token valid 1 year with sliding refresh on use — sign in once and stay
-  signed in when leaving/reopening the app or installed PWA; only
-  explicit Sign out (or a year of no use) asks for login again. The
-  token + profile persist in `localStorage`; network/offline errors
-  never log the user out, only a real 401 does. **Phone OTP is a later version** — SMS codes cost
-  money, so Version 1 deliberately uses username/password and does not fake
-  OTP.
+- Auth: sign up once (account stored server-side) with username + password
+  (scrypt-hashed), optional phone/profile photo, session token valid
+  1 year with sliding refresh on use — sign in once and stay signed in
+  when leaving/reopening the app or installed PWA; only explicit
+  Sign out (or a year of no use) asks for login again. The token +
+  profile persist in `localStorage`; network/offline errors never log
+  the user out, only a real 401 does.
+- **Forgot password / account recovery:** at signup the user is shown one
+  strong recovery code (`XXXX-XXXX-XXXX-XXXX`) once, with Copy + "I have
+  saved my recovery code" confirmation before entering the app; only its
+  scrypt hash is stored. **Forgot password?** on the sign-in screen takes
+  username or phone + recovery code + new password, signs out other
+  phones, issues a **new** single-use code (old code dies), and signs in
+  fresh — after saving the new code the user stays signed in as usual.
+  Existing users (signed up before recovery codes) create/regenerate a
+  code in Profile/Settings with their current password; Settings also
+  has Change password (current + new; this phone stays signed in, other
+  phones are signed out). Reset/change/regenerate attempts are
+  rate-limited and reset errors are generic (they never reveal whether
+  the username/phone exists). **No email/SMS OTP** — those cost money,
+  so the recovery code is the reset method and the UI says so plainly;
+  if a user loses both password and recovery code the account cannot be
+  recovered and they must create a new account.
+- **Worldwide use:** phone fields (signup, Profile/Settings, New contact)
+  have a country-code selector (Nigeria +234 default, Ghana +233, Kenya
+  +254, South Africa +27, UK +44, US/Canada +1, India +91 and many more,
+  plus "Other country…" custom +code). Numbers are stored and matched in
+  full international form, so a contact saved as +44… links to the
+  account that signed up with that +44 number; username search works
+  regardless of country; the invite link works globally; message/status
+  times display in each viewer's own local timezone. No Nigeria-only
+  restriction anywhere (a Nigerian local 0803… number is still understood
+  as +234 for convenience).
 - Live updates use simple polling every ~2 seconds (messages, ticks, typing,
   online). Robust and simple; no WebSocket server needed.
 - Chat image/voice and profile/channel photos are data URLs with size
@@ -131,8 +161,9 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   with tap-to-retry if the connection fails.
 - Security: authorization checked on every conversation, message, status,
   channel, contact and event action (contacts are owner-only; another
-  user's contact id returns 404); user content is escaped in the UI; auth
-  attempts are rate-limited; session tokens are stored hashed. A phone
+  user's contact id returns 404); user content is escaped in the UI;
+  login, password-reset and password-change attempts are rate-limited;
+  session tokens, passwords and recovery codes are stored hashed only. A phone
   number can belong to only one account (signup/profile refuse duplicates).
 
 ## Honest limits
