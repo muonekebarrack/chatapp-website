@@ -421,6 +421,15 @@ nav.bottom .ic{position:relative}
 .cs-row .name{font-size:16.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-row .last{color:#aebac1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .invite-btn{flex:none;border:1.5px solid #25d366;color:#25d366;border-radius:20px;padding:7px 16px;font-weight:700;font-size:13.5px}
+.cs-actions{flex:none;display:flex;gap:6px}
+.cs-act{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#25d366;background:#1f2c34}
+.cs-act svg{width:19px;height:19px}
+.phone-banner{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#123b2e;color:#a7f3c9;padding:11px 16px;font-size:13.5px;line-height:1.4;border-bottom:1px solid rgba(37,211,102,.3)}
+.phone-banner b{color:#fff}
+.phone-banner .pb-arrow{margin-left:auto;color:#25d366;font-size:18px;flex:none}
+html[data-theme="light"] .cs-act{background:#e7f6ec;color:#077a6b}
+html[data-theme="light"] .phone-banner{background:#e7f6ec;color:#075e54}
+html[data-theme="light"] .phone-banner b{color:#111b21}
 .cs-search{margin:2px 16px 10px;background:#1f2c34;border-radius:28px;display:flex;align-items:center;padding:0 16px;gap:12px;color:#8696a0}
 .cs-search svg{width:20px;height:20px;flex:none}
 .cs-search input{flex:1;border:0;background:none;padding:13px 0;outline:none;color:#e9edef;font-size:16px;min-width:0}
@@ -733,7 +742,7 @@ html[data-theme="light"] .device-row .sub{color:#667781}
       <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
       <div class="field"><label>Username</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
       <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
-      <div class="field hidden" id="phoneField"><label>Phone number (optional — friends in any country can add you by it)</label><div id="authPhoneWrap"></div></div>
+      <div class="field hidden" id="phoneField"><label>Phone number (needed — people who have your number can add you and chat/call you by it, no username needed)</label><div id="authPhoneWrap"></div></div>
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
@@ -777,6 +786,7 @@ html[data-theme="light"] .device-row .sub{color:#667781}
       <button class="iconbtn" id="menuBtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
     </header>
     <div class="net-banner hidden" id="netBanner" role="status"></div>
+    <button class="phone-banner hidden" id="phoneBanner" type="button"><span><b>Add your phone number</b> so people can find you, add you and chat you by your number.</span><span class="pb-arrow">›</span></button>
     <nav class="tabs" id="tabs">
       <button data-tab="chats" class="active">Chats</button>
       <button data-tab="updates">Updates</button>
@@ -861,10 +871,10 @@ html[data-theme="light"] .device-row .sub{color:#667781}
       </div>
       <button class="nc-pill" id="ncAddPhone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg>Add phone number</button>
       <div id="ncPhoneWrap" class="hidden"></div>
-      <button class="nc-pill" id="ncAddUsername"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Add username</button>
-      <input class="nc-input hidden" id="ncUsername" placeholder="@username" autocapitalize="none" maxlength="25">
+      <button class="nc-pill" id="ncAddUsername"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Add username (optional)</button>
+      <input class="nc-input hidden" id="ncUsername" placeholder="@username (optional)" autocapitalize="none" maxlength="25">
       <p class="nc-sync">Save to<br><b>ChatApp contacts</b></p>
-      <p class="note" id="ncHint" style="color:#aebac1">People in any country can chat on ChatApp. If this person is on ChatApp with that phone number or username, you can chat with them straight away. If not, you can invite them with the link.</p>
+      <p class="note" id="ncHint" style="color:#aebac1">Phone number is the main thing — username is optional. Save this person with any name you like and their phone number: if that number is on ChatApp, you can chat and call them straight away. If not, invite them; when they join with the same phone number, this contact connects automatically.</p>
     </div>
     <button class="nc-delete hidden" id="ncDelete">Delete contact</button>
     <button class="nc-save" id="ncSave" disabled>Save</button>
@@ -1180,8 +1190,16 @@ function msgSnippet(m){if(!m)return'';if(m.deleted)return'This message was delet
   if(isE2E(m)&&!m._plain)return'🔒 Encrypted message';
   if(msgType(m)==='image')return msgContent(m)||'Photo';
   if(msgType(m)==='voice')return'Voice note';return msgContent(m)||'';}
-function updateHeaderAvatar(){const b=$('#ownAvatarBtn');if(!b||!me)return;
-  b.innerHTML=me.avatar_url?`<img src="${esc(me.avatar_url)}" alt="">`:esc(initials(me.display_name));}
+function updateHeaderAvatar(){const b=$('#ownAvatarBtn');if(b&&me)
+  b.innerHTML=me.avatar_url?`<img src="${esc(me.avatar_url)}" alt="">`:esc(initials(me.display_name));
+  updatePhoneBanner();}
+/* Older accounts may have no phone number: they can still use the app,
+but prompt them to add it so people can find/chat them by number. */
+function updatePhoneBanner(){const el=$('#phoneBanner');if(!el)return;
+  el.classList.toggle('hidden',!(me&&(me.needs_phone||!me.phone)));}
+(()=>{const el=$('#phoneBanner');
+  if(el)el.onclick=()=>{profileSheet();
+    setTimeout(()=>{const f=$('#pfPhoneNumber');if(f)f.focus();},60);};})();
 function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(!file)return resolve('');
   if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
@@ -1633,6 +1651,9 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     el.textContent='No internet connection. Turn on your data to '+(signupMode?'create your account':'sign in')+'.';
     el.classList.remove('hidden');updateNetUI();return;}
   try{let data;
+    if(signupMode&&!getPhoneValue('authPhone')){const el=$('#authErr');
+      el.textContent='Enter your phone number with country code. People who have your number can add you and chat you by it.';
+      el.classList.remove('hidden');const f=$('#authPhoneNumber');if(f)f.focus();return;}
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
       data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),device_label:clientDeviceLabel()}});}
     else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value,device_label:clientDeviceLabel()}});
@@ -2405,7 +2426,7 @@ function profileSheet(){sheet(`
   </div>
   <div class="field"><label>Display name</label><input id="pfName" maxlength="60" value="${esc(me.display_name)}"></div>
   <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
-  <div class="field"><label>Phone number (friends in any country can add you by it)</label><div id="pfPhoneWrap"></div></div>
+  <div class="field"><label>${me.phone?'Phone number (people can add and chat/call you by it)':'Add your phone number so people can find you and chat you by your number'}</label><div id="pfPhoneWrap"></div></div>
   <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
   ${themeHTML()}
   <button class="primary" id="pfSave" style="margin-bottom:14px">Save profile</button>
@@ -3026,10 +3047,11 @@ async function startChatWith(userId){
   await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}}
 async function inviteToChatApp(contact){const name=contact?contact.name:'';
   const text=`Hi${name?' '+name:''}, join me on ChatApp so we can chat from any country: ${CHATAPP_LINK}`+
+    (contact&&contact.phone?` Sign up with this same phone number (${contact.phone}) and we can chat straight away.`:'')+
     (me&&me.username?` My username is @${me.username}.`:'');
   try{if(navigator.share){await navigator.share({title:'ChatApp',text,url:CHATAPP_LINK});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(text);toast('Invite copied. Paste it to send to them.');}
-  catch(e){sheet(`<h2>Invite to ChatApp</h2><p class="note" style="margin-bottom:12px">Send them this link. When they join with the same phone number or username, this contact will connect and you can chat.</p>
+  catch(e){sheet(`<h2>Invite to ChatApp</h2><p class="note" style="margin-bottom:12px">Send them this link. They must join ChatApp with the same phone number you saved${contact&&contact.phone?' ('+esc(contact.phone)+')':''} — then this contact connects automatically and you can chat and call them.</p>
     <p style="word-break:break-all;margin-bottom:16px"><b>${CHATAPP_LINK}</b></p>
     <button class="primary" id="invClose">Done</button>`);$('#invClose').onclick=closeSheet;}}
 function myCodeSheet(){sheet(`<h2>My ChatApp code</h2>
@@ -3057,7 +3079,8 @@ async function openSelectContact(){closeSheet();
 function renderSelectContact(q){
   const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
   const saved=contactsCache.map(c=>({kind:'contact',contact:c,
-    name:c.name,sub:c.on_chatapp?((c.profile&&c.profile.about)||('@'+(c.profile?c.profile.username:c.username)))
+    name:c.name,sub:c.on_chatapp?(c.phone?c.phone+' · On ChatApp'
+        :((c.profile&&c.profile.about)||('@'+(c.profile?c.profile.username:c.username))))
       :(c.phone||('@'+c.username))+' · not on ChatApp yet',
     avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}));
   const others=usersCache.filter(u=>!linkedIds.has(u.id)).map(u=>({kind:'user',user:u,
@@ -3065,7 +3088,13 @@ function renderSelectContact(q){
   let people=[...saved,...others].sort((a,b)=>a.name.localeCompare(b.name));
   const total=people.length;
   $('#scCount').textContent=total+' contact'+(total===1?'':'s');
-  if(q)people=people.filter(x=>(x.name+' '+x.sub+' '+((x.contact&&(x.contact.phone+' '+x.contact.username))||'')).toLowerCase().includes(q));
+  if(q){const qDigits=q.replace(/\D/g,'');
+    people=people.filter(x=>{
+      if((x.name+' '+x.sub+' '+((x.contact&&(x.contact.phone+' '+x.contact.username))||'')).toLowerCase().includes(q))return true;
+      if(!qDigits||!x.contact||!x.contact.phone)return false;
+      const digits=x.contact.phone.replace(/\D/g,'');
+      const local=digits.startsWith('234')?'0'+digits.slice(3):digits;
+      return digits.includes(qDigits)||local.includes(qDigits);});}
   const act=(id,icon,label,extra)=>`<button class="cs-action" id="${id}"><span class="g-ic">${icon}</span>${label}${extra||''}</button>`;
   $('#scBody').innerHTML=`
     <div class="cs-search hidden" id="scSearchWrap">${SEARCH_ICON}<input id="scSearch" placeholder="Search contacts" value="${esc(q)}"></div>
@@ -3080,7 +3109,12 @@ function renderSelectContact(q){
     ${people.length?people.map((x,i)=>`<button class="cs-row" data-person="${i}">${avatarHTML(x.avatar,x.name,x.online)}
       <span class="mid"><span class="name">${esc(x.name)}</span>
       <span class="last" style="display:block">${esc(x.sub)}</span></span>
-      ${x.kind==='contact'&&!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`:''}
+      ${x.kind==='contact'&&!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`
+        :`<span class="cs-actions">
+          <span class="cs-act" data-contact-action="chat" role="button" aria-label="Chat with ${esc(x.name)}" title="Chat">${svgIcon('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/>')}</span>
+          <span class="cs-act" data-contact-action="voice" role="button" aria-label="Voice call ${esc(x.name)}" title="Voice call">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}</span>
+          <span class="cs-act" data-contact-action="video" role="button" aria-label="Video call ${esc(x.name)}" title="Video call">${svgIcon('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>')}</span>
+        </span>`}
       </button>`).join('')
       :'<p class="note" style="padding:10px 18px;color:#aebac1">No contacts yet. Tap New contact to add someone by phone number or username.</p>'}`;
   $('#scNewGroup').onclick=()=>{if(!requireOnline('create a group'))return;$('#selectContact').classList.add('hidden');groupComposer();};
@@ -3097,8 +3131,13 @@ function renderSelectContact(q){
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
     el.onclick=e=>{if(longPressed)return;
       if(e.target.closest('[data-invite]')){inviteToChatApp(x.contact);return;}
-      if(x.kind==='user')startChatWith(x.user.id);
-      else if(x.contact.on_chatapp)startChatWith(x.contact.linked_user_id);
+      const targetId=x.kind==='user'?x.user.id:(x.contact.on_chatapp?x.contact.linked_user_id:null);
+      const actEl=e.target.closest('[data-contact-action]');
+      if(actEl&&targetId){const action=actEl.dataset.contactAction;
+        if(action==='chat')startChatWith(targetId);
+        else startCallTo(targetId,x.name,x.avatar,action);
+        return;}
+      if(targetId)startChatWith(targetId);
       else contactActions(x.contact);};});
   const inp=$('#scSearch');
   inp.oninput=()=>{const pos=inp.selectionStart;renderSelectContact(inp.value.trim().toLowerCase());
@@ -3130,7 +3169,10 @@ function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
     try{await api(`/api/contacts/${c.id}`,{method:'DELETE'});closeSheet();toast('Contact deleted.');
       if(!$('#selectContact').classList.contains('hidden'))openSelectContact();
     }catch(e){toast(e.message);}};}
-function ncValidate(){const ok=$('#ncFirst').value.trim()&&(getPhoneValue('ncPhone')||$('#ncUsername').value.trim());
+function ncValidate(){// Any name + phone number is enough — username optional.
+  const phoneDigits=getPhoneValue('ncPhone').replace(/\D/g,'');
+  const username=$('#ncUsername').value.trim().replace(/^@+/,'');
+  const ok=$('#ncFirst').value.trim()&&(phoneDigits.length>=7||username.length>=3);
   $('#ncSave').disabled=!ok;}
 function openNewContact(contact){editingContactId=contact?contact.id:null;
   $('#ncTitle').textContent=contact?'Edit contact':'New contact';
@@ -3164,7 +3206,7 @@ $('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;con
       :await api('/api/contacts',{method:'POST',body});
     const c=d.contact;$('#newContact').classList.add('hidden');
     if(c.on_chatapp){sheet(`<h2>${esc(c.name)} saved</h2>
-      <p class="note" style="margin-bottom:16px">${esc(c.name)} is on ChatApp. You can chat now.</p>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is on ChatApp${c.phone?' with that phone number':''}. You can chat and call now — no username needed.</p>
       <button class="primary" id="ncChatNow" style="margin-bottom:10px">Chat now</button>
       <button class="primary" id="ncCallNow" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Voice call</button>
       <button class="primary" id="ncVideoNow" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Video call</button>
@@ -3174,7 +3216,7 @@ $('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;con
       $('#ncVideoNow').onclick=()=>startCallTo(c.linked_user_id,c.name,c.profile?c.profile.avatar_url:'','video');
       $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
     else{sheet(`<h2>${esc(c.name)} saved</h2>
-      <p class="note" style="margin-bottom:16px">${esc(c.name)} is not on ChatApp yet, so you cannot chat here until they join. Invite them with the ChatApp link — when they join with the same phone number or username, this contact will connect automatically.</p>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is not on ChatApp yet, so you cannot chat here until they join. Invite them with the ChatApp link — they must sign up with the same phone number you saved${c.phone?' ('+esc(c.phone)+')':''}, then this contact will connect automatically and you can chat and call them.</p>
       <button class="primary" id="ncInvite" style="margin-bottom:10px">Invite to ChatApp</button>
       <button class="primary" id="ncDone" style="background:#1f2c34;color:#e9edef">Done</button>`);
       $('#ncInvite').onclick=()=>inviteToChatApp(c);
