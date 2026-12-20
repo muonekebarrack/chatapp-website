@@ -79,7 +79,11 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 ## How it works
 
 - Auth: username + password (scrypt-hashed), optional profile photo, session
-  token valid 30 days. **Phone OTP is a later version** — SMS codes cost
+  token valid 1 year with sliding refresh on use — sign in once and stay
+  signed in when leaving/reopening the app or installed PWA; only
+  explicit Sign out (or a year of no use) asks for login again. The
+  token + profile persist in `localStorage`; network/offline errors
+  never log the user out, only a real 401 does. **Phone OTP is a later version** — SMS codes cost
   money, so Version 1 deliberately uses username/password and does not fake
   OTP.
 - Live updates use simple polling every ~2 seconds (messages, ticks, typing,

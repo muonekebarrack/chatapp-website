@@ -44,13 +44,25 @@ function makeStatus(me,fields){const st={id:id(),user_id:me.id,media_url:'',medi
   expires_at:new Date(Date.now()+24*3600*1000).toISOString()};
   db.statuses.push(st);save();return st;}
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
+// Sign in once, stay signed in: sessions last a year and slide forward on
+// use, so leaving/closing/reopening the app (or the installed PWA) never
+// asks for login again. Only explicit logout (or expiry after a year of
+// no use at all) ends a session. Tokens are still stored hashed only.
+const SESSION_MS=365*24*3600*1000;
 function makeSession(userId){const token=crypto.randomBytes(32).toString('hex');
   db.sessions=db.sessions.filter(s=>new Date(s.expires_at)>new Date());
-  db.sessions.push({token_hash:crypto.createHash('sha256').update(token).digest('hex'),user_id:userId,expires_at:new Date(Date.now()+30*24*3600*1000).toISOString()});save();return token;}
+  db.sessions.push({token_hash:crypto.createHash('sha256').update(token).digest('hex'),user_id:userId,
+    created_at:now(),last_used_at:now(),expires_at:new Date(Date.now()+SESSION_MS).toISOString()});save();return token;}
 function authUser(req){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!t)return null;
   const h=crypto.createHash('sha256').update(t).digest('hex');
   const s=db.sessions.find(x=>x.token_hash===h&&new Date(x.expires_at)>new Date());if(!s)return null;
   const p=profileById(s.user_id);if(!p)return null;
+  // Sliding refresh: any use pushes expiry back out to a full year.
+  // Existing (e.g. old 30-day) sessions are extended the same way.
+  // Only write when expiry actually moves by a day or more, so the
+  // 2-second polling does not rewrite the DB on every request.
+  if(new Date(s.expires_at).getTime()<Date.now()+SESSION_MS-24*3600*1000){
+    s.expires_at=new Date(Date.now()+SESSION_MS).toISOString();s.last_used_at=now();save();}
   presence.set(p.id,Date.now());p.last_seen_at=now();return p;}
 const membersOf=cid=>db.conversation_members.filter(m=>m.conversation_id===cid);
 const isMember=(cid,uid)=>membersOf(cid).some(m=>m.user_id===uid);
