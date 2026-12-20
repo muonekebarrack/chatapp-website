@@ -46,22 +46,26 @@ html.has-session #main{display:block!important}
 .field label{display:block;font-size:13px;color:var(--teal);font-weight:600;margin-bottom:5px}
 .field input{width:100%;padding:13px;border:1px solid #cfd8dc;border-radius:10px;outline:none}
 .field input:focus{border-color:var(--teal2)}
+.field .hint{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.45}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:52px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:8px 10px;font-size:18px;line-height:1;color:var(--muted)}
+.field select{width:100%;padding:13px;border:1px solid #cfd8dc;border-radius:10px;outline:none;background:#fff;color:#111b21;font:inherit}
+html[data-theme="dark"] #auth .field select{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+.err .err-action{display:block;margin-top:9px;color:#b3261e;font-weight:800;text-decoration:underline}
 .primary{width:100%;background:var(--teal);color:#fff;padding:14px;border-radius:24px;font-weight:700;font-size:16px}
 .linkbtn{color:var(--teal);font-weight:700}
 #auth .switch{text-align:center;margin-top:16px;color:var(--muted)}
 .err{background:#fdecea;color:#b3261e;padding:11px;border-radius:10px;margin-bottom:14px;font-size:14px}
-/* account recovery */
+/* password question */
 #auth .forgot-row{text-align:center;margin-top:14px}
-.recovery-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(19px,6vw,26px);font-weight:800;letter-spacing:1.5px;text-align:center;padding:18px 10px;border:2px dashed var(--teal2);border-radius:14px;background:#e7f6ec;color:#075e54;margin:14px 0;word-break:break-all;user-select:all}
 .saved-check{display:flex;gap:11px;align-items:flex-start;line-height:1.45;margin:14px 0;font-size:15px;cursor:pointer}
 .saved-check input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:#0aa37e}
 .primary:disabled{opacity:.45;cursor:not-allowed}
-.recovery-box{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.recovery-box h3{margin-bottom:6px;font-size:16px}
-html[data-theme="dark"] .recovery-code{background:#0d3b2e;color:#25d366;border-color:#25d366}
-html[data-theme="dark"] .recovery-box{border-color:#2a3942}
+.settings-box{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.settings-box h3{margin-bottom:6px;font-size:16px}
+html[data-theme="dark"] .settings-box{border-color:#2a3942}
 html[data-theme="dark"] #auth h2{color:#e9edef}
-html[data-theme="light"] .recovery-code{background:#e7f6ec;color:#075e54}
 /* worldwide phone numbers: country-code selector + national number */
 .phone-row{display:flex;gap:8px;align-items:stretch}
 .phone-row select{flex:0 0 42%;min-width:0;padding:12px 8px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;color:#111b21;font:inherit}
@@ -761,9 +765,21 @@ html[data-theme="light"] .device-row .sub{color:#667781}
     <div id="authErr" class="err hidden"></div>
     <form id="authForm">
       <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
-      <div class="field"><label>Username</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
-      <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label id="usernameLabel">Username or phone number</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="32" placeholder="username, @username or 0803 123 4567" required>
+        <p class="hint" id="identifierHint">Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one ChatApp account only.</p></div>
+      <div class="field" id="loginCountryField"><label>Country (only if you sign in with a local phone number)</label><select id="loginCountry" aria-label="Country code for local phone number"></select></div>
+      <div class="field"><label>Password</label><div class="pw-wrap"><input id="password" type="password" autocomplete="current-password" required><button class="pw-eye" id="pwEye" type="button" aria-label="Show password" title="Show password">👁</button></div>
+        <p class="hint hidden" id="pwHint" role="status"></p></div>
       <div class="field hidden" id="phoneField"><label>Phone number (needed — people who have your number can add you and chat/call you by it, no username needed)</label><div id="authPhoneWrap"></div></div>
+      <div class="field hidden" id="securityField"><label>If you forget your password</label>
+        <select id="securityQuestion" aria-label="Security question">
+          <option value="favorite_color">What is your favorite color?</option>
+          <option value="favorite_food">What is your favorite food?</option>
+          <option value="favorite_animal">What is your favorite animal?</option>
+          <option value="favorite_city">What is your favorite city?</option>
+        </select>
+        <input id="securityAnswer" autocomplete="off" maxlength="80" placeholder="Your answer" style="margin-top:8px">
+        <p class="hint">Choose an answer only you know, and do not share it. If you forget your password, ChatApp will ask this question so you can change your password. No code.</p></div>
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
@@ -772,29 +788,24 @@ html[data-theme="light"] .device-row .sub{color:#667781}
     <p class="forgot-row" id="forgotRow"><button class="linkbtn" id="toForgot" type="button">Forgot password?</button></p>
     <p class="switch" id="authSwitch">New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button></p>
 
-    <!-- FORGOT PASSWORD -->
+    <!-- FORGOT PASSWORD: favorite color/food question, no code -->
     <form id="forgotForm" class="hidden">
       <h2 style="text-align:center;margin-bottom:8px">Reset your password</h2>
-      <p class="note" style="text-align:center;margin-bottom:18px">Enter your username or phone number, your <b>recovery code</b> (the code you saved when you created your account), and a new password. ChatApp does not send email or SMS codes, so your recovery code is how you reset — keep it safe.</p>
+      <p class="note" style="text-align:center;margin-bottom:18px">Enter your username or phone number. ChatApp will ask your <b>favorite color or favorite food</b> question — answer it and choose a new password. No code.</p>
       <div id="forgotErr" class="err hidden"></div>
-      <div class="field"><label>Username or phone number (with country code, e.g. +234, +44, +1)</label><input id="forgotId" autocomplete="username" autocapitalize="none" placeholder="username or +44 7700 900123" required></div>
-      <div class="field"><label>Recovery code</label><input id="forgotCode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" required></div>
-      <div class="field"><label>New password</label><input id="forgotNewPw" type="password" autocomplete="new-password" required></div>
-      <div class="field"><label>Repeat new password</label><input id="forgotNewPw2" type="password" autocomplete="new-password" required></div>
-      <button class="primary" type="submit">Reset password</button>
-      <p class="note" style="text-align:center;margin-top:14px">After resetting, you will get a <b>new</b> recovery code to save, then you stay signed in on this phone. If you lost both your password and your recovery code, this account cannot be recovered — you would need to create a new account.</p>
+      <div class="field"><label>Username or phone number</label><input id="forgotId" autocomplete="username" autocapitalize="none" placeholder="username, @username or 0803 123 4567" required>
+        <p class="hint">Username in any case (@ is okay) or phone number in any format.</p></div>
+      <div class="field"><label>Country (only if you use a local phone number)</label><select id="forgotCountry" aria-label="Country code for local phone number"></select></div>
+      <button class="primary" id="forgotAsk" type="button" style="margin-bottom:14px">Show my question</button>
+      <div id="forgotStep2" class="hidden">
+        <div class="field"><label id="forgotQuestionLabel">Your question</label><input id="forgotAnswer" autocomplete="off" maxlength="80" placeholder="Your answer"></div>
+        <div class="field"><label>New password</label><input id="forgotNewPw" type="password" autocomplete="new-password"></div>
+        <div class="field"><label>Repeat new password</label><input id="forgotNewPw2" type="password" autocomplete="new-password"></div>
+        <button class="primary" type="submit">Change password</button>
+      </div>
+      <p class="note" style="text-align:center;margin-top:14px">After changing, you stay signed in on this phone. Choose an answer only you know, and do not share it.</p>
       <p class="switch"><button class="linkbtn" id="forgotBack" type="button">Back to sign in</button></p>
     </form>
-
-    <!-- RECOVERY CODE: shown once after signup / reset -->
-    <div id="recoveryScreen" class="hidden">
-      <h2 style="text-align:center;margin-bottom:8px">Save your recovery code</h2>
-      <p class="note" style="text-align:center">Your account is saved on ChatApp and you will stay signed in on this phone. If you ever forget your password, tap <b>Forgot password?</b> and use this code to reset it. It is shown <b>only once</b> — write it down or save it somewhere safe, not only in this app.</p>
-      <div class="recovery-code" id="recoveryCodeText"></div>
-      <button class="primary" id="recoveryCopy" type="button" style="margin-bottom:6px">Copy code</button>
-      <label class="saved-check"><input type="checkbox" id="recoverySaved"><span>I have saved my recovery code somewhere safe.</span></label>
-      <button class="primary" id="recoveryContinue" type="button" disabled>Continue to ChatApp</button>
-    </div>
   </section>
 
   <!-- MAIN -->
@@ -808,6 +819,7 @@ html[data-theme="light"] .device-row .sub{color:#667781}
     </header>
     <div class="net-banner hidden" id="netBanner" role="status"></div>
     <button class="phone-banner hidden" id="phoneBanner" type="button"><span><b>Add your phone number</b> so people can find you, add you and chat you by your number.</span><span class="pb-arrow">›</span></button>
+    <button class="phone-banner hidden" id="securityBanner" type="button"><span><b>Set your favorite color/food question</b> so you can change your password if you forget it. No code.</span><span class="pb-arrow">›</span></button>
     <nav class="tabs" id="tabs">
       <button data-tab="chats" class="active">Chats</button>
       <button data-tab="updates">Updates</button>
@@ -1183,7 +1195,7 @@ async function api(path,opts={}){
   finally{if(timer)clearTimeout(timer);}
   if(netState!=='online')setNetState('online');
   const data=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;
+  if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;e.code=data.code||'';e.data=data;
     if(r.status===401&&token&&!path.startsWith('/api/auth/'))sessionEnded();
     throw e;}
   return data;}
@@ -1219,11 +1231,15 @@ function updateHeaderAvatar(){const b=$('#ownAvatarBtn');if(b&&me)
   updatePhoneBanner();}
 /* Older accounts may have no phone number: they can still use the app,
 but prompt them to add it so people can find/chat them by number. */
-function updatePhoneBanner(){const el=$('#phoneBanner');if(!el)return;
-  el.classList.toggle('hidden',!(me&&(me.needs_phone||!me.phone)));}
+function updatePhoneBanner(){const el=$('#phoneBanner');
+  if(el)el.classList.toggle('hidden',!(me&&(me.needs_phone||!me.phone)));
+  const sb=$('#securityBanner');
+  if(sb)sb.classList.toggle('hidden',!(me&&me.needs_security_question));}
 (()=>{const el=$('#phoneBanner');
   if(el)el.onclick=()=>{profileSheet();
-    setTimeout(()=>{const f=$('#pfPhoneNumber');if(f)f.focus();},60);};})();
+    setTimeout(()=>{const f=$('#pfPhoneNumber');if(f)f.focus();},60);};
+  const sb=$('#securityBanner');
+  if(sb)sb.onclick=()=>securityQuestionSheet();})();
 function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(!file)return resolve('');
   if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
@@ -1505,7 +1521,7 @@ async function linkedDevicesSheet(){
       ${x.current?'':`<button class="followbtn" data-revoke="${i}">Remove</button>`}
     </div>`).join('')||'<p class="note">No linked devices found.</p>'}
     ${sessions.length>1?'<button class="primary" id="ldRevokeOthers" style="margin:16px 0 10px;background:#b3261e">Sign out all other devices</button>':''}
-    <div class="recovery-box" style="margin-top:16px"><h3>🔒 Encryption on this device</h3>
+    <div class="settings-box" style="margin-top:16px"><h3>🔒 Encryption on this device</h3>
     <p class="note">${mine
       ?'This device has its own encryption key ('+(mine.storage==='indexeddb'
         ?'private key kept non-extractable in this browser'
@@ -1617,25 +1633,65 @@ function getPhoneValue(prefix){
 mountPhoneField('authPhoneWrap','authPhone','');
 mountPhoneField('ncPhoneWrap','ncPhone','',()=>{if(typeof ncValidate==='function')ncValidate();},'nc-input');
 
-/* ---------- auth: sign up once, sign in once, recovery code ---------- */
-let pendingAuth=null; // {token,profile} held until recovery code is saved
-function showAuthPart(part){ // 'form' | 'forgot' | 'recovery'
+/* ---------- auth: sign up once, sign in once, favorite question ---------- */
+function showAuthPart(part){ // 'form' | 'forgot'
   $('#authForm').classList.toggle('hidden',part!=='form');
   $('#forgotForm').classList.toggle('hidden',part!=='forgot');
-  $('#recoveryScreen').classList.toggle('hidden',part!=='recovery');
   $('#forgotRow').classList.toggle('hidden',part!=='form'||signupMode);
   $('#authSwitch').classList.toggle('hidden',part!=='form');
   const sub=document.querySelector('#auth p.sub');
   if(sub)sub.classList.toggle('hidden',part!=='form');}
+/* Login knows everything: username any case/@/spaces, or phone in any
+format (+ country selector for local numbers). Remember the last
+identifier on this device so sign-in is prefilled. */
+const LAST_ID_KEY='chatapp_last_identifier';
+function fillCountrySelect(sel){if(!sel)return;
+  sel.innerHTML=COUNTRIES.map(([name,code])=>
+    `<option value="${code}" ${code==='+234'?'selected':''}>${esc(name)} ${code}</option>`).join('');}
+fillCountrySelect($('#loginCountry'));fillCountrySelect($('#forgotCountry'));
+try{const last=storedGet(LAST_ID_KEY);if(last&&!$('#username').value)$('#username').value=last;}catch(e){}
+function rememberIdentifier(v){try{localStorage.setItem(LAST_ID_KEY,String(v||'').trim());}catch(e){}}
+function showAuthError(msg,code){const el=$('#authErr');
+  el.innerHTML=esc(msg)+((code==='phone_taken'||code==='username_taken')
+    ?'<button type="button" class="err-action" id="errSignIn">Sign in instead</button>':'');
+  el.classList.remove('hidden');
+  const b=$('#errSignIn');if(b)b.onclick=()=>{const typed=$('#username').value;
+    setAuthMode(false);
+    if(code==='phone_taken'){const ph=getPhoneValue('authPhone');if(ph)$('#username').value=ph;}
+    else if(typed)$('#username').value=typed;
+    $('#password').focus();};}
+$('#pwEye').onclick=()=>{const pw=$('#password');
+  const show=pw.type==='password';pw.type=show?'text':'password';
+  $('#pwEye').textContent=show?'🙈':'👁';
+  $('#pwEye').setAttribute('aria-label',show?'Hide password':'Show password');pw.focus();};
+function pwWarn(e){const pw=$('#password'),hint=$('#pwHint');if(!hint)return;
+  let msg='';
+  if(e&&e.getModifierState&&e.getModifierState('CapsLock'))msg='Caps Lock is ON — password letters will be CAPITAL.';
+  else if(pw.value&&pw.value!==pw.value.trim())msg='Your password starts or ends with a space. Spaces count in a password — remove them if they were a mistake.';
+  hint.textContent=msg;hint.classList.toggle('hidden',!msg);}
+$('#password').addEventListener('keyup',pwWarn);
+$('#password').addEventListener('keydown',pwWarn);
+$('#password').addEventListener('input',()=>pwWarn(null));
 $('#toSignup').onclick=()=>setAuthMode(true);
 $('#toForgot').onclick=()=>{showAuthPart('forgot');
   $('#forgotErr').classList.add('hidden');
+  $('#forgotStep2').classList.add('hidden');$('#forgotAnswer').value='';
   const u=$('#username').value.trim();if(u)$('#forgotId').value=u;
   $('#forgotId').focus();};
 $('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
+  $('#usernameLabel').textContent=signup?'Username':'Username or phone number';
+  $('#username').placeholder=signup?'choose a username, e.g. muoneke_1':'username, @username or 0803 123 4567';
+  $('#username').maxLength=signup?24:32;
+  $('#identifierHint').textContent=signup
+    ?'Username is yours alone (big/small letters are the same). Your phone number below is for one account only.'
+    :'Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one ChatApp account only.';
+  $('#loginCountryField').classList.toggle('hidden',signup);
+  if(!signup){try{const last=storedGet(LAST_ID_KEY);
+    if(last&&!$('#username').value)$('#username').value=last;}catch(e){}}
   $('#nameField').classList.toggle('hidden',!signup);
   $('#phoneField').classList.toggle('hidden',!signup);
+  $('#securityField').classList.toggle('hidden',!signup);
   $('#photoField').classList.toggle('hidden',!signup);
   $('#authBtn').textContent=signup?'Create account':'Sign in';
   $('#password').setAttribute('autocomplete',signup?'new-password':'current-password');
@@ -1650,24 +1706,7 @@ async function copyText(text,okMsg){
     ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
     ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Copied.');}
   catch(e){toast('Copy it by hand: '+text);}}
-/* Recovery code is shown ONCE. The new session is only saved (persistent
-login) after the user confirms they saved the code, so closing the app
-on this screen never silently loses the only copy. */
-function showRecoveryCode(code,data){
-  pendingAuth=data;
-  $('#recoveryCodeText').textContent=code;
-  $('#recoverySaved').checked=false;
-  $('#recoveryContinue').disabled=true;
-  showAuthPart('recovery');}
-$('#recoveryCopy').onclick=()=>copyText($('#recoveryCodeText').textContent,'Recovery code copied. Save it somewhere safe.');
-$('#recoverySaved').onchange=e=>{$('#recoveryContinue').disabled=!e.target.checked;};
-$('#recoveryContinue').onclick=()=>{
-  if(!pendingAuth)return;
-  token=pendingAuth.token;me=pendingAuth.profile;pendingAuth=null;
-  saveSession();document.documentElement.classList.add('has-session');
-  showAuthPart('form');enterApp();};
 function finishAuth(data){
-  if(data.recovery_code){showRecoveryCode(data.recovery_code,data);return;}
   token=data.token;me=data.profile;saveSession();
   document.documentElement.classList.add('has-session');enterApp();}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
@@ -1678,22 +1717,43 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     if(signupMode&&!getPhoneValue('authPhone')){const el=$('#authErr');
       el.textContent='Enter your phone number with country code. People who have your number can add you and chat you by it.';
       el.classList.remove('hidden');const f=$('#authPhoneNumber');if(f)f.focus();return;}
+    if(signupMode&&$('#securityAnswer').value.trim().length<2){const el=$('#authErr');
+      el.textContent='Answer your favorite color/food question. Choose an answer only you know, and do not share it — it is how you change your password if you forget it.';
+      el.classList.remove('hidden');$('#securityAnswer').focus();return;}
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
-      data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),device_label:clientDeviceLabel()}});}
-    else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value,device_label:clientDeviceLabel()}});
+      data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),security_question:$('#securityQuestion').value,security_answer:$('#securityAnswer').value,device_label:clientDeviceLabel()}});}
+    else data=await api('/api/auth/login',{method:'POST',body:{identifier:$('#username').value.trim(),country_code:$('#loginCountry').value,password:$('#password').value,device_label:clientDeviceLabel()}});
+    rememberIdentifier(signupMode?$('#username').value.trim():$('#username').value.trim());
     finishAuth(data);
-  }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
+  }catch(err){showAuthError(err.message,err.code);
+    // Keep the identifier filled; put the cursor where the fix is.
+    if(err.code==='wrong_password'){$('#password').focus();$('#password').select();}
+    else if(err.code==='no_account')$('#username').focus();}};
+$('#forgotAsk').onclick=async()=>{
+  const errEl=$('#forgotErr');errEl.classList.add('hidden');
+  const fail=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
+  if(!isOnline()){fail('No internet connection. Turn on your data to reset your password.');updateNetUI();return;}
+  if(!$('#forgotId').value.trim())return fail('Enter your username or phone number.');
+  try{const d=await api('/api/auth/forgot-password/question',{method:'POST',offlineWhat:'reset your password',
+      body:{identifier:$('#forgotId').value.trim(),country_code:$('#forgotCountry').value}});
+    $('#forgotQuestionLabel').textContent=d.question;
+    $('#forgotStep2').classList.remove('hidden');
+    $('#forgotAnswer').focus();
+  }catch(err){fail(err.message);}};
 $('#forgotForm').onsubmit=async e=>{e.preventDefault();
   const errEl=$('#forgotErr');errEl.classList.add('hidden');
   const fail=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
   if(!isOnline()){fail('No internet connection. Turn on your data to reset your password.');updateNetUI();return;}
+  if($('#forgotStep2').classList.contains('hidden'))return $('#forgotAsk').click();
+  if($('#forgotAnswer').value.trim().length<2)return fail('Enter your answer to your favorite question.');
   const pw=$('#forgotNewPw').value,pw2=$('#forgotNewPw2').value;
   if(pw.length<6)return fail('New password must be at least 6 characters.');
   if(pw!==pw2)return fail('The two new passwords are not the same. Type them again.');
   try{const data=await api('/api/auth/forgot-password',{method:'POST',offlineWhat:'reset your password',
-      body:{identifier:$('#forgotId').value.trim(),recovery_code:$('#forgotCode').value.trim(),new_password:pw,device_label:clientDeviceLabel()}});
-    toast('Password reset. Save your new recovery code.');
-    finishAuth(data); // shows the NEW single-use code, then stays signed in
+      body:{identifier:$('#forgotId').value.trim(),country_code:$('#forgotCountry').value,security_answer:$('#forgotAnswer').value,new_password:pw,device_label:clientDeviceLabel()}});
+    rememberIdentifier($('#forgotId').value.trim());
+    toast('Password changed. You stay signed in on this phone.');
+    finishAuth(data);
   }catch(err){fail(err.message);}};
 async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
   document.body.classList.remove('no-session');
@@ -2454,12 +2514,12 @@ function profileSheet(){sheet(`
   <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
   ${themeHTML()}
   <button class="primary" id="pfSave" style="margin-bottom:14px">Save profile</button>
-  <div class="recovery-box">
-    <h3>Password &amp; recovery</h3>
-    <p class="note" style="margin-bottom:12px">${me.has_recovery_code
-      ?'You have a recovery code. If you forget your password, tap <b>Forgot password?</b> on the sign-in screen and use that code to reset it. Generating a new code makes the old code stop working.'
-      :'You do not have a recovery code yet. Create one now and save it somewhere safe — it is how you reset your password if you forget it. ChatApp does not send email or SMS codes.'}</p>
-    <button class="primary" id="pfRecovery" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">${me.has_recovery_code?'Generate new recovery code':'Create recovery code'}</button>
+  <div class="settings-box">
+    <h3>Password &amp; favorite question</h3>
+    <p class="note" style="margin-bottom:12px">${me.has_security_question
+      ?'Your question is <b>'+esc(me.security_question_text||'your favorite question')+'</b> If you forget your password, tap <b>Forgot password?</b> on the sign-in screen, answer it, and choose a new password. No code.'
+      :'Set your <b>favorite color/food question</b> now. If you forget your password, ChatApp will ask it so you can change your password. No code.'}</p>
+    <button class="primary" id="pfSecurity" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">${me.has_security_question?'Change favorite question':'Set favorite color/food question'}</button>
     <button class="primary" id="pfChangePw" style="background:#e7f6ec;color:var(--teal)">Change password</button>
   </div>
   <button class="actionbtn" id="pfStarred">${STAR_ICON}Starred messages</button>
@@ -2472,32 +2532,35 @@ function profileSheet(){sheet(`
   $('#pfDevices').onclick=linkedDevicesSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
   mountPhoneField('pfPhoneWrap','pfPhone',me.phone||'');
-  $('#pfRecovery').onclick=recoveryCodeSheet;$('#pfChangePw').onclick=changePasswordSheet;
+  $('#pfSecurity').onclick=securityQuestionSheet;$('#pfChangePw').onclick=changePasswordSheet;
   $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:getPhoneValue('pfPhone')};
       const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
       toast('Profile saved.');profileSheet();if(tab==='updates')render();
     }catch(e){toast(e.message);}};}
-function recoveryCodeSheet(){if(!requireOnline('make a recovery code'))return;
-  sheet(`<h2>${me.has_recovery_code?'New recovery code':'Create recovery code'}</h2>
-  <p class="note" style="margin-bottom:14px">Enter your current password. Your new code is shown <b>only once</b> — save it somewhere safe, not only in this app.${me.has_recovery_code?' Your old code will stop working straight away.':''}</p>
-  <div class="field"><label>Current password</label><input id="rcPw" type="password" autocomplete="current-password"></div>
-  <button class="primary" id="rcGenerate" style="margin-bottom:10px">Generate recovery code</button>
-  <button class="primary" id="rcCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
-  $('#rcCancel').onclick=profileSheet;
-  $('#rcGenerate').onclick=async()=>{if(!requireOnline('make a recovery code'))return;
-    try{const d=await api('/api/auth/recovery-code',{method:'POST',offlineWhat:'make a recovery code',
-        body:{password:$('#rcPw').value}});
-      if(d.profile){me=d.profile;saveSession();}
-      sheet(`<h2>Save your recovery code</h2>
-      <p class="note">If you forget your password, tap <b>Forgot password?</b> on the sign-in screen and use this code. It is shown <b>only once</b>.</p>
-      <div class="recovery-code">${esc(d.recovery_code)}</div>
-      <button class="primary" id="rcCopy" style="margin-bottom:6px">Copy code</button>
-      <label class="saved-check"><input type="checkbox" id="rcSaved"><span>I have saved my recovery code somewhere safe.</span></label>
-      <button class="primary" id="rcDone" disabled>Done</button>`);
-      $('#rcCopy').onclick=()=>copyText(d.recovery_code,'Recovery code copied. Save it somewhere safe.');
-      $('#rcSaved').onchange=e=>{$('#rcDone').disabled=!e.target.checked;};
-      $('#rcDone').onclick=()=>{toast('Recovery code saved.');profileSheet();};
+function securityQuestionSheet(){if(!requireOnline('set your favorite question'))return;
+  const cur=me.security_question||'favorite_color';
+  const opt=(v,t)=>`<option value="${v}" ${cur===v?'selected':''}>${t}</option>`;
+  sheet(`<h2>${me.has_security_question?'Change favorite question':'Set your favorite color/food question'}</h2>
+  <p class="note" style="margin-bottom:14px">If you forget your password, ChatApp will ask this question so you can change your password. No code. Choose an answer only you know, and do not share it.</p>
+  <div class="field"><label>Question</label><select id="sqQuestion">
+    ${opt('favorite_color','What is your favorite color?')}
+    ${opt('favorite_food','What is your favorite food?')}
+    ${opt('favorite_animal','What is your favorite animal?')}
+    ${opt('favorite_city','What is your favorite city?')}
+  </select></div>
+  <div class="field"><label>Your answer</label><input id="sqAnswer" autocomplete="off" maxlength="80" placeholder="Your answer"></div>
+  <div class="field"><label>Current password</label><input id="sqPw" type="password" autocomplete="current-password"></div>
+  <button class="primary" id="sqSave" style="margin-bottom:10px">Save favorite question</button>
+  <button class="primary" id="sqCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
+  $('#sqCancel').onclick=profileSheet;
+  $('#sqSave').onclick=async()=>{if(!requireOnline('set your favorite question'))return;
+    if($('#sqAnswer').value.trim().length<2)return toast('Enter your answer. Choose an answer only you know.');
+    try{const d=await api('/api/auth/security-question',{method:'POST',offlineWhat:'set your favorite question',
+        body:{password:$('#sqPw').value,security_question:$('#sqQuestion').value,security_answer:$('#sqAnswer').value}});
+      if(d.profile){me=d.profile;saveSession();updatePhoneBanner();}
+      toast('Favorite question saved.');
+      profileSheet();
     }catch(e){toast(e.message);}};}
 function changePasswordSheet(){if(!requireOnline('change your password'))return;
   sheet(`<h2>Change password</h2>
