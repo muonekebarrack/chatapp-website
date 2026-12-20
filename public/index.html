@@ -50,6 +50,29 @@ html.has-session #main{display:block!important}
 .linkbtn{color:var(--teal);font-weight:700}
 #auth .switch{text-align:center;margin-top:16px;color:var(--muted)}
 .err{background:#fdecea;color:#b3261e;padding:11px;border-radius:10px;margin-bottom:14px;font-size:14px}
+/* account recovery */
+#auth .forgot-row{text-align:center;margin-top:14px}
+.recovery-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(19px,6vw,26px);font-weight:800;letter-spacing:1.5px;text-align:center;padding:18px 10px;border:2px dashed var(--teal2);border-radius:14px;background:#e7f6ec;color:#075e54;margin:14px 0;word-break:break-all;user-select:all}
+.saved-check{display:flex;gap:11px;align-items:flex-start;line-height:1.45;margin:14px 0;font-size:15px;cursor:pointer}
+.saved-check input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:#0aa37e}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.recovery-box{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.recovery-box h3{margin-bottom:6px;font-size:16px}
+html[data-theme="dark"] .recovery-code{background:#0d3b2e;color:#25d366;border-color:#25d366}
+html[data-theme="dark"] .recovery-box{border-color:#2a3942}
+html[data-theme="dark"] #auth h2{color:#e9edef}
+html[data-theme="light"] .recovery-code{background:#e7f6ec;color:#075e54}
+/* worldwide phone numbers: country-code selector + national number */
+.phone-row{display:flex;gap:8px;align-items:stretch}
+.phone-row select{flex:0 0 42%;min-width:0;padding:12px 8px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;color:#111b21;font:inherit}
+.phone-row input{flex:1;min-width:0}
+.phone-custom{margin-top:8px}
+.field .phone-row input{width:auto}
+.sheet .card .phone-row select{padding:12px 8px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;color:#111b21}
+.nc-form .phone-row select{background:#0b141a;color:#e9edef;border:1px solid #2a3942;border-radius:12px;padding:14px 8px}
+.nc-form .phone-row .nc-input{flex:1}
+html[data-theme="dark"] .phone-row select,html[data-theme="dark"] .sheet .card .phone-row select{background:#1f2c34;border-color:#2a3942;color:#e9edef}
+html[data-theme="light"] .nc-form .phone-row select{background:#fff;color:#111b21;border-color:#cfd8dc}
 /* header + tabs */
 header.top{display:flex;align-items:center;gap:6px;padding:18px 14px 10px 18px;background:#fff}
 header.top h1{color:var(--teal);font-size:25px;font-weight:700;letter-spacing:-.3px;flex:1}
@@ -556,19 +579,44 @@ html[data-theme="light"] #statusAdd .ss-tile svg{color:#0aa37e}
   <section id="auth">
     <img class="logo" src="/assets/icon-192.png" alt="ChatApp">
     <h1>ChatApp</h1>
-    <p class="sub">Chat, groups, status updates and channels.</p>
+    <p class="sub">Chat with people in any country.<br>Chat, groups, status updates and channels.</p>
     <div id="authErr" class="err hidden"></div>
     <form id="authForm">
       <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
       <div class="field"><label>Username</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
       <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
-      <div class="field hidden" id="phoneField"><label>Phone number (optional — friends can add you by it)</label><input id="authPhone" type="tel" autocomplete="tel" placeholder="+234 801 234 5678"></div>
+      <div class="field hidden" id="phoneField"><label>Phone number (optional — friends in any country can add you by it)</label><div id="authPhoneWrap"></div></div>
       <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
       <p class="note hidden" id="authOffline" style="text-align:center;margin-top:10px;color:#f5b301;font-weight:600">No internet connection. Turn on your data to sign in.</p>
     </form>
+    <p class="forgot-row" id="forgotRow"><button class="linkbtn" id="toForgot" type="button">Forgot password?</button></p>
     <p class="switch" id="authSwitch">New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button></p>
+
+    <!-- FORGOT PASSWORD -->
+    <form id="forgotForm" class="hidden">
+      <h2 style="text-align:center;margin-bottom:8px">Reset your password</h2>
+      <p class="note" style="text-align:center;margin-bottom:18px">Enter your username or phone number, your <b>recovery code</b> (the code you saved when you created your account), and a new password. ChatApp does not send email or SMS codes, so your recovery code is how you reset — keep it safe.</p>
+      <div id="forgotErr" class="err hidden"></div>
+      <div class="field"><label>Username or phone number (with country code, e.g. +234, +44, +1)</label><input id="forgotId" autocomplete="username" autocapitalize="none" placeholder="username or +44 7700 900123" required></div>
+      <div class="field"><label>Recovery code</label><input id="forgotCode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" required></div>
+      <div class="field"><label>New password</label><input id="forgotNewPw" type="password" autocomplete="new-password" required></div>
+      <div class="field"><label>Repeat new password</label><input id="forgotNewPw2" type="password" autocomplete="new-password" required></div>
+      <button class="primary" type="submit">Reset password</button>
+      <p class="note" style="text-align:center;margin-top:14px">After resetting, you will get a <b>new</b> recovery code to save, then you stay signed in on this phone. If you lost both your password and your recovery code, this account cannot be recovered — you would need to create a new account.</p>
+      <p class="switch"><button class="linkbtn" id="forgotBack" type="button">Back to sign in</button></p>
+    </form>
+
+    <!-- RECOVERY CODE: shown once after signup / reset -->
+    <div id="recoveryScreen" class="hidden">
+      <h2 style="text-align:center;margin-bottom:8px">Save your recovery code</h2>
+      <p class="note" style="text-align:center">Your account is saved on ChatApp and you will stay signed in on this phone. If you ever forget your password, tap <b>Forgot password?</b> and use this code to reset it. It is shown <b>only once</b> — write it down or save it somewhere safe, not only in this app.</p>
+      <div class="recovery-code" id="recoveryCodeText"></div>
+      <button class="primary" id="recoveryCopy" type="button" style="margin-bottom:6px">Copy code</button>
+      <label class="saved-check"><input type="checkbox" id="recoverySaved"><span>I have saved my recovery code somewhere safe.</span></label>
+      <button class="primary" id="recoveryContinue" type="button" disabled>Continue to ChatApp</button>
+    </div>
   </section>
 
   <!-- MAIN -->
@@ -654,11 +702,11 @@ html[data-theme="light"] #statusAdd .ss-tile svg{color:#0aa37e}
         </div>
       </div>
       <button class="nc-pill" id="ncAddPhone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg>Add phone number</button>
-      <input class="nc-input hidden" id="ncPhone" type="tel" placeholder="+234 801 234 5678" autocomplete="tel">
+      <div id="ncPhoneWrap" class="hidden"></div>
       <button class="nc-pill" id="ncAddUsername"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Add username</button>
       <input class="nc-input hidden" id="ncUsername" placeholder="@username" autocapitalize="none" maxlength="25">
       <p class="nc-sync">Save to<br><b>ChatApp contacts</b></p>
-      <p class="note" id="ncHint" style="color:#aebac1">If this person is on ChatApp with that phone number or username, you can chat with them straight away. If not, you can invite them.</p>
+      <p class="note" id="ncHint" style="color:#aebac1">People in any country can chat on ChatApp. If this person is on ChatApp with that phone number or username, you can chat with them straight away. If not, you can invite them with the link.</p>
     </div>
     <button class="nc-delete hidden" id="ncDelete">Delete contact</button>
     <button class="nc-save" id="ncSave" disabled>Save</button>
@@ -899,7 +947,8 @@ async function api(path,opts={}){
     const e=offlineError(opts.offlineWhat||what);
     if(path.startsWith('/api/auth/'))
       e.message='No internet connection. Turn on your data to '+
-        (path.includes('signup')?'create your account':'sign in')+'.';
+        (path.includes('signup')?'create your account'
+         :path.includes('forgot')?'reset your password':'sign in')+'.';
     throw e;}
   finally{if(timer)clearTimeout(timer);}
   if(netState!=='online')setNetState('online');
@@ -938,26 +987,166 @@ function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
   const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Could not read that file.'));r.readAsDataURL(file);});}
 
-/* ---------- auth ---------- */
+/* ---------- worldwide phone numbers ----------
+People in any country can use ChatApp: every phone field has a
+country-code selector (default +234 Nigeria) plus a custom +code option,
+and numbers are stored/matched in full international form (+44…, +1…).
+Username search works worldwide regardless of country, the invite link
+works globally, and message times use the viewer's own local timezone
+(toLocaleTimeString). There is no Nigeria-only restriction. */
+const COUNTRIES=[
+ ['Nigeria','+234'],['Ghana','+233'],['Kenya','+254'],['South Africa','+27'],
+ ['United Kingdom','+44'],['United States / Canada','+1'],['India','+91'],
+ ['Cameroon','+237'],["Côte d'Ivoire",'+225'],['Senegal','+221'],
+ ['Egypt','+20'],['Ethiopia','+251'],['Tanzania','+255'],['Uganda','+256'],
+ ['Zambia','+260'],['Zimbabwe','+263'],['Angola','+244'],['Morocco','+212'],
+ ['Algeria','+213'],['Mali','+223'],['Burkina Faso','+226'],['Niger','+227'],
+ ['Benin','+229'],['Togo','+228'],['Liberia','+231'],['Sierra Leone','+232'],
+ ['Guinea','+224'],['Rwanda','+250'],['Mozambique','+258'],['Botswana','+267'],
+ ['Namibia','+264'],['Malawi','+265'],['DR Congo','+243'],['Congo','+242'],
+ ['Gabon','+241'],['Chad','+235'],['Sudan','+249'],['Libya','+218'],
+ ['Tunisia','+216'],['Pakistan','+92'],['Bangladesh','+880'],
+ ['Indonesia','+62'],['Philippines','+63'],['Brazil','+55'],['Mexico','+52'],
+ ['Germany','+49'],['France','+33'],['Spain','+34'],['Italy','+39'],
+ ['Netherlands','+31'],['Ireland','+353'],['Portugal','+351'],
+ ['UAE','+971'],['Saudi Arabia','+966'],['Qatar','+974'],['Turkey','+90'],
+ ['China','+86'],['Japan','+81'],['South Korea','+82'],['Australia','+61'],
+ ['New Zealand','+64']];
+function splitPhone(value){
+  const v=String(value||'').trim().replace(/[\s\-().]/g,'');
+  if(!v)return{code:'+234',national:''};
+  if(v.startsWith('+')){
+    const codes=[...new Set(COUNTRIES.map(c=>c[1]))].sort((a,b)=>b.length-a.length);
+    for(const code of codes)if(v.startsWith(code)&&v.length>code.length)
+      return{code,national:v.slice(code.length)};
+    const m=v.match(/^(\+\d{1,4})(\d+)$/);
+    if(m)return{code:m[1],national:m[2],custom:true};
+    return{code:'+234',national:v.slice(1)};}
+  if(/^0\d{10}$/.test(v))return{code:'+234',national:v.slice(1)}; // Nigerian local
+  return{code:'+234',national:v.replace(/^0/,'')};}
+function phoneFieldHTML(prefix,value,inputClass){
+  const parts=splitPhone(value);
+  const known=COUNTRIES.some(c=>c[1]===parts.code)&&!parts.custom;
+  const opts=COUNTRIES.map(([name,code])=>
+    `<option value="${code}" ${known&&code===parts.code?'selected':''}>${esc(name)} ${code}</option>`).join('');
+  return `<div class="phone-row">
+    <select id="${prefix}Code" aria-label="Country code">${opts}
+      <option value="custom" ${known?'':'selected'}>Other country…</option></select>
+    <input id="${prefix}Number" class="${inputClass||''}" type="tel" autocomplete="tel"
+      inputmode="tel" placeholder="Phone number" value="${esc(parts.national)}">
+  </div>
+  <input id="${prefix}Custom" class="${inputClass||''} phone-custom ${known?'hidden':''}" type="tel"
+    inputmode="tel" placeholder="Country code, e.g. +353" value="${known?'':esc(parts.code)}">`;}
+function bindPhoneField(prefix,onChange){
+  const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
+  if(!sel||!num)return;
+  const fire=()=>{if(custom)custom.classList.toggle('hidden',sel.value!=='custom');
+    if(onChange)onChange();};
+  sel.onchange=fire;num.oninput=fire;if(custom)custom.oninput=fire;}
+function mountPhoneField(wrapId,prefix,value,onChange,inputClass){
+  const wrap=$('#'+wrapId);if(!wrap)return;
+  wrap.innerHTML=phoneFieldHTML(prefix,value,inputClass);
+  bindPhoneField(prefix,onChange);}
+function setPhoneValue(prefix,value){
+  const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
+  if(!sel||!num)return;
+  const parts=splitPhone(value);
+  const known=COUNTRIES.some(c=>c[1]===parts.code)&&!parts.custom;
+  sel.value=known?parts.code:'custom';
+  if(custom){custom.value=known?'':parts.code;
+    custom.classList.toggle('hidden',known);}
+  num.value=parts.national;}
+function getPhoneValue(prefix){
+  const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
+  if(!sel||!num)return'';
+  let national=num.value.trim().replace(/[\s\-().]/g,'');
+  if(!national)return'';
+  if(national.startsWith('+'))return national; // typed full international
+  if(national.startsWith('00'))return '+'+national.slice(2);
+  let code=sel.value;
+  if(code==='custom'){code=String(custom?custom.value:'').trim().replace(/[\s\-().]/g,'');
+    if(code&&!code.startsWith('+'))code='+'+code;
+    if(!/^\+\d{1,4}$/.test(code))return national;} // server gives friendly error
+  national=national.replace(/^0/,''); // drop local trunk 0, e.g. 0803… / 07700…
+  return code+national;}
+mountPhoneField('authPhoneWrap','authPhone','');
+mountPhoneField('ncPhoneWrap','ncPhone','',()=>{if(typeof ncValidate==='function')ncValidate();},'nc-input');
+
+/* ---------- auth: sign up once, sign in once, recovery code ---------- */
+let pendingAuth=null; // {token,profile} held until recovery code is saved
+function showAuthPart(part){ // 'form' | 'forgot' | 'recovery'
+  $('#authForm').classList.toggle('hidden',part!=='form');
+  $('#forgotForm').classList.toggle('hidden',part!=='forgot');
+  $('#recoveryScreen').classList.toggle('hidden',part!=='recovery');
+  $('#forgotRow').classList.toggle('hidden',part!=='form'||signupMode);
+  $('#authSwitch').classList.toggle('hidden',part!=='form');
+  const sub=document.querySelector('#auth p.sub');
+  if(sub)sub.classList.toggle('hidden',part!=='form');}
 $('#toSignup').onclick=()=>setAuthMode(true);
+$('#toForgot').onclick=()=>{showAuthPart('forgot');
+  $('#forgotErr').classList.add('hidden');
+  const u=$('#username').value.trim();if(u)$('#forgotId').value=u;
+  $('#forgotId').focus();};
+$('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
   $('#nameField').classList.toggle('hidden',!signup);
   $('#phoneField').classList.toggle('hidden',!signup);
   $('#photoField').classList.toggle('hidden',!signup);
   $('#authBtn').textContent=signup?'Create account':'Sign in';
+  $('#password').setAttribute('autocomplete',signup?'new-password':'current-password');
   $('#authSwitch').innerHTML=signup?'Already have an account? <button class="linkbtn" id="toLogin">Sign in</button>'
     :'New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button>';
-  const b=$('#toLogin')||$('#toSignup');if(b)b.onclick=()=>setAuthMode(!signup);}
+  const b=$('#toLogin')||$('#toSignup');if(b)b.onclick=()=>setAuthMode(!signup);
+  showAuthPart('form');}
+async function copyText(text,okMsg){
+  try{await navigator.clipboard.writeText(text);toast(okMsg||'Copied.');return;}
+  catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=text;
+    ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Copied.');}
+  catch(e){toast('Copy it by hand: '+text);}}
+/* Recovery code is shown ONCE. The new session is only saved (persistent
+login) after the user confirms they saved the code, so closing the app
+on this screen never silently loses the only copy. */
+function showRecoveryCode(code,data){
+  pendingAuth=data;
+  $('#recoveryCodeText').textContent=code;
+  $('#recoverySaved').checked=false;
+  $('#recoveryContinue').disabled=true;
+  showAuthPart('recovery');}
+$('#recoveryCopy').onclick=()=>copyText($('#recoveryCodeText').textContent,'Recovery code copied. Save it somewhere safe.');
+$('#recoverySaved').onchange=e=>{$('#recoveryContinue').disabled=!e.target.checked;};
+$('#recoveryContinue').onclick=()=>{
+  if(!pendingAuth)return;
+  token=pendingAuth.token;me=pendingAuth.profile;pendingAuth=null;
+  saveSession();document.documentElement.classList.add('has-session');
+  showAuthPart('form');enterApp();};
+function finishAuth(data){
+  if(data.recovery_code){showRecoveryCode(data.recovery_code,data);return;}
+  token=data.token;me=data.profile;saveSession();
+  document.documentElement.classList.add('has-session');enterApp();}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
   if(!isOnline()){const el=$('#authErr');
     el.textContent='No internet connection. Turn on your data to '+(signupMode?'create your account':'sign in')+'.';
     el.classList.remove('hidden');updateNetUI();return;}
   try{let data;
     if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
-      data=await api('/api/auth/signup',{method:'POST',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:$('#authPhone').value.trim()}});}
+      data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone')}});}
     else data=await api('/api/auth/login',{method:'POST',body:{username:$('#username').value,password:$('#password').value}});
-    token=data.token;me=data.profile;saveSession();document.documentElement.classList.add('has-session');enterApp();
+    finishAuth(data);
   }catch(err){const el=$('#authErr');el.textContent=err.message;el.classList.remove('hidden');}};
+$('#forgotForm').onsubmit=async e=>{e.preventDefault();
+  const errEl=$('#forgotErr');errEl.classList.add('hidden');
+  const fail=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
+  if(!isOnline()){fail('No internet connection. Turn on your data to reset your password.');updateNetUI();return;}
+  const pw=$('#forgotNewPw').value,pw2=$('#forgotNewPw2').value;
+  if(pw.length<6)return fail('New password must be at least 6 characters.');
+  if(pw!==pw2)return fail('The two new passwords are not the same. Type them again.');
+  try{const data=await api('/api/auth/forgot-password',{method:'POST',offlineWhat:'reset your password',
+      body:{identifier:$('#forgotId').value.trim(),recovery_code:$('#forgotCode').value.trim(),new_password:pw}});
+    toast('Password reset. Save your new recovery code.');
+    finishAuth(data); // shows the NEW single-use code, then stays signed in
+  }catch(err){fail(err.message);}};
 async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
   if(me&&me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
   loadCachedConversations();
@@ -1647,17 +1836,67 @@ function profileSheet(){sheet(`
   </div>
   <div class="field"><label>Display name</label><input id="pfName" maxlength="60" value="${esc(me.display_name)}"></div>
   <div class="field"><label>About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(me.about||'')}"></div>
-  <div class="field"><label>Phone number (friends can add you by it)</label><input id="pfPhone" type="tel" placeholder="+234 801 234 5678" value="${esc(me.phone||'')}"></div>
+  <div class="field"><label>Phone number (friends in any country can add you by it)</label><div id="pfPhoneWrap"></div></div>
   <div class="field"><label>Change profile photo</label><input id="pfPhoto" type="file" accept="image/*"></div>
   ${themeHTML()}
-  <button class="primary" id="pfSave" style="margin-bottom:10px">Save profile</button>
+  <button class="primary" id="pfSave" style="margin-bottom:14px">Save profile</button>
+  <div class="recovery-box">
+    <h3>Password &amp; recovery</h3>
+    <p class="note" style="margin-bottom:12px">${me.has_recovery_code
+      ?'You have a recovery code. If you forget your password, tap <b>Forgot password?</b> on the sign-in screen and use that code to reset it. Generating a new code makes the old code stop working.'
+      :'You do not have a recovery code yet. Create one now and save it somewhere safe — it is how you reset your password if you forget it. ChatApp does not send email or SMS codes.'}</p>
+    <button class="primary" id="pfRecovery" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">${me.has_recovery_code?'Generate new recovery code':'Create recovery code'}</button>
+    <button class="primary" id="pfChangePw" style="background:#e7f6ec;color:var(--teal)">Change password</button>
+  </div>
   <button class="primary" id="mInstall" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
-  $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:$('#pfPhone').value.trim()};
+  mountPhoneField('pfPhoneWrap','pfPhone',me.phone||'');
+  $('#pfRecovery').onclick=recoveryCodeSheet;$('#pfChangePw').onclick=changePasswordSheet;
+  $('#pfSave').onclick=async()=>{if(!requireOnline('save your profile'))return;try{const body={display_name:$('#pfName').value,about:$('#pfAbout').value,phone:getPhoneValue('pfPhone')};
       const f=$('#pfPhoto').files[0];if(f)body.avatar_url=await fileToDataUrl(f,500000);
       const d=await api('/api/me',{method:'PATCH',body});me=d.profile;saveSession();updateHeaderAvatar();
       toast('Profile saved.');profileSheet();if(tab==='updates')render();
+    }catch(e){toast(e.message);}};}
+function recoveryCodeSheet(){if(!requireOnline('make a recovery code'))return;
+  sheet(`<h2>${me.has_recovery_code?'New recovery code':'Create recovery code'}</h2>
+  <p class="note" style="margin-bottom:14px">Enter your current password. Your new code is shown <b>only once</b> — save it somewhere safe, not only in this app.${me.has_recovery_code?' Your old code will stop working straight away.':''}</p>
+  <div class="field"><label>Current password</label><input id="rcPw" type="password" autocomplete="current-password"></div>
+  <button class="primary" id="rcGenerate" style="margin-bottom:10px">Generate recovery code</button>
+  <button class="primary" id="rcCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
+  $('#rcCancel').onclick=profileSheet;
+  $('#rcGenerate').onclick=async()=>{if(!requireOnline('make a recovery code'))return;
+    try{const d=await api('/api/auth/recovery-code',{method:'POST',offlineWhat:'make a recovery code',
+        body:{password:$('#rcPw').value}});
+      if(d.profile){me=d.profile;saveSession();}
+      sheet(`<h2>Save your recovery code</h2>
+      <p class="note">If you forget your password, tap <b>Forgot password?</b> on the sign-in screen and use this code. It is shown <b>only once</b>.</p>
+      <div class="recovery-code">${esc(d.recovery_code)}</div>
+      <button class="primary" id="rcCopy" style="margin-bottom:6px">Copy code</button>
+      <label class="saved-check"><input type="checkbox" id="rcSaved"><span>I have saved my recovery code somewhere safe.</span></label>
+      <button class="primary" id="rcDone" disabled>Done</button>`);
+      $('#rcCopy').onclick=()=>copyText(d.recovery_code,'Recovery code copied. Save it somewhere safe.');
+      $('#rcSaved').onchange=e=>{$('#rcDone').disabled=!e.target.checked;};
+      $('#rcDone').onclick=()=>{toast('Recovery code saved.');profileSheet();};
+    }catch(e){toast(e.message);}};}
+function changePasswordSheet(){if(!requireOnline('change your password'))return;
+  sheet(`<h2>Change password</h2>
+  <p class="note" style="margin-bottom:14px">This phone stays signed in. Any other phone signed in to your account will be signed out.</p>
+  <div class="field"><label>Current password</label><input id="cpCurrent" type="password" autocomplete="current-password"></div>
+  <div class="field"><label>New password</label><input id="cpNew" type="password" autocomplete="new-password"></div>
+  <div class="field"><label>Repeat new password</label><input id="cpNew2" type="password" autocomplete="new-password"></div>
+  <button class="primary" id="cpSave" style="margin-bottom:10px">Change password</button>
+  <button class="primary" id="cpCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
+  $('#cpCancel').onclick=profileSheet;
+  $('#cpSave').onclick=async()=>{if(!requireOnline('change your password'))return;
+    const pw=$('#cpNew').value;
+    if(pw.length<6)return toast('New password must be at least 6 characters.');
+    if(pw!==$('#cpNew2').value)return toast('The two new passwords are not the same. Type them again.');
+    try{const d=await api('/api/auth/change-password',{method:'POST',offlineWhat:'change your password',
+        body:{current_password:$('#cpCurrent').value,new_password:pw}});
+      if(d.profile){me=d.profile;saveSession();}
+      toast('Password changed. This phone stays signed in.');
+      profileSheet();
     }catch(e){toast(e.message);}};}
 function menuSheet(){sheet(`<h2>Menu</h2>
   ${themeHTML()}
@@ -1825,7 +2064,7 @@ async function startChatWith(userId){
   $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');closeSheet();
   await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}}
 async function inviteToChatApp(contact){const name=contact?contact.name:'';
-  const text=`Hi${name?' '+name:''}, join me on ChatApp so we can chat: ${CHATAPP_LINK}`+
+  const text=`Hi${name?' '+name:''}, join me on ChatApp so we can chat from any country: ${CHATAPP_LINK}`+
     (me&&me.username?` My username is @${me.username}.`:'');
   try{if(navigator.share){await navigator.share({title:'ChatApp',text,url:CHATAPP_LINK});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(text);toast('Invite copied. Paste it to send to them.');}
@@ -1928,14 +2167,14 @@ function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
     try{await api(`/api/contacts/${c.id}`,{method:'DELETE'});closeSheet();toast('Contact deleted.');
       if(!$('#selectContact').classList.contains('hidden'))openSelectContact();
     }catch(e){toast(e.message);}};}
-function ncValidate(){const ok=$('#ncFirst').value.trim()&&($('#ncPhone').value.trim()||$('#ncUsername').value.trim());
+function ncValidate(){const ok=$('#ncFirst').value.trim()&&(getPhoneValue('ncPhone')||$('#ncUsername').value.trim());
   $('#ncSave').disabled=!ok;}
 function openNewContact(contact){editingContactId=contact?contact.id:null;
   $('#ncTitle').textContent=contact?'Edit contact':'New contact';
   $('#ncFirst').value=contact?contact.first_name:'';$('#ncLast').value=contact?contact.last_name:'';
-  $('#ncPhone').value=contact?(contact.phone||''):'';
+  setPhoneValue('ncPhone',contact?(contact.phone||''):'');
   $('#ncUsername').value=contact?(contact.username?'@'+contact.username:''):'';
-  $('#ncPhone').classList.toggle('hidden',!(contact&&contact.phone));
+  $('#ncPhoneWrap').classList.toggle('hidden',!(contact&&contact.phone));
   $('#ncAddPhone').classList.toggle('hidden',!!(contact&&contact.phone));
   $('#ncUsername').classList.toggle('hidden',!(contact&&contact.username));
   $('#ncAddUsername').classList.toggle('hidden',!!(contact&&contact.username));
@@ -1944,10 +2183,11 @@ function openNewContact(contact){editingContactId=contact?contact.id:null;
 $('#ncBack').onclick=()=>$('#newContact').classList.add('hidden');
 $('#ncQrBtn').onclick=myCodeSheet;
 $('#ncAddPhone').onclick=()=>{$('#ncAddPhone').classList.add('hidden');
-  const f=$('#ncPhone');f.classList.remove('hidden');if(!f.value)f.value='+234 ';f.focus();ncValidate();};
+  $('#ncPhoneWrap').classList.remove('hidden');
+  const f=$('#ncPhoneNumber');if(f)f.focus();ncValidate();};
 $('#ncAddUsername').onclick=()=>{$('#ncAddUsername').classList.add('hidden');
   const f=$('#ncUsername');f.classList.remove('hidden');if(!f.value)f.value='@';f.focus();ncValidate();};
-['ncFirst','ncLast','ncPhone','ncUsername'].forEach(id=>{$('#'+id).oninput=ncValidate;});
+['ncFirst','ncLast','ncUsername'].forEach(id=>{$('#'+id).oninput=ncValidate;});
 $('#ncDelete').onclick=async()=>{if(!editingContactId)return;
   if(!requireOnline('delete this contact'))return;
   if(!confirm('Delete this contact?'))return;
@@ -1955,7 +2195,7 @@ $('#ncDelete').onclick=async()=>{if(!editingContactId)return;
     $('#newContact').classList.add('hidden');toast('Contact deleted.');openSelectContact();
   }catch(e){toast(e.message);}};
 $('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;const body={first_name:$('#ncFirst').value.trim(),last_name:$('#ncLast').value.trim(),
-    phone:$('#ncPhone').value.trim(),username:$('#ncUsername').value.trim()};
+    phone:getPhoneValue('ncPhone'),username:$('#ncUsername').value.trim()};
   try{const d=editingContactId
       ?await api(`/api/contacts/${editingContactId}`,{method:'PATCH',body})
       :await api('/api/contacts',{method:'POST',body});
