@@ -18,7 +18,7 @@ const ONLINE_MS=15000;
 function json(res,code,obj){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));}
 function body(req){return new Promise((resolve,reject)=>{let s='';req.on('data',c=>{s+=c;if(s.length>3500000){reject(new Error('too large'));req.destroy();}});req.on('end',()=>{try{resolve(s?JSON.parse(s):{});}catch{reject(new Error('bad json'));}});});}
 const profileById=uid=>db.profiles.find(p=>p.id===uid);
-const publicProfile=p=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
+const publicProfile=p=>p?{id:p.id,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,about:p.about||'',last_seen_at:p.last_seen_at,online:Date.now()-(presence.get(p.id)||0)<ONLINE_MS}:null;
 function hashPassword(pw,salt){return crypto.scryptSync(pw,salt,64).toString('hex');}
 function makeSession(userId){const token=crypto.randomBytes(32).toString('hex');
   db.sessions=db.sessions.filter(s=>new Date(s.expires_at)>new Date());
@@ -37,8 +37,15 @@ function tickFor(msg){const others=membersOf(msg.conversation_id).filter(m=>m.us
   if(others.every(m=>m.last_read_at&&m.last_read_at>=msg.created_at))return 'read';
   if(others.some(m=>(m.last_delivered_at&&m.last_delivered_at>=msg.created_at)||Date.now()-(presence.get(m.user_id)||0)<ONLINE_MS))return 'delivered';
   return 'sent';}
+function replyPreview(m){if(!m.reply_to_id)return null;
+  const orig=db.messages.find(x=>x.id===m.reply_to_id&&x.conversation_id===m.conversation_id);
+  if(!orig)return null;const sender=profileById(orig.sender_id);
+  return{id:orig.id,sender_id:orig.sender_id,sender_name:sender?sender.display_name:'',type:orig.type,
+    content:orig.deleted?'This message was deleted':orig.content,deleted:!!orig.deleted};}
 function publicMessage(m){const sender=profileById(m.sender_id);
-  return{id:m.id,conversation_id:m.conversation_id,sender_id:m.sender_id,sender_name:sender?sender.display_name:'',type:m.type,content:m.content,media_url:m.media_url,created_at:m.created_at,tick:tickFor(m)};}
+  return{id:m.id,conversation_id:m.conversation_id,sender_id:m.sender_id,sender_name:sender?sender.display_name:'',
+    type:m.type,content:m.deleted?'This message was deleted':m.content,media_url:m.deleted?'':m.media_url,
+    created_at:m.created_at,tick:tickFor(m),reply_to_id:m.reply_to_id||null,reply_to:replyPreview(m),deleted:!!m.deleted};}
 function conversationView(conv,me){const mem=membersOf(conv.id);
   const others=mem.filter(m=>m.user_id!==me.id).map(m=>publicProfile(profileById(m.user_id))).filter(Boolean);
   const msgs=db.messages.filter(m=>m.conversation_id===conv.id);
@@ -68,7 +75,7 @@ const server=http.createServer(async(req,res)=>{
      if(pw.length<6)return json(res,400,{error:'Password must be at least 6 characters.'});
      if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
      if(db.profiles.some(x=>x.username===username))return json(res,409,{error:'That username is taken. Choose another.'});
-     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',last_seen_at:now()};
+     const prof={id:id(),username,display_name:display,avatar_url:b.avatar_url||'',about:String(b.about||'').trim().slice(0,200),last_seen_at:now()};
      const salt=crypto.randomBytes(16).toString('hex');
      db.profiles.push(prof);
      db.credentials.push({user_id:prof.id,username,salt,password_hash:hashPassword(pw,salt)});
@@ -92,7 +99,21 @@ const server=http.createServer(async(req,res)=>{
    if(p==='/api/auth/logout'&&req.method==='POST'){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
      const h=crypto.createHash('sha256').update(t).digest('hex');
      db.sessions=db.sessions.filter(s=>s.token_hash!==h);save();return json(res,200,{ok:true});}
-   if(p==='/api/me')return json(res,200,{profile:publicProfile(me)});
+   if(p==='/api/me'&&req.method==='GET')return json(res,200,{profile:publicProfile(me)});
+   if((p==='/api/me'&&(req.method==='PATCH'||req.method==='PUT'))||(p==='/api/me/profile'&&req.method==='POST')){
+     const b=await body(req);
+     // Own profile only: refuse any attempt to target another user or rename username.
+     if((b.id&&b.id!==me.id)||(b.user_id&&b.user_id!==me.id))return json(res,403,{error:'You can only update your own profile.'});
+     if(b.username!==undefined&&String(b.username).trim().toLowerCase()!==me.username)
+       return json(res,403,{error:'Username cannot be changed.'});
+     if(b.display_name!==undefined){const display=String(b.display_name||'').trim().slice(0,60);
+       if(!display)return json(res,400,{error:'Enter your display name.'});me.display_name=display;}
+     if(b.about!==undefined)me.about=String(b.about||'').trim().slice(0,200);
+     if(b.avatar_url!==undefined){
+       if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
+         return json(res,400,{error:'Profile photo is too large or not an image.'});
+       me.avatar_url=b.avatar_url||'';}
+     save();return json(res,200,{profile:publicProfile(me)});}
    if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
      const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q))).slice(0,30).map(publicProfile);
      return json(res,200,{users});}
@@ -122,6 +143,13 @@ const server=http.createServer(async(req,res)=>{
        db.conversation_members.push({conversation_id:conv.id,user_id:other.id,role:'member',last_read_at:null,last_delivered_at:null});
        save();}
      return json(res,201,{conversation:conversationView(conv,me)});}
+   const delMatch=p.match(/^\/api\/conversations\/([\w-]+)\/messages\/([\w-]+)$/)||p.match(/^\/api\/messages\/([\w-]+)$/);
+   if(delMatch&&req.method==='DELETE'){
+     const msg=db.messages.find(m=>m.id===(delMatch[2]||delMatch[1])&&(!delMatch[2]||m.conversation_id===delMatch[1]));
+     if(!msg||!isMember(msg.conversation_id,me.id))return json(res,404,{error:'Message not found.'});
+     if(msg.sender_id!==me.id)return json(res,403,{error:'You can only delete your own messages.'});
+     msg.deleted=true;msg.content='';msg.media_url='';msg.deleted_at=now();save();
+     return json(res,200,{message:publicMessage(msg)});}
    const convMatch=p.match(/^\/api\/conversations\/([\w-]+)\/(messages|read|typing)$/);
    if(convMatch){const conv=db.conversations.find(c=>c.id===convMatch[1]);
      if(!conv||!isMember(conv.id,me.id))return json(res,404,{error:'Chat not found.'});
@@ -143,7 +171,11 @@ const server=http.createServer(async(req,res)=>{
          return json(res,400,{error:'Image is too large or not an image.'});
        if(type==='voice'&&(!b.media_url||!validDataUrl(b.media_url,['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav','audio/x-m4a'],2000000)))
          return json(res,400,{error:'Voice note is too large or not audio.'});
-       const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type,content,media_url:type==='text'?'':b.media_url,created_at:now()};
+       let replyToId=null;
+       if(b.reply_to_id){const orig=db.messages.find(m=>m.id===b.reply_to_id&&m.conversation_id===conv.id);
+         if(!orig)return json(res,400,{error:'The message you are replying to was not found in this chat.'});
+         replyToId=orig.id;}
+       const msg={id:id(),conversation_id:conv.id,sender_id:me.id,type,content,media_url:type==='text'?'':b.media_url,created_at:now(),reply_to_id:replyToId,deleted:false};
        db.messages.push(msg);myMem.last_read_at=now();myMem.last_delivered_at=now();save();
        return json(res,201,{message:publicMessage(msg)});}
      if(convMatch[2]==='read'&&req.method==='POST'){myMem.last_read_at=now();myMem.last_delivered_at=now();save();return json(res,200,{ok:true});}

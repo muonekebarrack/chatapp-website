@@ -3,7 +3,9 @@
 Real chat app (not a demo): sign up, find people by username, 1-on-1 and group
 chats, image and voice-note messages, sent/delivered/read ticks, online and
 typing indicators, 24-hour Status updates, and Channels/Broadcasts with
-followers. Communities lists the groups and channels you belong to.
+followers. Profile/Settings (display name, About line, photo, install help,
+sign out), reply-to-message quotes, delete-for-everyone on your own
+messages, and chat-list search by name or last message. Communities lists the groups and channels you belong to.
 
 Zero-dependency Node 18+ server, same pattern as the Zubic Suite Delivery
 website. No build step.
@@ -52,11 +54,13 @@ help screen (⬇ button / menu) with these exact steps.
 Tables exactly as specified, plus only the extra tables/fields needed:
 
 - `profiles` — `id, username, display_name, avatar_url, last_seen_at`
+  (plus `about`, the short bio line; older records without it still work)
 - `conversations` — `id, is_group, title, created_at`
 - `conversation_members` — `conversation_id, user_id, role, last_read_at`
   (plus `last_delivered_at`, used for delivered ticks)
 - `messages` — `id, conversation_id, sender_id, type (text|image|voice),
-  content, media_url, created_at`
+  content, media_url, created_at` (plus `reply_to_id` for quoted replies and
+  `deleted`/`deleted_at` for delete-for-everyone; older records still work)
 - `statuses` — `id, user_id, media_url, caption, expires_at`
   (plus `created_at`; expires 24 hours after posting)
 - Extra: `credentials` (user_id, username, salt, password_hash — kept separate
