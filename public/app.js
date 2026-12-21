@@ -155,10 +155,14 @@ window.addEventListener('online',async()=>{
   setNetState('connecting');
   try{await api('/api/me');setNetState('online');}
   catch(e){if(e.status!==401)setNetState('offline');}});
+/* CONTACTS_PRIVATE: local caches are scoped to the signed-in account,
+so contacts/chats cached for one account can never appear for another
+account on the same phone. */
+function cacheKey(key){return 'chatapp_cache_'+((me&&me.id)?me.id+'_':'anon_')+key;}
 function cacheSet(key,value){
-  try{localStorage.setItem('chatapp_cache_'+key,JSON.stringify(value));}catch(e){}}
+  try{localStorage.setItem(cacheKey(key),JSON.stringify(value));}catch(e){}}
 function cacheGet(key){
-  try{const v=localStorage.getItem('chatapp_cache_'+key);
+  try{const v=localStorage.getItem(cacheKey(key));
     return v?JSON.parse(v):null;}catch(e){return null;}}
 function stripMedia(obj){
   if(Array.isArray(obj))return obj.map(stripMedia);
@@ -198,7 +202,7 @@ function updateDraftNote(){
 let tab='chats',conversations=[],currentConv=null,currentConvObj=null,pollTimer=null,signupMode=false,replyTo=null,currentMessages=[];
 let deferredInstall=null,pollCount=0;
 let chatFilter='all',chatSearchQ='',showArchived=false;
-let contactsCache=[],usersCache=[],editingContactId=null;
+let contactsCache=[],editingContactId=null;
 const MUCHAT_LINK='https://chatapp-website-production.up.railway.app';
 const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1 0 2h-3v6c0 2.5 1 7 1 7Z" transform="rotate(0 12 12)"/><path d="M9 3h6"/>');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
@@ -1191,7 +1195,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=28'+(force?'&login=1':''));};
+    location.replace('/?v=29'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -1217,27 +1221,75 @@ function sheet(html){$('#sheetRoot').innerHTML=`<div class="sheet" id="sheetBg">
   if(!sheetStyleOk()){closeSheet();healBrokenStyle();}}
 function closeSheet(){$('#sheetRoot').innerHTML='';}
 $('#fab').onclick=()=>openSelectContact();
-async function userSearchHTML(idPrefix){return `<div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="${idPrefix}Q" placeholder="Search username or name"></div><div id="${idPrefix}Results"></div>`;}
-function bindUserSearch(idPrefix,onPick){const q=$('#'+idPrefix+'Q'),out=$('#'+idPrefix+'Results');
-  const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
-    out.innerHTML=d.users.length?d.users.map(u=>`<button class="row" data-user="${u.id}">${avatarHTML(u.avatar_url,u.display_name,u.online)}
+/* CONTACTS_PRIVATE: people pickers are built only from contacts this
+signed-in user manually added. There is no all-users/discover list:
+a fresh account sees nobody until they add a contact by phone/username. */
+async function loadOwnContacts(){
+  const d=await api('/api/contacts');
+  contactsCache=d.contacts||[];
+  cacheSet('contacts',stripMedia({contacts:contactsCache}));
+  return contactsCache;}
+function ownContactPeople(contacts){
+  return (contacts||contactsCache||[])
+    .filter(c=>c&&c.on_chatapp&&c.linked_user_id)
+    .map(c=>({id:c.linked_user_id,
+      display_name:c.name,
+      username:(c.profile&&c.profile.username)||c.username||'',
+      avatar_url:c.profile?c.profile.avatar_url:'',
+      online:c.profile?!!c.profile.online:false,
+      about:c.profile?(c.profile.about||''):'',
+      blocked_by_me:c.profile?!!c.profile.blocked_by_me:false,
+      phone:c.phone||'',contact:c}))
+    .sort((a,b)=>a.display_name.localeCompare(b.display_name));}
+function filterOwnPeople(people,q){
+  const needle=String(q||'').trim().toLowerCase();
+  if(!needle)return people;
+  const digits=needle.replace(/\D/g,'');
+  return people.filter(u=>{
+    if((u.display_name+' @'+u.username).toLowerCase().includes(needle))return true;
+    if(!digits||!u.phone)return false;
+    const phoneDigits=u.phone.replace(/\D/g,'');
+    const local=phoneDigits.startsWith('234')?'0'+phoneDigits.slice(3):phoneDigits;
+    return phoneDigits.includes(digits)||local.includes(digits);});}
+function noContactsHTML(actionId){
+  return `<div class="empty" style="padding:24px 8px"><b>No contacts yet</b><br>
+    Add someone by phone number or username. Nobody appears here until you add them.
+    <br><button class="primary" id="${actionId}" style="margin-top:16px">Add contact</button></div>`;}
+function bindAddContactButton(id){
+  const b=$('#'+id);if(b)b.onclick=()=>{if(requireOnline('add a contact'))openNewContact(null);};}
+async function newChatSheet(){if(!requireOnline('start a chat'))return;
+  sheet(`<h2>New chat</h2>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="ncQ" placeholder="Search your contacts"></div>
+    <div id="ncResults"><p class="note">Loading your contacts…</p></div>`);
+  let people=[];
+  try{people=ownContactPeople(await loadOwnContacts());}
+  catch(e){const out=$('#ncResults');if(out)out.innerHTML=`<p class="note">${esc(e.message)}</p>`;return;}
+  const out=$('#ncResults'),q=$('#ncQ');if(!out||!q)return;
+  const draw=()=>{
+    const list=filterOwnPeople(people,q.value);
+    out.innerHTML=list.length?list.map(u=>`<button class="row" data-user="${u.id}">${avatarHTML(u.avatar_url,u.display_name,u.online)}
       <span class="mid"><span class="name">${esc(u.display_name)}</span><span class="last" style="display:block">@${esc(u.username)}${u.online?' · online':''}</span></span></button>`).join('')
-      :'<p class="note" style="padding:12px 4px">No person found. Ask them to create a MuChat account, then search their username.</p>';
-    out.querySelectorAll('[data-user]').forEach(el=>el.onclick=()=>onPick(d.users.find(u=>u.id===el.dataset.user)));
-  }catch(e){out.innerHTML=`<p class="note">${esc(e.message)}</p>`;}};
-  q.oninput=run;run();}
-async function newChatSheet(){if(!requireOnline('start a chat'))return;sheet(`<h2>New chat</h2>${await userSearchHTML('nc')}`);
-  bindUserSearch('nc',async u=>{try{const d=await api('/api/conversations',{method:'POST',body:{user_id:u.id}});
-    closeSheet();await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}});}
+      :(people.length?'<p class="note" style="padding:12px 4px">No contact found.</p>'
+        :noContactsHTML('ncAddContact'));
+    bindAddContactButton('ncAddContact');
+    out.querySelectorAll('[data-user]').forEach(el=>el.onclick=async()=>{
+      const u=list.find(x=>x.id===el.dataset.user);if(!u)return;
+      try{const d=await api('/api/conversations',{method:'POST',body:{user_id:u.id}});
+        closeSheet();await refresh(false);openConv(d.conversation.id);}
+      catch(e){toast(e.message);}});};
+  q.oninput=draw;draw();}
 async function groupComposer(){if(!requireOnline('create a group'))return;sheet(`<h2>New group</h2>
   <input type="text" id="gTitle" placeholder="Group name" maxlength="80">
-  <p class="note" style="margin-bottom:8px">Choose members:</p><div id="gMembers"></div>
+  <p class="note" style="margin-bottom:8px">Choose from your contacts:</p><div id="gMembers"></div>
   <button class="primary" id="gCreate" style="margin-top:14px">Create group</button>`);
-  let d={users:[]};
-  try{d=await api('/api/users?q=');}catch(e){toast(e.message);}
-  $('#gMembers').innerHTML=d.users.length?d.users.map(u=>`<label class="checkrow"><input type="checkbox" value="${u.id}">
+  let people=[];
+  try{people=ownContactPeople(await loadOwnContacts());}
+  catch(e){toast(e.message);}
+  const members=$('#gMembers');if(!members)return;
+  members.innerHTML=people.length?people.map(u=>`<label class="checkrow"><input type="checkbox" value="${u.id}">
     ${avatarHTML(u.avatar_url,u.display_name,u.online)}<span><b>${esc(u.display_name)}</b><br><span class="note">@${esc(u.username)}</span></span></label>`).join('')
-    :'<p class="note">No other people on MuChat yet. Ask friends to create accounts first.</p>';
+    :noContactsHTML('gAddContact');
+  bindAddContactButton('gAddContact');
   $('#gCreate').onclick=async()=>{if(!requireOnline('create a group'))return;const ids=[...document.querySelectorAll('#gMembers input:checked')].map(x=>x.value);
     try{const r=await api('/api/conversations',{method:'POST',body:{is_group:true,title:$('#gTitle').value,member_ids:ids}});
       closeSheet();await refresh(false);setTab('communities');openConv(r.conversation.id);}catch(e){toast(e.message);}};}
@@ -2006,14 +2058,16 @@ async function broadcastComposer(list){
   if(!requireOnline('use broadcast'))return;
   sheet('<h2>'+(list?'Broadcast list':'New broadcast')+'</h2><p class="note">Loading people…</p>');
   let people=[];
-  try{const [ud,cd]=await Promise.all([api('/api/users?q='),api('/api/contacts')]);
-    const byId=new Map();
-    for(const u of ud.users||[])byId.set(u.id,{id:u.id,name:u.display_name,
-      sub:'@'+u.username,avatar:u.avatar_url,online:u.online});
-    for(const c of cd.contacts||[])if(c.on_chatapp&&c.linked_user_id)
-      byId.set(c.linked_user_id,{id:c.linked_user_id,name:c.name,
-        sub:c.phone?c.phone+' · On MuChat':'On MuChat',
-        avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false});
+  try{const byId=new Map();
+    for(const u of ownContactPeople(await loadOwnContacts()))
+      byId.set(u.id,{id:u.id,name:u.display_name,
+        sub:u.phone?u.phone+' · On MuChat':'@'+u.username,
+        avatar:u.avatar_url,online:u.online});
+    // People already manually chosen for this saved list stay visible
+    // so the list can be edited; nobody new is discovered automatically.
+    for(const r of (list&&list.recipients)||[])
+      if(!byId.has(r.id))byId.set(r.id,{id:r.id,name:r.display_name,
+        sub:'@'+r.username,avatar:r.avatar_url,online:r.online});
     people=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }catch(e){sheet('<h2>New broadcast</h2><p class="note">'+esc(e.message)+'</p>');return;}
   const chosen=new Set(list?list.recipient_ids:[]);
@@ -2025,12 +2079,13 @@ async function broadcastComposer(list){
       <input type="checkbox" value="${u.id}" ${chosen.has(u.id)?'checked':''}>
       ${avatarHTML(u.avatar,u.name,u.online)}
       <span><b>${esc(u.name)}</b><br><span class="note">${esc(u.sub)}</span></span></label>`).join('')
-      :'<p class="note">No other people on MuChat yet. Ask friends to join, then add them by phone number.</p>'}</div>
+      :noContactsHTML('bcAddContact')}</div>
     <textarea id="bcMessage" rows="3" placeholder="Write your broadcast message..." maxlength="4000"></textarea>
     <button class="primary" id="bcSend" style="margin-bottom:10px">Send broadcast</button>
     ${list?'<button class="primary" id="bcSave" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Save list only</button>':''}
     ${list?'<button class="primary" id="bcDelete" style="margin-bottom:10px;background:#f0f2f5;color:#b3261e">Delete list</button>':''}
     <button class="primary" id="bcCancel" style="background:#1f2c34;color:#e9edef">Cancel</button>`);
+  bindAddContactButton('bcAddContact');
   const picked=()=>[...document.querySelectorAll('#bcPeople input:checked')].map(x=>x.value);
   const saveList=async()=>{
     const ids=picked();
@@ -2550,7 +2605,7 @@ async function forwardSheet(m){if(!requireOnline('forward messages'))return;
     <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="fwdQ" placeholder="Search chats and people"></div>
     <div id="fwdList"><p class="note">Loading…</p></div>`);
   let users=[];
-  try{const d=await api('/api/users?q=');users=d.users||[];}catch(e){}
+  try{users=ownContactPeople(await loadOwnContacts());}catch(e){}
   const doForward=async body=>{try{
       if(isE2E(m)){
         if(!m._plain){toast('This encrypted message cannot be read on this device, so it cannot be forwarded from here.');return;}
@@ -2577,17 +2632,18 @@ async function forwardSheet(m){if(!requireOnline('forward messages'))return;
   const draw=q=>{const list=$('#fwdList');if(!list)return;
     const chats=conversations.filter(c=>c.id!==currentConv&&
       (!q||c.title.toLowerCase().includes(q)));
-    const people=users.filter(u=>!q||(u.display_name+' @'+u.username).toLowerCase().includes(q));
+    const people=filterOwnPeople(users,q);
     list.innerHTML=
       (chats.length?'<div class="section" style="padding-left:2px">Chats</div>'+chats.map(c=>
         `<button class="row" data-fwd-chat="${c.id}" style="padding-left:2px;padding-right:2px">${avatarHTML(c.avatar_url,c.title,c.online)}
           <span class="mid"><span class="name">${esc(c.title)}</span>
           <span class="last" style="display:block">${c.is_group?'Group':c.is_self?'Message yourself':'Chat'}</span></span></button>`).join(''):'')
-      +(people.length?'<div class="section" style="padding-left:2px">People</div>'+people.map(u=>
+      +(people.length?'<div class="section" style="padding-left:2px">Your contacts</div>'+people.map(u=>
         `<button class="row" data-fwd-user="${u.id}" style="padding-left:2px;padding-right:2px">${avatarHTML(u.avatar_url,u.display_name,u.online)}
           <span class="mid"><span class="name">${esc(u.display_name)}</span>
           <span class="last" style="display:block">@${esc(u.username)}</span></span></button>`).join(''):'')
-      +((!chats.length&&!people.length)?'<p class="note">No chat or person found.</p>':'');
+      +((!chats.length&&!people.length)?(users.length?'<p class="note">No chat or contact found.</p>':noContactsHTML('fwdAddContact')):'');
+    bindAddContactButton('fwdAddContact');
     list.querySelectorAll('[data-fwd-chat]').forEach(el=>el.onclick=()=>
       doForward({target_conversation_id:el.dataset.fwdChat}));
     list.querySelectorAll('[data-fwd-user]').forEach(el=>el.onclick=()=>
@@ -2789,24 +2845,20 @@ async function openSelectContact(){closeSheet();
   $('#selectContact').classList.remove('hidden');
   const body=$('#scBody');
   const cached=cacheGet('contacts');
-  if(cached){contactsCache=cached.contacts||[];usersCache=cached.users||[];renderSelectContact('');}
+  // Ignore any old cached all-users list: only this account's manually
+  // added contacts may ever render here.
+  if(cached){contactsCache=cached.contacts||[];renderSelectContact('');}
   else body.innerHTML='<div class="empty" style="color:#aebac1">Loading contacts…</div>';
   if(!isOnline()){if(!cached)body.innerHTML='<div class="empty" style="color:#aebac1"><b>No internet connection</b><br>Turn on your data to load contacts.</div>';return;}
-  try{const [cd,ud]=await Promise.all([api('/api/contacts'),api('/api/users?q=')]);
-    contactsCache=cd.contacts;usersCache=ud.users;
-    cacheSet('contacts',stripMedia({contacts:contactsCache,users:usersCache}));
-    renderSelectContact('');
+  try{await loadOwnContacts();renderSelectContact('');
   }catch(e){if(!cached)body.innerHTML=`<div class="empty" style="color:#aebac1">${esc(e.message)}</div>`;}}
 function renderSelectContact(q){
-  const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
-  const saved=contactsCache.map(c=>({kind:'contact',contact:c,
+  let people=contactsCache.map(c=>({kind:'contact',contact:c,
     name:c.name,sub:c.on_chatapp?((c.profile&&c.profile.about)
         ||(c.phone?c.phone+' · On MuChat':'@'+(c.profile?c.profile.username:c.username)))
       :(c.phone||('@'+c.username))+' · not on MuChat yet',
-    avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}));
-  const others=usersCache.filter(u=>!linkedIds.has(u.id)).map(u=>({kind:'user',user:u,
-    name:u.display_name,sub:u.about||('@'+u.username),avatar:u.avatar_url,online:u.online}));
-  let people=[...saved,...others].sort((a,b)=>a.name.localeCompare(b.name));
+    avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}))
+    .sort((a,b)=>a.name.localeCompare(b.name));
   const total=people.length;
   $('#scCount').textContent=total+' contact'+(total===1?'':'s');
   if(q){const qDigits=q.replace(/\D/g,'');
@@ -2823,21 +2875,23 @@ function renderSelectContact(q){
     ${act('scNewContact',svgIcon('<circle cx="10" cy="8.5" r="3.2"/><path d="M4.5 19.5c.6-3 2.7-4.5 5.5-4.5 1.2 0 2.3.3 3.2.9M17.5 14v6M14.5 17h6"/>'),'New contact',`<span class="qr" data-my-code="1" role="button" aria-label="My MuChat code">${QR_ICON}</span>`)}
     ${act('scNewCommunity',svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/>'),'New community')}
     ${act('scNewEvent',svgIcon('<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),'New event')}
-    <div class="cs-label">Contacts on MuChat</div>
+    <div class="cs-label">Your contacts</div>
     <button class="cs-row" id="scSelf">${avatarHTML(me.avatar_url,me.display_name,true)}
       <span class="mid"><span class="name">${esc(me.display_name)} (You)</span>
       <span class="last" style="display:block">Message yourself</span></span></button>
     ${people.length?people.map((x,i)=>`<button class="cs-row" data-person="${i}">${avatarHTML(x.avatar,x.name,x.online)}
       <span class="mid"><span class="name">${esc(x.name)}</span>
       <span class="last" style="display:block">${esc(x.sub)}</span></span>
-      ${x.kind==='contact'&&!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`
+      ${!x.contact.on_chatapp?`<span class="invite-btn" data-invite="${i}" role="button">Invite</span>`
         :`<span class="cs-actions">
           <span class="cs-act" data-contact-action="chat" role="button" aria-label="Chat with ${esc(x.name)}" title="Chat">${svgIcon('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/>')}</span>
           <span class="cs-act" data-contact-action="voice" role="button" aria-label="Voice call ${esc(x.name)}" title="Voice call">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}</span>
           <span class="cs-act" data-contact-action="video" role="button" aria-label="Video call ${esc(x.name)}" title="Video call">${svgIcon('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>')}</span>
         </span>`}
       </button>`).join('')
-      :'<p class="note" style="padding:10px 18px;color:#aebac1">No contacts yet. Tap New contact to add someone by phone number or username.</p>'}`;
+      :(q?'<p class="note" style="padding:10px 18px;color:#aebac1">No contact found.</p>'
+        :noContactsHTML('scAddContact'))}`;
+  bindAddContactButton('scAddContact');
   $('#scNewGroup').onclick=()=>{if(!requireOnline('create a group'))return;$('#selectContact').classList.add('hidden');groupComposer();};
   $('#scNewContact').onclick=e=>{if(e.target.closest('[data-my-code]')){myCodeSheet();return;}if(requireOnline('add a contact'))openNewContact(null);};
   $('#scNewCommunity').onclick=()=>{if(!requireOnline('create a community'))return;$('#selectContact').classList.add('hidden');channelComposer('New community');};
@@ -2846,13 +2900,13 @@ function renderSelectContact(q){
   $('#scBody').querySelectorAll('[data-person]').forEach(el=>{
     const x=people[Number(el.dataset.person)];
     let timer=null,longPressed=false;
-    el.addEventListener('contextmenu',e=>{e.preventDefault();if(x.kind==='contact')contactActions(x.contact);});
+    el.addEventListener('contextmenu',e=>{e.preventDefault();contactActions(x.contact);});
     el.addEventListener('pointerdown',()=>{longPressed=false;
-      timer=setTimeout(()=>{longPressed=true;if(x.kind==='contact')contactActions(x.contact);},550);});
+      timer=setTimeout(()=>{longPressed=true;contactActions(x.contact);},550);});
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
     el.onclick=e=>{if(longPressed)return;
       if(e.target.closest('[data-invite]')){inviteToMuChat(x.contact);return;}
-      const targetId=x.kind==='user'?x.user.id:(x.contact.on_chatapp?x.contact.linked_user_id:null);
+      const targetId=x.contact.on_chatapp?x.contact.linked_user_id:null;
       const actEl=e.target.closest('[data-contact-action]');
       if(actEl&&targetId){const action=actEl.dataset.contactAction;
         if(action==='chat')startChatWith(targetId);
@@ -3579,7 +3633,7 @@ async function groupCallPicker(opts){
   const fixedType=opts.type==='video'?'video':opts.type==='voice'?'voice':null;
   sheet(`<h2>New group call</h2>
     <p class="note" style="margin-bottom:10px">Choose up to ${GROUP_CALL_MAX-1} people (${GROUP_CALL_MAX} in the call including you), then start the call. People in any country on MuChat can join.</p>
-    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="gcQ" placeholder="Search username or name"></div>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="gcQ" placeholder="Search your contacts"></div>
     <div id="gcResults"><p class="note">Loading…</p></div>
     <p class="note" id="gcCount" style="margin:10px 0">0 chosen</p>
     ${fixedType
@@ -3589,22 +3643,20 @@ async function groupCallPicker(opts){
   const chosen=new Map();
   const out=$('#gcResults'),q=$('#gcQ');
   const paintCount=()=>{$('#gcCount').textContent=chosen.size+' chosen (max '+(GROUP_CALL_MAX-1)+')';};
+  let allPeople=opts.candidates||null;
   const run=async()=>{
-    let users=opts.candidates||null;
-    if(!users){
-      try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
-        users=d.users||[];}
+    if(!allPeople){
+      try{allPeople=ownContactPeople(await loadOwnContacts());}
       catch(e){out.innerHTML='<p class="note">'+esc(e.message)+'</p>';return;}}
-    else if(q.value.trim()){
-      const needle=q.value.trim().toLowerCase();
-      users=users.filter(u=>(u.display_name+' @'+u.username).toLowerCase().includes(needle));}
+    const users=filterOwnPeople(allPeople,q.value);
     out.innerHTML=users.length?users.map(u=>`<label class="gc-check">
         <input type="checkbox" data-gc-user="${u.id}" ${chosen.has(u.id)?'checked':''}>
         ${avatarHTML(u.avatar_url,u.display_name,u.online)}
         <span class="mid"><span class="name">${esc(u.display_name)}</span>
         <span class="sub" style="display:block;color:#aebac1;font-size:13px">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
       </label>`).join('')
-      :'<p class="note">No person found. Ask them to join MuChat, then add them by phone number or username.</p>';
+      :(allPeople.length?'<p class="note">No contact found.</p>':noContactsHTML('gcAddContact'));
+    bindAddContactButton('gcAddContact');
     out.querySelectorAll('[data-gc-user]').forEach(box=>{
       box.onchange=()=>{
         const u=users.find(x=>x.id===box.dataset.gcUser);
@@ -3676,17 +3728,21 @@ async function addPersonToCallSheet(){
     <p class="note" style="margin-bottom:10px">${st.isGroup
       ?'They will ring and can join this group call (max '+GROUP_CALL_MAX+' people).'
       :'This will change your 1-on-1 call into a group call with '+esc(st.peerName)+' and the person you choose (max '+GROUP_CALL_MAX+' people).'}</p>
-    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="addCallQ" placeholder="Search username or name"></div>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="addCallQ" placeholder="Search your contacts"></div>
     <div id="addCallResults"><p class="note">Loading…</p></div>`);
   const out=$('#addCallResults'),q=$('#addCallQ');
-  const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
-      const users=(d.users||[]).filter(u=>!inCall.has(u.id)&&!u.blocked_by_me);
+  let allPeople=null;
+  const run=async()=>{try{
+      if(!allPeople)allPeople=ownContactPeople(await loadOwnContacts())
+        .filter(u=>!inCall.has(u.id)&&!u.blocked_by_me);
+      const users=filterOwnPeople(allPeople,q.value);
       out.innerHTML=users.length?users.map((u,i)=>`<div class="newcall-row">${avatarHTML(u.avatar_url,u.display_name,u.online)}
         <span class="mid"><span class="name">${esc(u.display_name)}</span>
         <span class="sub" style="display:block">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
         <button class="nc-call-ic" data-add-call="${i}" aria-label="Add ${esc(u.display_name)} to call">${svgIcon('<path d="M12 5v14M5 12h14"/>')}</button>
       </div>`).join('')
-        :'<p class="note">No person found to add.</p>';
+        :(allPeople.length?'<p class="note">No contact found to add.</p>':noContactsHTML('addCallAddContact'));
+      bindAddContactButton('addCallAddContact');
       out.querySelectorAll('[data-add-call]').forEach(b=>b.onclick=()=>{
         const u=users[Number(b.dataset.addCall)];
         if(u)inviteToCurrentCall(u);});
@@ -3805,21 +3861,24 @@ async function renderCalls(v){
 async function newCallSheet(){
   if(!requireOnline('make a call'))return;
   sheet(`<h2>New call</h2>
-    <p class="note" style="margin-bottom:10px">Choose a person, then tap voice or video. People in any country on MuChat can be called.</p>
+    <p class="note" style="margin-bottom:10px">Choose from your contacts, then tap voice or video.</p>
     <button class="actionbtn" id="ncGroupCall">${PHONE_ICON}New group call (up to ${GROUP_CALL_MAX} people)</button>
-    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="ncCallQ" placeholder="Search username or name"></div>
+    <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="ncCallQ" placeholder="Search your contacts"></div>
     <div id="ncCallResults"><p class="note">Loading…</p></div>`);
   const out=$('#ncCallResults'),q=$('#ncCallQ');
   $('#ncGroupCall').onclick=()=>groupCallPicker({});
-  const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
-      const users=d.users||[];
+  let allPeople=null;
+  const run=async()=>{try{
+      if(!allPeople)allPeople=ownContactPeople(await loadOwnContacts());
+      const users=filterOwnPeople(allPeople,q.value);
       out.innerHTML=users.length?users.map((u,i)=>`<div class="newcall-row">${avatarHTML(u.avatar_url,u.display_name,u.online)}
         <span class="mid"><span class="name">${esc(u.display_name)}</span>
         <span class="sub" style="display:block">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
         <button class="nc-call-ic" data-nc-voice="${i}" aria-label="Voice call ${esc(u.display_name)}">${PHONE_ICON}</button>
         <button class="nc-call-ic" data-nc-video="${i}" aria-label="Video call ${esc(u.display_name)}">${VIDEO_ICON}</button>
       </div>`).join('')
-        :'<p class="note">No person found. Ask them to join MuChat, then add them by phone number or username.</p>';
+        :(allPeople.length?'<p class="note">No contact found.</p>':noContactsHTML('ncCallAddContact'));
+      bindAddContactButton('ncCallAddContact');
       out.querySelectorAll('[data-nc-voice]').forEach(b=>b.onclick=()=>{
         const u=users[Number(b.dataset.ncVoice)];
         startCallTo(u.id,u.display_name,u.avatar_url,'voice');});

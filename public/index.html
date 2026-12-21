@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=28'+(force?'&login=1':''));};
+      location.replace('/?v=29'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
