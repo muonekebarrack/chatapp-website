@@ -1206,7 +1206,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=33'+(force?'&login=1':''));};
+    location.replace('/?v=34'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -4025,6 +4025,13 @@ document.addEventListener('visibilitychange',()=>{
   if(token&&me&&isOnline())refresh(false);});
 applyTheme(themeChoice,false);updateNetUI();
 
+/* ---------- MUBOT_MEDIA v34: pictures + voice notes to Mubot ----------
+Like Muse on WhatsApp: attach/camera a picture (any size, compressed
+on the phone, preview + optional caption) or record a voice note
+(timer + playback bubble). Picture reply uses honest client-side
+analysis only (size, main colours, brightness; writing read only
+when the phone's TextDetector OCR is available). Voice is turned to
+writing only when the phone's speech recognition is available. */
 /* ---------- MUBOT v33: smart built-in AI assistant ----------
 MuChat's own AI, like Meta AI in WhatsApp. The Mubot button sits
 directly above the green + new-chat button on the Chats home. Mubot
@@ -4038,8 +4045,9 @@ no live internet, so no real-time news/weather/prices, and it cannot
 guarantee every question — always check important answers.
 History is saved on this phone per account only. */
 const MUBOT_ICON='<img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot">';
-const MUBOT_CHIPS=['📚 Help my assignment','✍️ Write a caption','💡 Business ideas','🧮 Calculate 15% of 50000','🔬 Explain photosynthesis','📱 Help me use MuChat','🌍 Translate thank you to Igbo','😂 Tell me a joke','📅 What is today\u2019s date?'];
+const MUBOT_CHIPS=['📚 Help my assignment','🖼️ Send a picture','🎤 Send voice note','✍️ Write a caption','💡 Business ideas','🧮 Calculate 15% of 50000','🔬 Explain photosynthesis','📱 Help me use MuChat','🌍 Translate thank you to Igbo','😂 Tell me a joke','📅 What is today\u2019s date?'];
 let mubotHistory=null,mubotBusy=false,mubotJokeIdx=0;
+let mubotPendingImage=null,mubotRec=null;
 function mubotKey(){return 'chatapp_mubot_'+(me&&me.id?me.id:'guest');}
 function mubotLoad(){
   if(mubotHistory)return mubotHistory;
@@ -4047,16 +4055,42 @@ function mubotLoad(){
     mubotHistory=raw?JSON.parse(raw):[];}catch(e){mubotHistory=[];}
   if(!Array.isArray(mubotHistory))mubotHistory=[];
   if(!mubotHistory.length)mubotHistory=[{role:'bot',ts:Date.now(),
-    text:'Hello'+(me&&me.display_name?' '+String(me.display_name).split(' ')[0]:'')+'! I am Mubot 🤖, MuChat\u2019s smart AI assistant.\n\nI can help you:\n📚 Do your assignment step by step\n✍️ Write captions and messages\n🧮 Calculate maths with working\n💡 Think of business ideas\n🔬 Explain science, English and history\n🌍 Translate simple phrases\n\nTap a button below or type your question. I am built into MuChat, so I have no live internet — for news, weather or prices, please check online.'}];
+    text:'Hello'+(me&&me.display_name?' '+String(me.display_name).split(' ')[0]:'')+'! I am Mubot 🤖, MuChat\u2019s smart AI assistant.\n\nI can help you:\n📚 Do your assignment step by step\n✍️ Write captions and messages\n🧮 Calculate maths with working\n💡 Think of business ideas\n🔬 Explain science, English and history\n🌍 Translate simple phrases\n🖼️ Look at a picture you send (tap 📎 or 📷)\n🎤 Listen to your voice note (tap 🎤)\n\nTap a button below, type your question, send a picture, or record a voice note. I am built into MuChat, so I have no live internet — for news, weather or prices, please check online.'}];
   return mubotHistory;}
-function mubotSave(){try{localStorage.setItem(mubotKey(),
-  JSON.stringify((mubotHistory||[]).slice(-100)));}catch(e){}}
+function mubotSave(){
+  /* Per-account history on this phone only. Pictures/voice notes are
+  compressed small; if storage fills, oldest media messages drop
+  first so saving never breaks the chat. */
+  let list=(mubotHistory||[]).slice(-80);
+  for(let guard=0;guard<90;guard++){
+    try{const raw=JSON.stringify(list);
+      if(raw.length>3800000&&list.length>1){
+        const idx=list.findIndex(m=>m&&(m.image||m.audio));
+        list.splice(idx>=0?idx:0,1);continue;}
+      localStorage.setItem(mubotKey(),raw);
+      mubotHistory=list;return;}
+    catch(e){
+      if(list.length<=1)return;
+      const idx=list.findIndex(m=>m&&(m.image||m.audio));
+      list.splice(idx>=0?idx:0,1);}}}
+function mubotFmtDur(sec){
+  sec=Math.max(0,Math.round(Number(sec)||0));
+  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function mubotBubble(m,i){
+  if(m.role!=='me')
+    return `<div class="mu-row"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble">${esc(m.text||'')}<button type="button" class="mu-copy" data-mu-copy="${i}">Copy</button></div></div>`;
+  if(m.kind==='image'&&typeof m.image==='string'&&m.image.startsWith('data:image/')){
+    const meta=m.meta||{};
+    const metaText=[meta.w&&meta.h?meta.w+' × '+meta.h:'',
+      meta.colors&&meta.colors.length?'Main colours: '+meta.colors.join(', '):'']
+      .filter(Boolean).join(' · ');
+    return `<div class="mu-row me"><div class="mu-bubble mu-media"><img class="mu-img" src="${esc(m.image)}" alt="Picture sent to Mubot">${m.caption?`<div class="mu-caption">${esc(m.caption)}</div>`:''}${metaText?`<div class="mu-media-meta">${esc(metaText)}</div>`:''}</div></div>`;}
+  if(m.kind==='voice'&&typeof m.audio==='string'&&m.audio.startsWith('data:audio/')){
+    return `<div class="mu-row me"><div class="mu-bubble"><div class="mu-voice"><span class="mu-voice-ava">${MUBOT_ICON}</span><div class="mu-voice-main"><audio controls preload="metadata" src="${esc(m.audio)}"></audio><div class="mu-voice-label">🎤 Voice note · ${mubotFmtDur(m.duration)}</div></div></div>${m.transcript?`<div class="mu-transcript">“${esc(m.transcript)}”</div>`:''}</div></div>`;}
+  return `<div class="mu-row me"><div class="mu-bubble">${esc(m.text||'')}</div></div>`;}
 function mubotRender(){
   const box=$('#muMsgs');if(!box)return;
-  box.innerHTML=mubotLoad().map((m,i)=>m.role==='me'
-    ?`<div class="mu-row me"><div class="mu-bubble">${esc(m.text)}</div></div>`
-    :`<div class="mu-row"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble">${esc(m.text)}<button type="button" class="mu-copy" data-mu-copy="${i}">Copy</button></div></div>`
-  ).join('');
+  box.innerHTML=mubotLoad().map((m,i)=>mubotBubble(m,i)).join('');
   box.querySelectorAll('[data-mu-copy]').forEach(b=>b.onclick=()=>{
     const m=mubotHistory[+b.dataset.muCopy];if(!m)return;
     const done=()=>toast('Copied. Paste it anywhere.');
@@ -4073,31 +4107,290 @@ function openMubot(){
   if(chips&&!chips.innerHTML)chips.innerHTML=MUBOT_CHIPS.map(c=>
     `<button type="button" class="mu-chip">${esc(c)}</button>`).join('');
   if(chips)chips.querySelectorAll('.mu-chip').forEach(b=>
-    b.onclick=()=>mubotSend(b.textContent.replace(/^[^A-Za-z]+/,'').trim()));
+    b.onclick=()=>{
+      const label=b.textContent;
+      if(label.includes('Send a picture')){const f=$('#muImgFile');if(f)f.click();return;}
+      if(label.includes('Send voice note')){mubotToggleVoice();return;}
+      mubotSend(label.replace(/^[^A-Za-z]+/,'').trim());});
   mubotRender();
   const inp=$('#muInput');if(inp&&window.innerWidth>=900)inp.focus();}
 function closeMubot(){
+  if(typeof mubotStopVoice==='function')mubotStopVoice(true);
   const scr=$('#mubotScreen');if(scr)scr.classList.add('hidden');
   document.body.classList.remove('mubot-open');}
-function mubotSend(preset){
-  if(mubotBusy)return;
-  const inp=$('#muInput');
-  const text=String(preset!=null?preset:(inp?inp.value:'')).trim();
-  if(!text)return;
-  if(inp){inp.value='';inp.style.height='auto';}
-  mubotLoad().push({role:'me',text,ts:Date.now()});mubotSave();mubotRender();
+function mubotExchange(userMsg,replyText){
+  mubotLoad().push(userMsg);mubotSave();mubotRender();
   mubotBusy=true;
   const box=$('#muMsgs');
   if(box){box.insertAdjacentHTML('beforeend',
     `<div class="mu-row" id="muTyping"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble mu-typing"><i></i><i></i><i></i></div></div>`);
     box.scrollTop=box.scrollHeight;}
+  const len=String(replyText||'').length;
   setTimeout(()=>{
-    let reply;
-    try{reply=mubotReply(text);}catch(e){
-      reply='Sorry, I could not work that one out. Try asking it another way, or tap “Help my assignment” and tell me the subject and question.';}
-    mubotLoad().push({role:'bot',text:reply,ts:Date.now()});
+    mubotLoad().push({role:'bot',text:replyText,ts:Date.now()});
     mubotSave();mubotBusy=false;mubotRender();
-  },650+Math.min(900,text.length*4));}
+  },650+Math.min(900,len*2));}
+function mubotSend(preset){
+  if(mubotBusy)return;
+  const inp=$('#muInput');
+  const text=String(preset!=null?preset:(inp?inp.value:'')).trim();
+  /* A previewed picture sends with the typed caption/question. */
+  if(preset==null&&mubotPendingImage){
+    const pending=mubotPendingImage;
+    mubotClearPreview();
+    if(inp){inp.value='';inp.style.height='auto';}
+    let reply;
+    try{reply=mubotPictureReply(pending.meta,text);}catch(e){
+      reply='I received your picture 🖼️. I could not finish checking it on this phone — please type your question about it and I will help.';}
+    mubotExchange({role:'me',kind:'image',image:pending.dataUrl,
+      caption:text,text,meta:pending.meta,ts:Date.now()},reply);
+    return;}
+  if(!text)return;
+  if(inp){inp.value='';inp.style.height='auto';}
+  let reply;
+  try{reply=mubotReply(text);}catch(e){
+    reply='Sorry, I could not work that one out. Try asking it another way, or tap “Help my assignment” and tell me the subject and question.';}
+  mubotExchange({role:'me',text,ts:Date.now()},reply);}
+/* ---- Mubot pictures: any size, preview, honest basic analysis ---- */
+function mubotColorName(r,g,b){
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;
+  if(mx<38)return 'black';
+  if(mn>218)return 'white';
+  if(mx-mn<24)return l<0.32?'dark grey':l>0.72?'light grey':'grey';
+  let h;
+  if(mx===r)h=((g-b)/(mx-mn))*60;
+  else if(mx===g)h=120+((b-r)/(mx-mn))*60;
+  else h=240+((r-g)/(mx-mn))*60;
+  if(h<0)h+=360;
+  if(h<15||h>=345)return l<0.3?'dark red':'red';
+  if(h<45)return l<0.32?'brown':'orange';
+  if(h<70)return 'yellow';
+  if(h<165)return l<0.3?'dark green':'green';
+  if(h<200)return 'teal';
+  if(h<260)return l<0.32?'dark blue':'blue';
+  if(h<315)return 'purple';
+  return 'pink';}
+function mubotAnalyzePixels(data,w,h){
+  /* Pure helper (also unit-tested): dominant colour names + brightness
+  from RGBA pixels. No pretending to recognise objects or people. */
+  const counts={};let bright=0,n=0;
+  const step=Math.max(1,Math.floor((w*h)/4096));
+  for(let p=0;p<w*h;p+=step){
+    const i=p*4,r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];
+    if(a!==undefined&&a<16)continue;
+    const name=mubotColorName(r,g,b);
+    counts[name]=(counts[name]||0)+1;
+    bright+=(0.2126*r+0.7152*g+0.0722*b)/255;n++;}
+  const colors=Object.entries(counts).sort((a,b)=>b[1]-a[1])
+    .slice(0,3).filter(([,c])=>n&&c/n>=0.06).map(([name])=>name);
+  const brightness=n?Math.round((bright/n)*100):0;
+  return{colors,brightness,
+    brightnessLabel:brightness<28?'dark':brightness>68?'bright':'medium brightness'};}
+async function mubotPreparePicture(file){
+  if(!looksLikePicture(file))
+    throw new Error('That file is not a picture. Choose a photo or screenshot.');
+  let src;
+  try{src=await decodePicture(file);}
+  catch(e){throw new Error('This phone could not open that picture. If it is a special camera format, open it in your gallery, take a screenshot, and choose the screenshot.');}
+  const{w:sw,h:sh}=pictureSize(src);
+  if(!sw||!sh){if(src.close)try{src.close();}catch(e){}
+    throw new Error('This phone could not open that picture. Please try a screenshot of it.');}
+  /* Basic analysis on a small sample canvas. */
+  let analysis={colors:[],brightness:0,brightnessLabel:'medium brightness'};
+  try{
+    const sc=document.createElement('canvas');
+    const sScale=Math.min(1,96/Math.max(sw,sh));
+    sc.width=Math.max(1,Math.round(sw*sScale));
+    sc.height=Math.max(1,Math.round(sh*sScale));
+    const sx=sc.getContext('2d',{willReadFrequently:true});
+    sx.fillStyle='#ffffff';sx.fillRect(0,0,sc.width,sc.height);
+    sx.drawImage(src,0,0,sc.width,sc.height);
+    const px=sx.getImageData(0,0,sc.width,sc.height);
+    analysis=mubotAnalyzePixels(px.data,sc.width,sc.height);
+  }catch(e){}
+  /* Writing in the picture: only when this phone offers OCR. */
+  let ocr='';
+  try{
+    if('TextDetector' in window){
+      const found=await new window.TextDetector().detect(src);
+      ocr=(found||[]).map(t=>t&&t.rawValue?t.rawValue:'')
+        .join('\n').trim().slice(0,2000);}
+  }catch(e){ocr='';}
+  /* Compress any size down for history storage; never refuse for size. */
+  const maxDim=1280,scale=Math.min(1,maxDim/Math.max(sw,sh));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(sw*scale));
+  c.height=Math.max(1,Math.round(sh*scale));
+  const x=c.getContext('2d');
+  x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(src,0,0,c.width,c.height);
+  if(src.close)try{src.close();}catch(e){}
+  const dataUrl=canvasToJpegDataUrl(c,520000);
+  const meta={w:sw,h:sh,colors:analysis.colors,
+    brightness:analysis.brightness,
+    brightnessLabel:analysis.brightnessLabel,ocr,
+    orientation:sw>sh*1.08?'landscape (wide)':sh>sw*1.08?'portrait (tall)':'square'};
+  return{dataUrl,meta,name:file.name||'Picture'};}
+function mubotPictureReply(meta,caption){
+  const m=meta||{},cap=String(caption||'').trim();
+  const lines=['I received your picture 🖼️ Thank you!','',
+    'What I can check on this phone:',
+    '• Size: '+(m.w||'?')+' × '+(m.h||'?')+' pixels'+
+      (m.orientation?', '+m.orientation:''),
+    '• Main colours: '+((m.colors&&m.colors.length)?m.colors.join(', '):'mixed colours'),
+    '• Light: '+(m.brightnessLabel||'medium brightness')+
+      (typeof m.brightness==='number'?' ('+m.brightness+'%)':'')];
+  const ocr=String(m.ocr||'').trim();
+  if(ocr){
+    lines.push('','✍️ Writing I could read in the picture:','“'+ocr+'”');
+  }else{
+    lines.push('','Honest limit: I cannot read all the writing in a picture yet on this phone, and I cannot truly recognise people or objects like a human.');}
+  const question=cap||(ocr&&/[?]|solve|calculate|explain|assignment|homework/i.test(ocr)?ocr:'');
+  if(question&&!/^(what is this|what do you see|describe( this| it)?|look at this|see this)\??$/i.test(question)){
+    lines.push('','💡 About your question:','');
+    try{lines.push(mubotReply(question));}
+    catch(e){lines.push('Type the question in words and I will help step by step.');}
+  }else if(/assignment|homework|question|school/i.test(cap+' '+ocr)){
+    lines.push('','📚 For assignment help: type the exact question from the picture (subject + question), and I will solve/explain it step by step. A clear, straight, well-lit photo helps any writing reader.');
+  }else{
+    lines.push('','Tell me what you want about this picture — for example: “Write a caption for this”, “Help my assignment” then type the question, or ask me anything in words.');}
+  return lines.join('\n');}
+function mubotShowPreview(pending){
+  mubotPendingImage=pending;
+  const bar=$('#muPreview');if(!bar)return;
+  const img=$('#muPreviewImg');if(img)img.src=pending.dataUrl;
+  const nm=$('#muPreviewName');if(nm)nm.textContent=pending.name||'Picture ready';
+  const mt=$('#muPreviewMeta');
+  if(mt)mt.textContent=(pending.meta.w+' × '+pending.meta.h+
+    ' · main colours: '+(pending.meta.colors.join(', ')||'mixed')+
+    '. Add a caption/question below if you like, then tap send.');
+  bar.classList.remove('hidden');bar.hidden=false;
+  const inp=$('#muInput');if(inp)inp.placeholder='Caption or question about this picture...';}
+function mubotClearPreview(){
+  mubotPendingImage=null;
+  const bar=$('#muPreview');if(bar){bar.classList.add('hidden');bar.hidden=true;}
+  const img=$('#muPreviewImg');if(img)img.removeAttribute('src');
+  const inp=$('#muInput');if(inp)inp.placeholder='Ask Mubot, or add a caption...';}
+async function mubotPickPicture(file){
+  if(!file||mubotBusy)return;
+  toast('Preparing your picture for Mubot…');
+  try{
+    const pending=await mubotPreparePicture(file);
+    mubotShowPreview(pending);
+    toast('Picture ready. Add a caption if you like, then tap send.');
+  }catch(e){toast(e.message||'That picture could not be prepared.');}}
+/* ---- Mubot voice notes: record, timer, playback, transcription ---- */
+function mubotVoiceReply(transcript,duration){
+  const t=String(transcript||'').trim();
+  if(t){
+    let answer;
+    try{answer=mubotReply(t);}catch(e){
+      answer='Type that question in words and I will help step by step.';}
+    return 'I received your voice note 🎤 ('+mubotFmtDur(duration)+').\n\n'+
+      '✍️ I heard: “'+t+'”\n\n'+answer;}
+  return 'I received your voice note 🎤 ('+mubotFmtDur(duration)+
+    ') and saved it above so you can play it back.\n\n'+
+    'Honest limit: this phone could not turn your voice into writing, so I could not answer the words yet. Please type your question below, or try the voice note again in Chrome with microphone permission allowed — I will answer straight away.';}
+function mubotRecUI(){
+  const bar=$('#muRecBar'),mic=$('#muMic');
+  const on=!!mubotRec;
+  if(bar){bar.classList.toggle('hidden',!on);bar.hidden=!on;}
+  if(mic){mic.classList.toggle('recording',on);
+    mic.setAttribute('aria-label',on?'Stop and send voice note to Mubot'
+      :'Record a voice note for Mubot');}
+  if(on){
+    const time=$('#muRecTime');
+    if(time)time.textContent=mubotFmtDur((Date.now()-mubotRec.startedAt)/1000);
+    const words=$('#muRecWords');
+    if(words)words.textContent=mubotRec.transcript
+      ?'“'+mubotRec.transcript+'”'
+      :(mubotRec.speech?'Recording… speak now, I am writing your words.'
+        :'Recording… speak now, then tap Send voice.');}}
+function mubotStopVoice(discard){
+  if(!mubotRec)return;
+  const rec=mubotRec;
+  rec.discard=!!discard;
+  if(rec.timer)clearInterval(rec.timer);
+  if(rec.speech){try{rec.speech.onend=null;rec.speech.stop();}catch(e){}}
+  if(rec.recorder&&rec.recorder.state!=='inactive'){
+    try{rec.recorder.stop();}catch(e){mubotVoiceDone(rec);}
+  }else mubotVoiceDone(rec);}
+async function mubotVoiceDone(rec){
+  if(mubotRec===rec)mubotRec=null;
+  if(rec.timer)clearInterval(rec.timer);
+  if(rec.stream)rec.stream.getTracks().forEach(t=>t.stop());
+  mubotRecUI();
+  if(rec.discard)return;
+  const duration=Math.max(0,(Date.now()-rec.startedAt)/1000);
+  if(duration<0.6){toast('Voice note too short. Tap the mic and speak a little longer.');return;}
+  const blob=new Blob(rec.chunks,
+    {type:(rec.recorder&&rec.recorder.mimeType)||'audio/webm'});
+  if(!blob.size){toast('That voice note did not record. Please try again.');return;}
+  if(blob.size>720000){
+    toast('That voice note is too long to save here. Record a shorter one (about 1–2 minutes).');return;}
+  let dataUrl;
+  try{dataUrl=await fileToDataUrl(blob,720000);}
+  catch(e){toast('That voice note could not be saved. Record a shorter one.');return;}
+  const transcript=String(rec.transcript||'').trim();
+  mubotExchange({role:'me',kind:'voice',audio:dataUrl,
+    duration:Math.round(duration*10)/10,transcript,
+    text:transcript,ts:Date.now()},
+    mubotVoiceReply(transcript,duration));}
+async function mubotToggleVoice(){
+  if(mubotRec){mubotStopVoice(false);return;}
+  if(mubotBusy)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
+     typeof MediaRecorder==='undefined'){
+    toast('Voice notes need a phone/browser with a microphone. Please type your question instead.');return;}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){
+    toast(e&&e.name==='NotFoundError'
+      ?'No microphone was found on this device. Please type your question.'
+      :'Microphone permission is needed for a Mubot voice note. Allow the microphone for MuChat in your browser, then tap the mic again.');
+    return;}
+  const rec={stream,chunks:[],startedAt:Date.now(),transcript:'',
+    finalTranscript:'',speech:null,recorder:null,timer:null,discard:false};
+  mubotRec=rec;
+  try{
+    let recorder;
+    try{recorder=new MediaRecorder(stream,{audioBitsPerSecond:32000});}
+    catch(e){recorder=new MediaRecorder(stream);}
+    rec.recorder=recorder;
+    recorder.ondataavailable=ev=>{if(ev.data&&ev.data.size)rec.chunks.push(ev.data);};
+    recorder.onstop=()=>mubotVoiceDone(rec);
+    recorder.start(250);
+  }catch(e){
+    mubotRec=null;stream.getTracks().forEach(t=>t.stop());mubotRecUI();
+    toast('Voice recording could not start on this phone. Please type your question.');return;}
+  /* Turn voice into writing when this phone/browser supports it. */
+  try{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR){
+      const speech=new SR();
+      speech.lang=navigator.language||'en-NG';
+      speech.interimResults=true;speech.continuous=true;
+      speech.onresult=ev=>{
+        let interim='';
+        for(let i=ev.resultIndex;i<ev.results.length;i++){
+          const txt=ev.results[i][0].transcript;
+          if(ev.results[i].isFinal)rec.finalTranscript+=txt+' ';
+          else interim+=txt;}
+        rec.transcript=(rec.finalTranscript+interim).trim();
+        mubotRecUI();};
+      speech.onerror=()=>{};
+      speech.onend=()=>{
+        if(mubotRec===rec&&!rec.discard){
+          try{speech.start();}catch(e){}}};
+      rec.speech=speech;
+      speech.start();}
+  }catch(e){rec.speech=null;}
+  rec.timer=setInterval(()=>{
+    mubotRecUI();
+    if(Date.now()-rec.startedAt>=120000)mubotStopVoice(false);
+  },250);
+  mubotRecUI();
+  toast('Recording voice note for Mubot… tap Send voice when you finish.');}
 /* Safe maths: tokenizer + shunting-yard, never eval(). */
 function mubotCalc(expr){
   const src=String(expr).replace(/,/g,'').replace(/×/g,'*').replace(/÷/g,'/')
@@ -4198,7 +4491,7 @@ function mubotReply(raw){
     return 'Honest answer: I am built into MuChat and I have no live internet, so I cannot check today\u2019s news, weather, scores or prices. 🌐\n\nPlease check Google or a news app for that. But I can help right now with assignments, captions, maths, business ideas and MuChat help — what would you like?';
   /* Assignment mode entry */
   if(q==='help my assignment'||q==='help with my assignment'||q==='assignment'||q==='homework')
-    return '📚 Assignment mode — let us do it together, step by step.\n\nTell me:\n1. The subject (Maths, English, Biology, History…)\n2. The exact question\n\nExamples you can type:\n• “Solve 2x + 3 = 11”\n• “Explain photosynthesis”\n• “Write an essay about my school”\n• “Give me practice questions on fractions”\n• Paste a long text and say “summarize this”\n\nI will explain the working so you understand it, not just copy. And please check important answers with your teacher or textbook — I am built-in with no live internet, so I cannot guarantee every question.';
+    return '📚 Assignment mode — let us do it together, step by step.\n\nTell me:\n1. The subject (Maths, English, Biology, History…)\n2. The exact question\n\nExamples you can type:\n• “Solve 2x + 3 = 11”\n• “Explain photosynthesis”\n• “Write an essay about my school”\n• “Give me practice questions on fractions”\n• Paste a long text and say “summarize this”\n\nYou can also send a picture of the assignment (tap 📎) with a caption, or a voice note (tap 🎤) — if I cannot read the writing in the picture, type the exact question. I will explain the working so you understand it, not just copy. And please check important answers with your teacher or textbook — I am built-in with no live internet, so I cannot guarantee every question.';
   /* Essay / composition */
   if(has('essay','composition','write about','letter to','write a letter')){
     const topic=mubotTopicAfter(q,['write','an','a','essay','composition','about','on','letter','to','for me','please','help','my assignment'])||'my school';
@@ -4307,7 +4600,7 @@ function mubotReply(raw){
       return '🎨 To change theme: three dots ⋮ → Settings → Theme. Choose Light, Dark, or System (follows your phone).';
     if(has('voice note'))
       return '🎤 To send a voice note: open a chat, press and hold the green microphone button, speak, then release to send. Slide left to cancel, slide up to lock for a long recording.';
-    return '📱 MuChat help — ask me things like:\n\n• “How do I add a contact?”\n• “How do I create a group?”\n• “How do I post status?”\n• “How do I make a video call?”\n• “How do I change my profile picture?”\n• “I deleted the app, how do I login?”\n• “How do I install MuChat?”\n\nOr tap “Help my assignment” for school work. What do you need?';}
+    return '📱 MuChat help — ask me things like:\n\n• “How do I add a contact?”\n• “How do I create a group?”\n• “How do I post status?”\n• “How do I make a video call?”\n• “How do I change my profile picture?”\n• “I deleted the app, how do I login?”\n• “How do I install MuChat?”\n\nYou can also send me a picture (📎) or voice note (🎤). Or tap “Help my assignment” for school work. What do you need?';}
   /* Study topics */
   if(has('explain','what is','what are','define','meaning of','tell me about','who is','who was')){
     const key=Object.keys(MUBOT_TOPICS).sort((a,b)=>b.length-a.length)
@@ -4324,7 +4617,7 @@ function mubotReply(raw){
     return '💰 Saving money, simple plan:\n\n1. When money comes, save first — even ₦500 counts.\n2. Separate needs (food, transport, data) from wants.\n3. Write every spending down for one week; you will see where money leaks.\n4. Set one clear goal and a date.\n\nSmall and steady beats big and once.';
   /* Identity / greeting / thanks / bye / joke */
   if(has('who are you','your name','are you ai','are you meta','mubot'))
-    return 'I am Mubot 🤖 — MuChat\u2019s own smart AI assistant, created for MuChat by Muoneke Azubuike Barrack.\n\nI help with assignments, captions, maths, business ideas, translations and using MuChat. I am built into the app, so I have no live internet for news or prices — and I can make mistakes, so check important answers.';
+    return 'I am Mubot 🤖 — MuChat\u2019s own smart AI assistant, created for MuChat by Muoneke Azubuike Barrack.\n\nI help with assignments, captions, maths, business ideas, translations and using MuChat. You can send me pictures (📎/📷) and voice notes (🎤) too. I am built into the app, so I have no live internet for news or prices — and I can make mistakes, so check important answers.';
   if(has('joke','make me laugh','funny'))
     return MUBOT_JOKES[mubotJokeIdx++%MUBOT_JOKES.length]+'\n\nWant another one? Just say “joke” again.';
   if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))
@@ -4353,8 +4646,29 @@ function mubotReply(raw){
     inp.addEventListener('input',()=>{
       inp.style.height='auto';
       inp.style.height=Math.min(110,inp.scrollHeight)+'px';});}
+  const attach=$('#muAttach');
+  if(attach)attach.onclick=()=>{const f=$('#muImgFile');if(f)f.click();};
+  const camera=$('#muCamera');
+  if(camera)camera.onclick=()=>{const f=$('#muCameraFile');if(f)f.click();};
+  const imgFile=$('#muImgFile');
+  if(imgFile)imgFile.onchange=e=>{
+    const f=e.target.files&&e.target.files[0];e.target.value='';
+    mubotPickPicture(f);};
+  const camFile=$('#muCameraFile');
+  if(camFile)camFile.onchange=e=>{
+    const f=e.target.files&&e.target.files[0];e.target.value='';
+    mubotPickPicture(f);};
+  const previewX=$('#muPreviewX');
+  if(previewX)previewX.onclick=()=>mubotClearPreview();
+  const mic=$('#muMic');
+  if(mic)mic.onclick=()=>mubotToggleVoice();
+  const recCancel=$('#muRecCancel');
+  if(recCancel)recCancel.onclick=()=>mubotStopVoice(true);
+  const recSend=$('#muRecSend');
+  if(recSend)recSend.onclick=()=>mubotStopVoice(false);
   const clear=$('#muClear');
   if(clear)clear.onclick=()=>{
+    mubotStopVoice(true);mubotClearPreview();
     mubotHistory=[];mubotSave();mubotHistory=null;mubotLoad();mubotSave();
     mubotRender();toast('Mubot chat cleared.');};
   document.addEventListener('keydown',e=>{
