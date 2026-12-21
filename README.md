@@ -412,6 +412,12 @@ submits the sitemap in Google Search Console; whether and when ChatApp
 appears in Google Search, and how it is displayed, is Google's decision —
 indexing can take days or weeks and is not guaranteed.
 
+Manual-login link (v25): opening ChatApp with `?login=1` (or `?fresh=1`)
+signs out the saved session on that browser and shows **Sign in to your
+old ChatApp account** for manual username/phone + password entry — no
+automatic login. The normal link keeps sign-in-once and opens chats.
+Settings/profile also show **Sign out / Use another account**.
+
 Reinstall sign-in (v24): deleting the home-screen app and downloading
 again from the Google/Chrome link shows **Sign in to your old ChatApp
 account** first (old username or phone number + password; Create account
