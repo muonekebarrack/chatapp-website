@@ -9,5 +9,9 @@
       <image:loc>https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg</image:loc>
       <image:title>Muoneke Azubuike Barrack, creator and owner of MuChat</image:title>
     </image:image>
+    <image:image>
+      <image:loc>https://chatapp-website-production.up.railway.app/assets/icon-512.png?v=30</image:loc>
+      <image:title>MuChat app icon</image:title>
+    </image:image>
   </url>
 </urlset>

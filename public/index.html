@@ -58,17 +58,17 @@ html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 "applicationCategory":"CommunicationApplication","operatingSystem":"Any (web browser)",
 "browserRequirements":"Requires a modern web browser and internet connection",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
-"image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg",
+"image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","logo":"https://chatapp-website-production.up.railway.app/assets/icon-512.png?v=30",
 "primaryImageOfPage":{"@type":"ImageObject","url":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","caption":"Muoneke Azubuike Barrack, creator and owner of MuChat"}}
 </script>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="shortcut icon" href="/favicon.ico">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
-<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico?v=30" sizes="16x16 32x32 48x48">
+<link rel="shortcut icon" href="/favicon.ico?v=30">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=30">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=30">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png?v=30">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png?v=30">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=30">
 <meta name="application-name" content="MuChat">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MuChat">
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=29'+(force?'&login=1':''));};
+      location.replace('/?v=30'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -969,7 +969,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 <div id="app">
   <!-- AUTH -->
   <section id="auth">
-    <img class="logo" src="/assets/icon-192.png" alt="MuChat">
+    <img class="logo" src="/assets/icon-192.png?v=30" alt="MuChat">
     <h1>MuChat</h1>
     <p class="sub" id="authSub"><b>Sign in to your old MuChat account</b><br>
     Welcome back. Enter your old username or phone number and password to
@@ -1214,7 +1214,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </section>
 
 <div id="desktopPlaceholder" aria-hidden="true" style="display:none">
-  <img src="/assets/icon-192.png" alt="">
+  <img src="/assets/icon-192.png?v=30" alt="">
   <h2>MuChat on your computer</h2>
   <p>Your chats, contacts, status and call history sync with your phone.<br>
   Choose a chat on the left to start messaging.<br>
