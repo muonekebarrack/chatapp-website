@@ -64,7 +64,7 @@ function profileByIdentifier(identifier,countryCode){
   const username=normalizeUsername(identifier);
   if(username)return db.profiles.find(x=>String(x.username||'').toLowerCase()===username)||null;
   return null;}
-const PHONE_TAKEN_MSG='This phone number is already used for a ChatApp account. Sign in instead.';
+const PHONE_TAKEN_MSG='This phone number is already used for a MuChat account. Sign in instead.';
 // Privacy settings (Version 1): last seen/online, profile photo and
 // About can be Everyone or Nobody; read receipts can be off (reciprocal:
 // you do not send blue ticks and you do not see other people's either).
@@ -406,7 +406,7 @@ function groupCallView(room,me){
   const mine=groupParticipant(room,me.id);
   const host=profileById(room.host_id);
   return{id:room.id,is_group:true,host_id:room.host_id,
-    title:room.title||((host?host.display_name:'ChatApp')+' group call'),
+    title:room.title||((host?host.display_name:'MuChat')+' group call'),
     conversation_id:room.conversation_id||null,type:room.type,
     status:room.status,end_reason:room.end_reason||'',
     direction:room.host_id===me.id?'outgoing':'incoming',
@@ -484,7 +484,7 @@ const server=http.createServer(async(req,res)=>{
      if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
      if(!prof0){hashPassword(String(b.password||''),'chatapp-dummy-salt'); // steady timing
        noteFailedAttempt(key,8);
-       return json(res,401,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+       return json(res,401,{error:'No MuChat account with that username/phone number. Check it or Create account.',code:'no_account'});}
      const cred=db.credentials.find(c=>c.user_id===prof0.id);
      if(!verifyPassword(cred,String(b.password||''))){noteFailedAttempt(key,8);
        return json(res,401,{error:'Password is incorrect for @'+prof0.username+'. Try again or tap Forgot password.',code:'wrong_password',username:prof0.username});}
@@ -500,7 +500,7 @@ const server=http.createServer(async(req,res)=>{
      const key='resetq|'+(req.socket.remoteAddress||'')+'|'+(prof?prof.id:normalizeUsername(identifier));
      if(rateLimited(key))return json(res,429,{error:'Too many tries. Wait a few minutes and try again.',code:'rate_limited'});
      if(!prof){noteFailedAttempt(key,10);
-       return json(res,404,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+       return json(res,404,{error:'No MuChat account with that username/phone number. Check it or Create account.',code:'no_account'});}
      const cred=db.credentials.find(c=>c.user_id===prof.id);
      const info=securityQuestionInfo(cred);
      if(!info.has_security_question)
@@ -519,7 +519,7 @@ const server=http.createServer(async(req,res)=>{
      const cred=prof?db.credentials.find(c=>c.user_id===prof.id):null;
      if(!prof||!cred){hashPassword(normalizeSecurityAnswer(b.security_answer),'chatapp-dummy-salt');
        noteFailedAttempt(key,5);
-       return json(res,401,{error:'No ChatApp account with that username/phone number. Check it or Create account.',code:'no_account'});}
+       return json(res,401,{error:'No MuChat account with that username/phone number. Check it or Create account.',code:'no_account'});}
      if(!securityQuestionInfo(cred).has_security_question)
        return json(res,409,{error:'This account has no favorite color/food question yet. Sign in with your password, then set it in Settings.',code:'no_security_question'});
      if(!verifySecurityAnswer(cred,b.security_answer)){
@@ -644,7 +644,7 @@ const server=http.createServer(async(req,res)=>{
        ?normalizePhone(q):null;
      const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q)||(qPhone&&x.phone===qPhone))).slice(0,200).map(x=>publicProfile(x,me.id));
      return json(res,200,{users});}
-   // ---- contacts (saved per user; linked to a ChatApp account by phone/username) ----
+   // ---- contacts (saved per user; linked to a MuChat account by phone/username) ----
    const contactView=c=>{const linked=c.linked_user_id?profileById(c.linked_user_id):null;
      return{id:c.id,first_name:c.first_name,last_name:c.last_name,
        name:((c.first_name||'')+' '+(c.last_name||'')).trim(),phone:c.phone||'',username:c.username||'',
@@ -673,10 +673,10 @@ const server=http.createServer(async(req,res)=>{
      (fields.phone&&c.phone===fields.phone)||
      (fields.username&&c.username===fields.username)));
    if(p==='/api/contacts'&&req.method==='GET'){
-     // Re-match saved contacts: the person may have joined ChatApp since.
+     // Re-match saved contacts: the person may have joined MuChat since.
      let changed=false;
      for(const c of db.contacts)if(c.owner_id===me.id){
-       // Phone first: (re)link to whoever is on ChatApp with the saved
+       // Phone first: (re)link to whoever is on MuChat with the saved
        // number — including someone who joined after the contact was
        // saved. Username only links when there is no phone match.
        const linked=matchContact(c.phone,c.username);
@@ -1515,7 +1515,7 @@ const server=http.createServer(async(req,res)=>{
    return json(res,404,{error:'Not found.'});
   }
   // ---- status media files (unguessable uuid names; statuses are visible
-  // to signed-in ChatApp users, same as the status list) ----
+  // to signed-in MuChat users, same as the status list) ----
   if(p.startsWith('/media/')&&(req.method==='GET'||req.method==='HEAD')){
     cleanupExpiredStatuses();
     const name=path.basename(decodeURIComponent(p.slice(7)));
@@ -1551,4 +1551,4 @@ const server=http.createServer(async(req,res)=>{
   fs.createReadStream(full).pipe(res);
  }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That could not be sent. Please try again.':'Something went wrong. Please try again.'});}
 });
-server.listen(PORT,()=>console.log(`ChatApp listening on ${PORT}`));
+server.listen(PORT,()=>console.log(`MuChat listening on ${PORT}`));

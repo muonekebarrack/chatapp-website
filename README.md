@@ -1,8 +1,10 @@
-# ChatApp — Version 2 (calls + end-to-end encryption + desktop sync) on Version 1
+# MuChat — Version 2 (calls + end-to-end encryption + desktop sync) on Version 1
 
-**Owner / creator: Muoneke Azubuike Barrack.** ChatApp by Muoneke Azubuike Barrack.
+**Owner / creator: Muoneke Azubuike Barrack.** MuChat by Muoneke Azubuike Barrack.
 
-Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.
+Renamed from ChatApp to **MuChat** in v28 for Google search (same live link, same accounts/sessions/data; `alternateName: ChatApp` is kept in structured data).
+
+Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country.
 
 **Version 2 Part 1 is voice + video calls** (1-on-1 and group, WebRTC):
 tap the phone/video icon in a 1-on-1 chat, call from a contact or chat
@@ -29,7 +31,7 @@ other countries can call each other — signaling goes through this server
 phones. Blocked people cannot call each other, busy and 45-second
 ringing timeout (missed call) are handled, and offline users cannot call
 ("Turn on your data to make a call"). **Honest call limits:** both phones
-need data and the app open/recently open — if ChatApp is fully closed
+need data and the app open/recently open — if MuChat is fully closed
 there is no push notification yet, so the call appears as **Missed** in
 history when they open it. Calls use Google public STUN; some
 networks/countries also need a **TURN relay** or the call may not
@@ -56,7 +58,7 @@ The server stores **ciphertext only** (`type: e2e` envelope) and cannot
 read it. The chat shows "🔒 Messages are end-to-end encrypted", each
 encrypted bubble carries a lock, and tapping the person's name →
 **Verify encryption** shows safety numbers (fingerprints of both
-device keys) to compare outside ChatApp; a new device key for a known
+device keys) to compare outside MuChat; a new device key for a known
 person triggers a key-change warning in the chat. Replies quote the
 locally decrypted text, reactions/star work as before, forwarding an
 encrypted message decrypts it on your device and sends a fresh copy
@@ -73,7 +75,7 @@ design (a weak backup would weaken the encryption). Message metadata
 visible to the server; the content is not. Old plaintext messages
 still display as before.
 
-**Desktop sync:** on a wide screen ChatApp becomes two panes — chat
+**Desktop sync:** on a wide screen MuChat becomes two panes — chat
 list/tabs on the left, the open conversation on the right, with a
 welcome placeholder when no chat is open; Updates, Communities and
 Calls remain usable in the left pane. Sign in on a computer browser
@@ -94,14 +96,14 @@ no username needed; older accounts without a phone see an "Add your
 phone number" banner and can still use the app), dark WhatsApp-style Chats screen (search pill, All / Unread /
 Favorites / Groups filter chips, pin + favorite chats by press-and-hold,
 green + button), Select contact screen (New group / New contact / New
-community / New event, "Contacts on ChatApp", Message yourself), New
+community / New event, "Contacts on MuChat", Message yourself), New
 contact form (first/last name — any name you choose — Add phone number
 with country-code selector, Add username **(optional)** — name + phone
-is enough to save and, if that number is on ChatApp, chat/voice-call/
+is enough to save and, if that number is on MuChat, chat/voice-call/
 video-call straight away; saved contacts link automatically by phone
 first, then username,
 including when the person joins later; unlinked contacts get an Invite
-share/copy of the ChatApp link), 1-on-1 and group chats, image and voice-note messages, sent/delivered/read ticks, online and
+share/copy of the MuChat link), 1-on-1 and group chats, image and voice-note messages, sent/delivered/read ticks, online and
 typing indicators, WhatsApp-style 24-hour Status (dark Add status screen
 with Text/Music/Layout/Voice, Camera + gallery, dark editor with optional
 caption, photo/video/voice/music/text/layout statuses; dark Updates screen
@@ -118,7 +120,7 @@ message is delivered individually into each recipient's own 1-on-1 chat
 (blocked/missing recipients are skipped and reported in the count).
 **Read all** marks every chat read. **Events** lists events, creates one,
 and deletes your own. **Settings** is a full screen like WhatsApp's
-(ChatApp branding): doodle-pattern header, search settings, QR/my code,
+(MuChat branding): doodle-pattern header, search settings, QR/my code,
 pencil edit profile, an **About bubble** above the big profile picture
 (current About or “Right now I'm...”, tap to edit), display name below the
 picture (tap to edit name/phone/username), then Linked devices, Account
@@ -177,14 +179,14 @@ are hashed with scrypt and never stored in plain text.
 
 ## Install on a phone (Chrome)
 
-ChatApp is a PWA. **Install works from the deployed https link** (Chrome
+MuChat is a PWA. **Install works from the deployed https link** (Chrome
 requires https for install; localhost also works for testing):
 
-1. Open the ChatApp link in **Chrome**
+1. Open the MuChat link in **Chrome**
 2. Tap the **three dots ⋮** at the top right
 3. Tap **Install and create shortcut** (or **Install app**)
 4. Tap **Add** / **Install**
-5. The ChatApp icon appears on the home screen and opens full-screen
+5. The MuChat icon appears on the home screen and opens full-screen
 
 No Play Store or Apple Store is needed. The app also has an in-app Install
 help screen (⬇ button / menu) with these exact steps.
@@ -198,7 +200,7 @@ help screen (⬇ button / menu) with these exact steps.
 3. Build command: `echo "No build needed"` — Start command: `node server.js`
 4. Railway gives a public https link. Share that link; people sign up with a
    username and password, then install from Chrome as above.
-5. After deployment, replace `YOUR-CHATAPP-DOMAIN` in `public/sitemap.xml`
+5. After deployment, replace `YOUR-MUCHAT-DOMAIN` in `public/sitemap.xml`
    with the real domain if you want Google indexing.
 
 `render.yaml` is included if Render is preferred instead.
@@ -248,7 +250,7 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   delete; only the owner can read the viewer list)
 - `contacts` — `id, owner_id, first_name, last_name, phone, username,
   linked_user_id, created_at, updated_at` (saved per user, owner-only;
-  linked to a ChatApp account by normalized phone or username at save
+  linked to a MuChat account by normalized phone or username at save
   time and re-matched on list, so a contact connects automatically when
   that person joins; duplicates by linked user/phone/username are refused
   with a friendly message)
@@ -300,9 +302,9 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   profile persist in `localStorage`; network/offline errors never log
   the user out, only a real 401 does.
 - **One number = one account, login knows everything:** a phone number
-  can be used for only one ChatApp account (duplicate signup/profile
+  can be used for only one MuChat account (duplicate signup/profile
   change in any format — 0803…, +234…, 0044…, spaces/dashes — is
-  refused with "This phone number is already used for a ChatApp
+  refused with "This phone number is already used for a MuChat
   account. Sign in instead."), and usernames are unique
   case-insensitively. The sign-in field is **Username or phone
   number**: username in any case with optional @ and stray spaces, or
@@ -373,7 +375,7 @@ Tables exactly as specified, plus only the extra tables/fields needed:
   set `DATA_DIR` to it before relying on statuses/chats for many users.
   Status media filenames are unguessable UUIDs; anyone with the exact
   link can open that one status file (statuses are visible to all
-  signed-in ChatApp users in Version 1 — there is no contacts-only
+  signed-in MuChat users in Version 1 — there is no contacts-only
   privacy list yet, the "Status (Contacts)" pill is the audience label).
 - **Version 2 Part 1 (built):** 1-on-1 **and group (up to 5 people,
   mesh)** voice/video calls via WebRTC + server signaling polling, STUN
@@ -399,9 +401,9 @@ Tables exactly as specified, plus only the extra tables/fields needed:
 
 Live link: https://chatapp-website-production.up.railway.app/
 
-ChatApp is a PWA: open the live link in Chrome, tap the three dots ⋮, then
+MuChat is a PWA: open the live link in Chrome, tap the three dots ⋮, then
 **Install app** (or **Add to Home screen**), then **Install/Add**. The green
-ChatApp icon appears on the home screen. No Play Store or Apple Store needed.
+MuChat icon appears on the home screen. No Play Store or Apple Store needed.
 On computer Chrome, use the install icon in the address bar. On iPhone
 Safari: Share → Add to Home Screen.
 
@@ -412,18 +414,18 @@ picture (`/assets/owner-muoneke.jpg`) as the primary OG/Twitter/JSON-LD
 and sitemap image for Google; the app icon is favicon/manifest/install
 only, and no owner picture/bio section is shown inside the app (v26).
 After deployment the owner
-submits the sitemap in Google Search Console; whether and when ChatApp
+submits the sitemap in Google Search Console; whether and when MuChat
 appears in Google Search, and how it is displayed, is Google's decision —
 indexing can take days or weeks and is not guaranteed.
 
-Manual-login link (v25): opening ChatApp with `?login=1` (or `?fresh=1`)
+Manual-login link (v25): opening MuChat with `?login=1` (or `?fresh=1`)
 signs out the saved session on that browser and shows **Sign in to your
-old ChatApp account** for manual username/phone + password entry — no
+old MuChat account** for manual username/phone + password entry — no
 automatic login. The normal link keeps sign-in-once and opens chats.
 Settings/profile also show **Sign out / Use another account**.
 
 Reinstall sign-in (v24): deleting the home-screen app and downloading
-again from the Google/Chrome link shows **Sign in to your old ChatApp
+again from the Google/Chrome link shows **Sign in to your old MuChat
 account** first (old username or phone number + password; Create account
 is secondary). Signing in restores profile, contacts, chats, status and
 call history from the server, then that phone stays signed in unless

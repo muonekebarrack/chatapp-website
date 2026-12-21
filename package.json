@@ -1,1 +1,1 @@
-{"name":"chatapp","version":"1.0.0","private":true,"description":"ChatApp - real chat, groups, status and channels","main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
+{"name":"chatapp","version":"1.0.0","private":true,"description":"MuChat - real chat, groups, status and channels","main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
