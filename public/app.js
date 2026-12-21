@@ -833,6 +833,7 @@ account. Create account stays secondary below the form. */
 function showAuth(msg){
   document.documentElement.classList.remove('has-session');
   document.body.classList.remove('conv-open');
+  document.body.classList.remove('settings-open');
   document.body.classList.add('no-session');
   for(const id of['#main','#conv','#selectContact','#newContact',
     '#statusAdd','#statusEditor','#statusViewer','#callScreen',
@@ -1204,7 +1205,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=31'+(force?'&login=1':''));};
+    location.replace('/?v=32'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -1224,11 +1225,38 @@ function sheetStyleOk(){
       a.position==='fixed'&&a.display==='flex'&&opaque(a.backgroundColor)&&
       Number(a.zIndex)>=90&&opaque(b.backgroundColor);
   }catch(e){return true;}}
+/* SETTINGS_PAGE v32: the guard must verify the INNER layout, not only
+the container. The Settings-in-chat bug passed the old guard because
+critical CSS styled #settingsScreen itself while .set-row/.s-title
+(from the main stylesheet) were missing, so rows concatenated as
+inline text over the chat composer. Now: body-level, fixed, opaque,
+full-viewport, chat hidden underneath, and a real flex row layout —
+anything less heals to the clean copy. */
 function screenStyleOk(el){
   if(!el)return true;
   try{const a=getComputedStyle(el);
-    return a.position==='fixed'&&a.display!=='none'&&
-      a.backgroundColor!=='rgba(0, 0, 0, 0)'&&a.backgroundColor!=='transparent';
+    if(el.parentNode!==document.body)return false;
+    if(a.position!=='fixed'||a.display==='none')return false;
+    if(a.backgroundColor==='rgba(0, 0, 0, 0)'||a.backgroundColor==='transparent')
+      return false;
+    if(Number(a.zIndex)<80)return false;
+    const r=el.getBoundingClientRect();
+    if(r.height<window.innerHeight*0.9)return false;
+    if(r.width<Math.min(window.innerWidth,520)*0.9)return false;
+    const conv=document.getElementById('conv');
+    if(conv&&!conv.classList.contains('hidden')&&
+       getComputedStyle(conv).visibility!=='hidden')return false;
+    if(el.id==='settingsScreen'){
+      const row=el.querySelector('.set-row'),title=el.querySelector('.s-title'),
+        head=el.querySelector('.set-head'),photo=el.querySelector('.set-photo-btn');
+      if(!row||!title||!head||!photo)return false;
+      if(getComputedStyle(row).display!=='flex')return false;
+      if(getComputedStyle(title).display!=='block')return false;
+      if(getComputedStyle(head).position!=='relative')return false;}
+    if(el.id==='aboutScreen'){
+      const head=el.querySelector('.about-head');
+      if(!head||getComputedStyle(head).display!=='flex')return false;}
+    return true;
   }catch(e){return true;}}
 /* PROFILE_LAYER v31: profile/settings/about layers are direct
 body-level fixed overlays, one at a time, with a solid opaque
@@ -2197,6 +2225,12 @@ function disappearingSheet(c){
   $('#disCancel').onclick=closeSheet;}
 function settingsScreen(){
   settingsOpen=true;closeSheet();
+  /* Close the chat keyboard/composer focus and hide the chat under
+     Settings: Settings is its own full-screen page, never text
+     inside the conversation. */
+  if(document.activeElement&&document.activeElement.blur)
+    document.activeElement.blur();
+  document.body.classList.add('settings-open');
   const scr=ensureBodyLayer($('#settingsScreen'));
   const ab=$('#aboutScreen');if(ab)ab.classList.add('hidden');
   scr.classList.remove('hidden');scr.hidden=false;
@@ -2270,6 +2304,7 @@ function settingsScreen(){
   requestAnimationFrame(()=>{body.scrollTop=0;});
   if(!screenStyleOk(scr))healBrokenStyle();}
 function closeSettings(){settingsOpen=false;closeSheet();
+  document.body.classList.remove('settings-open');
   const ab=$('#aboutScreen');if(ab)ab.classList.add('hidden');
   $('#settingsScreen').classList.add('hidden');
   const b=$('#settingsBody');if(b)b.scrollTop=0;}
@@ -2334,6 +2369,9 @@ function helpSheet(){
   $('#helpClose').onclick=backToSettingsOrProfile;}
 function aboutEditor(){
   closeSheet();
+  if(document.activeElement&&document.activeElement.blur)
+    document.activeElement.blur();
+  document.body.classList.add('settings-open');
   const scr=ensureBodyLayer($('#aboutScreen'));scr.classList.remove('hidden');scr.hidden=false;
   const suggestions=[
     ['✅','Available'],['🔴','Busy'],['💼','At work'],['😴','Sleeping'],
@@ -2402,7 +2440,8 @@ function aboutEditor(){
       refresh(false);
     }catch(e){toast(e.message);}};
   if(!screenStyleOk(scr))healBrokenStyle();}
-function closeAboutEditor(){$('#aboutScreen').classList.add('hidden');}
+function closeAboutEditor(){$('#aboutScreen').classList.add('hidden');
+  if(!settingsOpen)document.body.classList.remove('settings-open');}
 async function logout(){ // explicit Sign out: end session on server + this phone
   if(callState||incomingCall)await endCurrentCall(true);
   const t=token;

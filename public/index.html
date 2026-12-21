@@ -26,9 +26,115 @@ html[data-theme="light"] .contact-screen{background:#fff;color:#111b21}
 #sheetRoot:empty{display:none}
 body.sheet-open{overflow:hidden}
 #settingsScreen,#aboutScreen{position:fixed;inset:0;width:min(520px,100%);margin:0 auto;background:#0b141a;color:#e9edef;display:flex;flex-direction:column;isolation:isolate;box-shadow:0 0 0 100vmax #0b141a}
-#settingsScreen{z-index:65}
-#aboutScreen{z-index:66}
+#settingsScreen{z-index:80}
+#aboutScreen{z-index:81}
 html[data-theme="light"] #settingsScreen,html[data-theme="light"] #aboutScreen{background:#fff;color:#111b21;box-shadow:0 0 0 100vmax #fff}
+/* SETTINGS_PAGE v32: EVERY Settings/About class is styled here in the
+critical block, not only in the main stylesheet below. Root cause of
+the Settings-in-chat screenshot: the critical block styled only the
+#settingsScreen container, while .set-row/.s-title/.set-head etc.
+lived only in the main stylesheet. On a mixed/broken cached copy the
+container passed the style guard but every inner row was unstyled
+inline text concatenated inside the chat, composer still visible.
+Now Settings is a complete full-screen page from critical CSS alone,
+above the conversation/composer (z 80/81, sheet 90, menu 95), and
+body.settings-open hides the chat underneath entirely. */
+#settingsScreen,#aboutScreen{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left}
+#settingsScreen *,#aboutScreen *{box-sizing:border-box;margin:0;padding:0}
+#settingsScreen button,#aboutScreen button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+#settingsScreen input,#aboutScreen input,#aboutScreen select{font:inherit}
+body.settings-open{overflow:hidden}
+body.settings-open #conv,body.settings-open #main{visibility:hidden!important}
+.set-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.set-scroll>*{flex:none}
+.set-head{flex:none;position:relative;padding:calc(12px + env(safe-area-inset-top)) 12px 26px;background:#0b141a;overflow:hidden}
+.set-doodles{position:absolute;inset:0;opacity:.13;font-size:30px;line-height:1.9;letter-spacing:26px;word-break:break-all;pointer-events:none;color:#aebac1}
+.set-topbar{position:relative;display:flex;align-items:center;gap:4px}
+.set-topbar .spacer{flex:1}
+#settingsScreen .iconbtn,#aboutScreen .iconbtn{padding:7px;color:#e9edef;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+#settingsScreen .iconbtn svg,#aboutScreen .iconbtn svg{width:23px;height:23px;flex:none}
+.set-about-bubble{position:relative;display:block;margin:26px auto 4px;background:#1f2c34;color:#e9edef;border-radius:18px;padding:11px 18px;font-size:15.5px;max-width:84%;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.set-about-bubble::after{content:'';position:absolute;left:50%;bottom:-7px;width:16px;height:16px;background:#1f2c34;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+.set-about-bubble .dim{color:#aebac1}
+.set-photo-wrap{position:relative;text-align:center;margin-top:14px}
+.set-photo-btn{position:relative;width:154px;height:154px;border-radius:50%;padding:0;display:inline-block}
+#settingsScreen .avatar{width:50px;height:50px;border-radius:50%;background:#00a884;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none;position:relative;overflow:hidden}
+#settingsScreen .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.set-photo-btn .avatar{width:154px;height:154px;font-size:54px;margin:0}
+#settingsScreen .pf-camera{position:absolute;right:1px;bottom:3px;width:42px;height:42px;border-radius:50%;background:#25d366;color:#06281c;display:flex;align-items:center;justify-content:center;border:3px solid #111b21;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#settingsScreen .pf-camera svg{width:21px;height:21px}
+.set-hint{text-align:center;color:#aebac1;font-size:13.5px;margin-top:8px}
+.set-name{display:block;margin:14px auto 0;font-size:29px;font-weight:600;color:#e9edef;text-align:center}
+.set-name svg{width:19px;height:19px;color:#aebac1;vertical-align:-2px;margin-left:4px}
+.set-name .chev{color:#aebac1;font-size:20px;vertical-align:2px}
+.set-sub{text-align:center;color:#aebac1;font-size:14px;margin-top:4px}
+.set-search{margin:4px 16px 10px;background:#1f2c34;border-radius:24px;display:flex;align-items:center;padding:0 14px;gap:8px;color:#aebac1}
+.set-search svg{width:19px;height:19px;flex:none}
+.set-search input{flex:1;border:0;background:none;padding:11px 0;outline:none;color:#e9edef;min-width:0}
+.set-row{display:flex;gap:20px;align-items:center;width:100%;text-align:left;padding:17px 22px;color:#e9edef}
+.set-row:active{background:#111b21}
+.set-row .s-ic{color:#aebac1;display:flex;flex:none}
+.set-row .s-ic svg{width:25px;height:25px}
+.set-row .s-mid{flex:1;min-width:0}
+.set-row .s-title{font-size:16.5px;display:block}
+.set-row .s-sub{color:#aebac1;font-size:13.5px;display:block;margin-top:2px;line-height:1.4}
+.set-row.danger{color:#ff6b60}.set-row.danger .s-ic{color:#ff6b60}
+.set-section{padding:16px 22px 4px;color:#25d366;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.set-theme{padding:6px 22px 4px}
+#settingsScreen .field{margin-bottom:14px}
+#settingsScreen .field label{display:block;font-size:13px;color:#00a884;font-weight:600;margin-bottom:5px}
+#settingsScreen .note,#aboutScreen .note{color:#aebac1;line-height:1.55}
+.theme-row{display:flex;gap:9px;margin:4px 0 16px}
+.theme-btn{flex:1;border:1.5px solid #2a3942;border-radius:22px;padding:11px 6px;font-weight:700;color:#aebac1;background:none;font-size:14.5px}
+.theme-btn.active{background:#0d3b2e;border-color:#25d366;color:#25d366}
+.about-head{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+.about-head h2{font-size:21px;font-weight:600}
+.about-body{flex:1;overflow-y:auto;padding:8px 16px 16px;min-height:0}
+.about-input{display:flex;align-items:center;gap:10px;border:1.5px solid #2a3942;border-radius:14px;padding:4px 14px}
+.about-input .emoji-btn{font-size:24px;flex:none;padding:4px}
+.about-input input{flex:1;background:none;border:0;outline:none;color:#e9edef;padding:14px 0;font-size:16px;min-width:0}
+.about-input input::placeholder{color:#8696a0}
+.about-emoji-row{display:flex;gap:6px;padding:10px 2px 0;font-size:24px;flex-wrap:wrap}
+.about-emoji-row button{padding:5px 7px;border-radius:10px}
+.about-pills{display:flex;gap:12px;margin:18px 0 6px;flex-wrap:wrap}
+.about-pill{display:flex;align-items:center;gap:8px;border:1.5px solid #2a3942;border-radius:24px;padding:5px 8px 5px 16px;color:#e9edef;font-size:15px}
+.about-pill svg{width:19px;height:19px;color:#aebac1}
+.about-pill select{background:none;border:0;outline:none;color:#e9edef;font:inherit;padding:6px 2px}
+.about-pill select option{background:#1f2c34;color:#e9edef}
+.about-sugg-h{color:#aebac1;font-size:14.5px;margin:22px 2px 8px}
+.about-sugg{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:15px 6px;font-size:16px;color:#e9edef;border-radius:10px}
+.about-sugg .a-ic{width:30px;text-align:center;font-size:21px;flex:none}
+.about-preview{margin-top:auto;background:#111b21;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.about-preview .p-mid{flex:1;min-width:0}
+.about-preview .p-label{color:#aebac1;font-size:13px}
+.about-preview .p-text{color:#e9edef;font-size:15.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.about-check{width:58px;height:58px;border-radius:50%;background:#25d366;color:#06281c;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.about-check svg{width:29px;height:29px}
+html[data-theme="light"] .set-head{background:#fff}
+html[data-theme="light"] .set-about-bubble{background:#f0f2f5;color:#111b21}
+html[data-theme="light"] .set-about-bubble::after{background:#f0f2f5}
+html[data-theme="light"] .set-about-bubble .dim,html[data-theme="light"] .set-hint{color:#667781}
+html[data-theme="light"] .set-name{color:#111b21}
+html[data-theme="light"] .set-sub{color:#667781}
+html[data-theme="light"] .set-search{background:#f0f2f5;color:#667781}
+html[data-theme="light"] .set-search input{color:#111b21}
+html[data-theme="light"] .set-row{color:#111b21}
+html[data-theme="light"] .set-row:active{background:#f5f6f6}
+html[data-theme="light"] .set-row .s-ic{color:#54656f}
+html[data-theme="light"] .set-row .s-sub{color:#667781}
+html[data-theme="light"] .set-section{color:#077a6b}
+html[data-theme="light"] #settingsScreen .iconbtn,html[data-theme="light"] #aboutScreen .iconbtn{color:#263238}
+html[data-theme="light"] #settingsScreen .pf-camera{border-color:#fff}
+html[data-theme="light"] .theme-btn{border-color:#cfd8dc;color:#54656f}
+html[data-theme="light"] .theme-btn.active{background:#e7f6ec;border-color:#0aa37e;color:#077a6b}
+html[data-theme="light"] .about-input{border-color:#cfd8dc}
+html[data-theme="light"] .about-input input{color:#111b21}
+html[data-theme="light"] .about-pill{border-color:#cfd8dc;color:#111b21}
+html[data-theme="light"] .about-pill select{color:#111b21}
+html[data-theme="light"] .about-pill select option{background:#fff;color:#111b21}
+html[data-theme="light"] .about-sugg{color:#111b21}
+html[data-theme="light"] .about-preview{background:#f0f2f5}
+html[data-theme="light"] .about-preview .p-text{color:#111b21}
 html:not(.has-session) #main,html:not(.has-session) #conv,
 html:not(.has-session) #selectContact,html:not(.has-session) #newContact,
 html:not(.has-session) #statusAdd,html:not(.has-session) #statusEditor,
@@ -128,7 +234,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=31'+(force?'&login=1':''));};
+      location.replace('/?v=32'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
