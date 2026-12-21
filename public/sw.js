@@ -1,19 +1,39 @@
-const CACHE='chatapp-v22-no-code-popup';
+const CACHE='chatapp-v23-external-js';
 const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/assets/favicon.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
-/* A cached app shell is only trusted when it is a COMPLETE page: it ends
-with </html>, contains the app root, and its <script> tags are balanced.
-A truncated or mixed copy (which can render raw code as page text, as
-seen on a phone after an update) is never cached and never served. */
+/* v23: the main app code lives in external /app.js, NOT inline in the
+page. Even a truncated/mixed cached HTML shell therefore has no app
+code in it to render as page text. A cached shell is only trusted when
+it is a COMPLETE page that loads /app.js; a cached /app.js is only
+trusted when it is complete, valid-looking JavaScript. */
 function isCompleteShell(txt){
   if(!txt||txt.length<1000)return false;
   if(!/<\/html>\s*$/.test(txt))return false;
   if(txt.indexOf('id="app"')<0)return false;
+  if(txt.indexOf('src="/app.js"')<0)return false;
   const opens=(txt.match(/<script[\s>]/g)||[]).length;
   const closes=(txt.match(/<\/script>/g)||[]).length;
   return opens>0&&opens===closes;
 }
+function isValidAppJs(txt){
+  if(!txt||txt.length<10000)return false;
+  if(txt.indexOf('</html>')>-1||txt.indexOf('<!DOCTYPE')>-1)return false;
+  return txt.indexOf("'use strict'")>-1&&
+    txt.indexOf('serviceWorker')>-1;
+}
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});
+}
+function appJsResponse(txt){
+  return new Response(txt,{headers:{'Content-Type':'text/javascript; charset=utf-8'}});
+}
+async function cacheFresh(c,path,validate,make){
+  try{
+    const r=await fetch(path,{cache:'no-store'});
+    if(r&&r.ok){
+      const txt=await r.clone().text();
+      if(validate(txt))await c.put(path,make(txt));
+    }
+  }catch(err){}
 }
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
@@ -21,13 +41,8 @@ self.addEventListener('install',e=>{
     /* Cache assets one by one: one missing icon must not block the
     whole service-worker update. */
     await Promise.all(ASSETS.map(a=>c.add(a).catch(()=>{})));
-    try{
-      const r=await fetch('/',{cache:'no-store'});
-      if(r&&r.ok){
-        const txt=await r.clone().text();
-        if(isCompleteShell(txt))await c.put('/',shellResponse(txt));
-      }
-    }catch(err){}
+    await cacheFresh(c,'/',isCompleteShell,shellResponse);
+    await cacheFresh(c,'/app.js',isValidAppJs,appJsResponse);
     await self.skipWaiting();
   })());
 });
@@ -39,26 +54,31 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
   /* Online-only app: API and media are ALWAYS live network, never cached
-  or faked. Only the app shell/icons are cached so the installed app
-  can open without data. The SW never touches localStorage (saved
+  or faked. Only the app shell/app.js/icons are cached so the installed
+  app can open without data. The SW never touches localStorage (saved
   login/theme/drafts stay). */
   if(e.request.method!=='GET'||url.origin!==location.origin||
      url.pathname.startsWith('/api/')||url.pathname.startsWith('/media/'))return;
   const isShell=e.request.mode==='navigate'||
     url.pathname==='/'||url.pathname==='/index.html';
+  const isAppJs=url.pathname==='/app.js';
   e.respondWith((async()=>{
     try{
-      const r=await fetch(e.request);
+      /* Shell and app.js always revalidate against the network so an
+      update is never mixed with a stale copy. */
+      const r=(isShell||isAppJs)
+        ?await fetch(e.request,{cache:'no-store'})
+        :await fetch(e.request);
       if(r&&r.ok){
-        if(isShell){
-          const type=r.headers.get('content-type')||'';
-          if(type.indexOf('text/html')>-1){
-            const copy=r.clone();
-            e.waitUntil(copy.text().then(txt=>{
-              if(!isCompleteShell(txt))return;
-              return caches.open(CACHE).then(c=>c.put('/',shellResponse(txt)));
-            }).catch(()=>{}));
-          }
+        if(isShell||isAppJs){
+          const copy=r.clone();
+          e.waitUntil(copy.text().then(txt=>{
+            if(isShell&&!isCompleteShell(txt))return;
+            if(isAppJs&&!isValidAppJs(txt))return;
+            return caches.open(CACHE).then(c=>c.put(
+              isShell?'/':'/app.js',
+              isShell?shellResponse(txt):appJsResponse(txt)));
+          }).catch(()=>{}));
         }else{
           const copy=r.clone();
           e.waitUntil(caches.open(CACHE)
@@ -67,6 +87,15 @@ self.addEventListener('fetch',e=>{
       }
       return r;
     }catch(err){
+      if(isAppJs){
+        const cached=await caches.match('/app.js');
+        if(cached){
+          const txt=await cached.clone().text().catch(()=>'');
+          if(isValidAppJs(txt))return cached;
+          await caches.delete(CACHE).catch(()=>{});
+        }
+        throw err;
+      }
       const cached=await caches.match(e.request)||await caches.match('/');
       if(cached){
         if(!isShell)return cached;
