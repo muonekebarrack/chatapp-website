@@ -8,8 +8,13 @@
 /* Critical sheet/screen styling lives here, before everything else, so
 profile/settings/about sheets can never pop up as raw unstyled writing
 even if the main stylesheet below is missing from a mixed cache. */
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
-.sheet .card{background:#111b21;color:#e9edef;width:min(520px,100%);max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+/* PROFILE_LAYER v31: one solid body-level overlay. The backdrop is
+fully opaque so the outer app/settings layer can never show through
+or mix into the inner profile card. */
+#sheetRoot{position:fixed;inset:0;z-index:90;isolation:isolate}
+.sheet{position:fixed;inset:0;background:#050d11;z-index:90;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;overscroll-behavior:contain}
+html[data-theme="light"] .sheet{background:#dfe5e7}
+.sheet .card{background:#111b21;color:#e9edef;width:min(520px,100%);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px;box-sizing:border-box;position:relative;box-shadow:0 -8px 40px rgba(0,0,0,.55);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 html[data-theme="light"] .sheet .card{background:#fff;color:#111b21}
 .sheet .card input,.sheet .card textarea,.sheet .card select{width:100%;padding:12px;border:1px solid #2a3942;border-radius:10px;background:#1f2c34;color:#e9edef;margin-bottom:12px;font:inherit;box-sizing:border-box}
 html[data-theme="light"] .sheet .card input,html[data-theme="light"] .sheet .card textarea,html[data-theme="light"] .sheet .card select{background:#fff;border-color:#cfd8dc;color:#111b21}
@@ -19,6 +24,11 @@ html[data-theme="light"] .sheet .card input,html[data-theme="light"] .sheet .car
 .contact-screen{position:fixed;inset:0;max-width:520px;margin:0 auto;background:#0b141a;color:#e9edef;z-index:40;display:flex;flex-direction:column}
 html[data-theme="light"] .contact-screen{background:#fff;color:#111b21}
 #sheetRoot:empty{display:none}
+body.sheet-open{overflow:hidden}
+#settingsScreen,#aboutScreen{position:fixed;inset:0;width:min(520px,100%);margin:0 auto;background:#0b141a;color:#e9edef;display:flex;flex-direction:column;isolation:isolate;box-shadow:0 0 0 100vmax #0b141a}
+#settingsScreen{z-index:65}
+#aboutScreen{z-index:66}
+html[data-theme="light"] #settingsScreen,html[data-theme="light"] #aboutScreen{background:#fff;color:#111b21;box-shadow:0 0 0 100vmax #fff}
 html:not(.has-session) #main,html:not(.has-session) #conv,
 html:not(.has-session) #selectContact,html:not(.has-session) #newContact,
 html:not(.has-session) #statusAdd,html:not(.has-session) #statusEditor,
@@ -118,7 +128,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=30'+(force?'&login=1':''));};
+      location.replace('/?v=31'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -259,8 +269,9 @@ nav.bottom button.active .ic{background:#d9fdd3}
 .mystatus-wrap{position:relative;flex:none}
 .mystatus-wrap .avatar{width:50px;height:50px}
 /* modal / sheets */
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
-.sheet .card{background:#fff;width:min(520px,100%);max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px}
+.sheet{position:fixed;inset:0;background:#050d11;z-index:90;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;overscroll-behavior:contain}
+html[data-theme="light"] .sheet{background:#dfe5e7}
+.sheet .card{background:#fff;width:min(520px,100%);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px;box-sizing:border-box;position:relative;box-shadow:0 -8px 40px rgba(0,0,0,.55)}
 .sheet h2{margin-bottom:14px}
 .sheet .card input[type=text],.sheet .card textarea{width:100%;padding:12px;border:1px solid #cfd8dc;border-radius:10px;margin-bottom:12px;outline:none}
 .checkrow{display:flex;gap:12px;align-items:center;padding:9px 0}
@@ -312,7 +323,7 @@ html[data-theme="light"] .pf-pencil:active{background:#e7f6ec}
 .own-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:var(--teal2);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0}
 .own-avatar img{width:100%;height:100%;object-fit:cover}
 .search-empty{text-align:center;color:var(--muted);padding:26px 24px;line-height:1.55}
-.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#111b21;color:#fff;padding:11px 18px;border-radius:22px;z-index:80;font-size:14px;max-width:90%;text-align:center}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#111b21;color:#fff;padding:11px 18px;border-radius:22px;z-index:120;font-size:14px;max-width:90%;text-align:center}
 /* ---- status: Add status + editor + viewer (dark, like WhatsApp screenshots) ---- */
 .status-screen{position:fixed;inset:0;max-width:520px;margin:0 auto;background:#0b141a;color:#e9edef;z-index:40;display:flex;flex-direction:column}
 .status-screen .ss-head{display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
@@ -874,7 +885,8 @@ html[data-theme="light"] .device-row .sub{color:#667781}
 }
 
 /* ---- three-dots menu + Settings + About (WhatsApp-style) ---- */
-.wa-menu-wrap{position:fixed;inset:0;z-index:75}
+.wa-menu-wrap{position:fixed;inset:0;z-index:95;background:#050d11}
+html[data-theme="light"] .wa-menu-wrap{background:#dfe5e7}
 .wa-menu{position:absolute;top:calc(10px + env(safe-area-inset-top));right:max(8px,calc(50% - 252px));width:min(302px,86vw);background:#1f2c34;color:#e9edef;border-radius:18px;padding:10px 0;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .wa-menu button{display:block;width:100%;text-align:left;padding:15px 22px;font-size:16.5px;color:#e9edef}
 .wa-menu button:active{background:#2a3942}

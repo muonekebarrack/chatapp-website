@@ -1,6 +1,6 @@
-const CACHE='muchat-v30-muchat-icon';
+const CACHE='muchat-v31-profile-layer';
 const ASSETS=['/manifest.webmanifest','/assets/icon-192.png?v=30','/assets/icon-512.png?v=30','/assets/icon-maskable-512.png?v=30','/assets/apple-touch-icon.png?v=30','/favicon.ico?v=30','/assets/favicon.png?v=30','/assets/favicon-48.png?v=30','/assets/favicon-96.png?v=30','/assets/favicon-192.png?v=30','/assets/logo.png?v=30'];
-/* v30: MuChat icon text (ChatApp word removed from icon artwork, ?v=30 cache-bust; contacts-private/login/calls unchanged). v29: contacts privacy — no all-users/discover list; Select contact, New chat/group/broadcast/forward/call pickers show only contacts the signed-in user manually added (existing chats/group members remain), and /api/users is exact phone/username lookup only. v28: renamed ChatApp -> MuChat (same live link, sessions and data unchanged). v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
+/* v31: profile layer — sheets/settings/about are solid body-level overlays, one at a time, no outer layer showing through. v30: MuChat icon text (ChatApp word removed from icon artwork, ?v=30 cache-bust; contacts-private/login/calls unchanged). v29: contacts privacy — no all-users/discover list; Select contact, New chat/group/broadcast/forward/call pickers show only contacts the signed-in user manually added (existing chats/group members remain), and /api/users is exact phone/username lookup only. v28: renamed ChatApp -> MuChat (same live link, sessions and data unchanged). v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
 the primary Google/OG image only. v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
 login); normal link keeps sign-in-once. v24: sign-in to the old account
 is the default first screen;
@@ -29,7 +29,8 @@ function isValidAppJs(txt){
     txt.indexOf('showAuth')>-1&&
     txt.indexOf('FORCE_MANUAL_LOGIN')>-1&&
     txt.indexOf('ANY_PICTURE')>-1&&
-    txt.indexOf('CONTACTS_PRIVATE')>-1;
+    txt.indexOf('CONTACTS_PRIVATE')>-1&&
+    txt.indexOf('PROFILE_LAYER')>-1;
 }
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});

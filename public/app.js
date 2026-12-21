@@ -914,8 +914,17 @@ async function enterApp(){
   updateNetUI();
   render();
   await refresh();startPolling();}
+function overlayOpen(){
+  const root=document.getElementById('sheetRoot');
+  if(root&&root.innerHTML.trim())return true;
+  return ['settingsScreen','aboutScreen'].some(id=>{
+    const el=document.getElementById(id);
+    return el&&!el.classList.contains('hidden');});}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>{
   pollIncomingCall();
+  /* While a menu/profile/settings popup is open, background polling
+     must not re-render the app behind it (show/go flicker). */
+  if(overlayOpen())return;
   if(currentConv)await loadMessages(false);
   else if(tab==='chats')await refresh(false);
   else if(tab==='updates'&&(++pollCount%8===0)&&$('#statusViewer').classList.contains('hidden')&&$('#statusAdd').classList.contains('hidden')&&$('#statusEditor').classList.contains('hidden')&&!pendingStatus)render();
@@ -1195,7 +1204,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=30'+(force?'&login=1':''));};
+    location.replace('/?v=31'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -1207,8 +1216,13 @@ function sheetStyleOk(){
   const bg=$('#sheetBg');if(!bg)return true;
   const card=bg.querySelector('.card');if(!card)return false;
   try{const a=getComputedStyle(bg),b=getComputedStyle(card);
-    return a.position==='fixed'&&a.display==='flex'&&
-      b.backgroundColor!=='rgba(0, 0, 0, 0)'&&b.backgroundColor!=='transparent';
+    const opaque=c=>{const m=/rgba?\(([^)]+)\)/.exec(c||'');
+      if(!m)return c!=='transparent';
+      const parts=m[1].split(',').map(x=>parseFloat(x));
+      return parts.length<4||parts[3]>=0.99;};
+    return bg.parentNode&&bg.parentNode.parentNode===document.body&&
+      a.position==='fixed'&&a.display==='flex'&&opaque(a.backgroundColor)&&
+      Number(a.zIndex)>=90&&opaque(b.backgroundColor);
   }catch(e){return true;}}
 function screenStyleOk(el){
   if(!el)return true;
@@ -1216,10 +1230,38 @@ function screenStyleOk(el){
     return a.position==='fixed'&&a.display!=='none'&&
       a.backgroundColor!=='rgba(0, 0, 0, 0)'&&a.backgroundColor!=='transparent';
   }catch(e){return true;}}
-function sheet(html){$('#sheetRoot').innerHTML=`<div class="sheet" id="sheetBg"><div class="card">${html}</div></div>`;
-  $('#sheetBg').onclick=e=>{if(e.target.id==='sheetBg')closeSheet();};
+/* PROFILE_LAYER v31: profile/settings/about layers are direct
+body-level fixed overlays, one at a time, with a solid opaque
+backdrop — the outer app layer can never become part of, or show
+through, the inner profile card (Muoneke's layer correction). */
+function ensureBodyLayer(el){
+  if(el&&el.parentNode!==document.body)document.body.appendChild(el);
+  return el;}
+function sheetRootEl(){
+  let root=document.getElementById('sheetRoot');
+  if(!root){root=document.createElement('div');root.id='sheetRoot';}
+  ensureBodyLayer(root);
+  /* Always last in body: above app, nav, conversation and Settings. */
+  document.body.appendChild(root);
+  return root;}
+let sheetOpenedAt=0;
+function sheet(html){
+  sheetOpenedAt=Date.now();
+  const root=sheetRootEl();
+  /* Replace, never stack: exactly one sheet exists at any moment. */
+  root.innerHTML=`<div class="sheet" id="sheetBg" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`;
+  document.body.classList.add('sheet-open');
+  $('#sheetBg').onclick=e=>{e.stopPropagation();
+    /* Ignore the ghost/same tap that opened this sheet: a popup must
+       stay open until a real later tap outside, Back, or an item. */
+    if(e.target.id==='sheetBg'&&Date.now()-sheetOpenedAt>450)closeSheet();};
   if(!sheetStyleOk()){closeSheet();healBrokenStyle();}}
-function closeSheet(){$('#sheetRoot').innerHTML='';}
+function closeSheet(){
+  const root=document.getElementById('sheetRoot');
+  if(root)root.innerHTML='';
+  document.body.classList.remove('sheet-open');}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&(document.getElementById('sheetBg')||document.getElementById('waMenuBg')))closeSheet();});
 $('#fab').onclick=()=>openSelectContact();
 /* CONTACTS_PRIVATE: people pickers are built only from contacts this
 signed-in user manually added. There is no all-users/discover list:
@@ -1834,7 +1876,8 @@ async function profilePhotoCrop(file,draft){
 function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_name;
   const aboutVal=draft?draft.about:(me.about||'');
   const phoneVal=draft?draft.phone:(me.phone||'');
-  sheet(`<h2>Profile</h2>
+  sheet(`<button class="actionbtn" id="pfBack" style="margin-bottom:10px">← Back</button>
+  <h2>Profile</h2>
   <div class="profile-head">
     <button class="profile-photo-btn" id="pfPhotoBtn" aria-label="Change profile picture" title="Change profile picture">
       ${avatarHTML(me.avatar_url,me.display_name)}<span class="pf-camera">${CAMERA_ICON}</span></button>
@@ -1869,6 +1912,7 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
   <button class="actionbtn" id="pfDevices">${svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')}Linked devices</button>
   <button class="primary" id="mInstall" style="margin:12px 0 10px;background:#e7f6ec;color:var(--teal)">Install app</button>
   <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out / Use another account</button>`);
+  $('#pfBack').onclick=()=>{if(settingsOpen){closeSheet();settingsScreen();}else closeSheet();};
   $('#pfStarred').onclick=starredSheet;$('#pfPrivacy').onclick=privacySheet;$('#pfBlocked').onclick=blockedSheet;
   $('#pfDevices').onclick=linkedDevicesSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
@@ -1987,8 +2031,16 @@ async function blockedSheet(){sheet('<h2>Blocked contacts</h2><p class="note">Lo
     $('#blockedClose').onclick=backToSettingsOrProfile;
   }catch(e){sheet(`<h2>Blocked contacts</h2><p class="note">${esc(e.message)}</p>`);}}
 /* ---- three-dots menu, Settings, About, broadcast, events, read all ---- */
-function menuSheet(){
-  $('#sheetRoot').innerHTML=`<div class="wa-menu-wrap" id="waMenuBg">
+let menuOpenedAt=0;
+function menuSheet(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  /* One tap = one open. A duplicate/ghost tap right after opening
+     must not toggle the menu shut (show/go flicker). */
+  if(document.getElementById('waMenuBg')){
+    if(Date.now()-menuOpenedAt>450)closeSheet();
+    return;}
+  menuOpenedAt=Date.now();sheetOpenedAt=menuOpenedAt;
+  sheetRootEl().innerHTML=`<div class="wa-menu-wrap" id="waMenuBg">
     <nav class="wa-menu" aria-label="Menu">
       <button id="menuNewGroup">New group</button>
       <button id="menuNewBroadcast">New broadcast</button>
@@ -1998,7 +2050,11 @@ function menuSheet(){
       <button id="menuEvents">Events</button>
       <button id="menuSettings">Settings</button>
     </nav></div>`;
-  $('#waMenuBg').onclick=e=>{if(e.target.id==='waMenuBg')closeSheet();};
+  document.body.classList.add('sheet-open');
+  $('#waMenuBg').onclick=e=>{e.stopPropagation();
+    if(e.target.id==='waMenuBg'&&Date.now()-menuOpenedAt>450)closeSheet();};
+  const menuCard=document.querySelector('.wa-menu');
+  if(menuCard)menuCard.onclick=e=>e.stopPropagation();
   $('#menuNewGroup').onclick=()=>{closeSheet();groupComposer();};
   $('#menuNewBroadcast').onclick=()=>broadcastSheet();
   $('#menuDevices').onclick=linkedDevicesSheet;
@@ -2007,7 +2063,10 @@ function menuSheet(){
   $('#menuEvents').onclick=eventsSheet;
   $('#menuSettings').onclick=()=>{closeSheet();settingsScreen();};}
 $('#menuBtn').onclick=menuSheet;
-$('#ownAvatarBtn').onclick=()=>settingsScreen();
+let profileTapAt=0;
+$('#ownAvatarBtn').onclick=e=>{e.preventDefault();e.stopPropagation();
+  if(Date.now()-profileTapAt<500)return;profileTapAt=Date.now();
+  settingsScreen();};
 async function readAllChats(){
   if(!requireOnline('mark chats as read'))return;
   try{const d=await api('/api/conversations/read-all',{method:'POST',body:{},
@@ -2138,7 +2197,9 @@ function disappearingSheet(c){
   $('#disCancel').onclick=closeSheet;}
 function settingsScreen(){
   settingsOpen=true;closeSheet();
-  const scr=$('#settingsScreen');scr.classList.remove('hidden');
+  const scr=ensureBodyLayer($('#settingsScreen'));
+  const ab=$('#aboutScreen');if(ab)ab.classList.add('hidden');
+  scr.classList.remove('hidden');scr.hidden=false;
   const aboutText=(me&&me.about)||'';
   const row=(id,icon,title,sub,cls)=>`<button class="set-row ${cls||''}" id="${id}" data-set-search="${esc((title+' '+(sub||'')).toLowerCase())}">
     <span class="s-ic">${icon}</span><span class="s-mid">
@@ -2208,7 +2269,9 @@ function settingsScreen(){
   const body=$('#settingsBody');body.scrollTop=0;
   requestAnimationFrame(()=>{body.scrollTop=0;});
   if(!screenStyleOk(scr))healBrokenStyle();}
-function closeSettings(){settingsOpen=false;$('#settingsScreen').classList.add('hidden');
+function closeSettings(){settingsOpen=false;closeSheet();
+  const ab=$('#aboutScreen');if(ab)ab.classList.add('hidden');
+  $('#settingsScreen').classList.add('hidden');
   const b=$('#settingsBody');if(b)b.scrollTop=0;}
 function accountSheet(){
   sheet(`<h2>Account</h2>
@@ -2271,7 +2334,7 @@ function helpSheet(){
   $('#helpClose').onclick=backToSettingsOrProfile;}
 function aboutEditor(){
   closeSheet();
-  const scr=$('#aboutScreen');scr.classList.remove('hidden');
+  const scr=ensureBodyLayer($('#aboutScreen'));scr.classList.remove('hidden');scr.hidden=false;
   const suggestions=[
     ['✅','Available'],['🔴','Busy'],['💼','At work'],['😴','Sleeping'],
     ['✈️','Traveling'],['💪','At the gym'],['🌙','Away, leave a message'],
