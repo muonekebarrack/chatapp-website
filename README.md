@@ -4,6 +4,8 @@
 
 Renamed from ChatApp to **MuChat** in v28 for Google search (same live link, same accounts/sessions/data; `alternateName: ChatApp` is kept in structured data).
 
+**Contacts privacy (v29):** a fresh account starts with no contacts and nobody is auto-discovered. Select contact, New chat, New group, broadcast, forward and call pickers show only contacts the signed-in user manually added by phone number/username (plus existing chats/group members where relevant), with a “No contacts yet — Add contact” empty state. `/api/users` is an exact phone/username lookup for adding only; empty, partial and display-name searches return nobody. Local caches are account-scoped.
+
 Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country.
 
 **Version 2 Part 1 is voice + video calls** (1-on-1 and group, WebRTC):

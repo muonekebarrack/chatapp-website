@@ -636,14 +636,18 @@ const server=http.createServer(async(req,res)=>{
        for(const c of db.contacts)if(c.owner_id!==me.id&&!c.linked_user_id&&c.phone===linkPhone){
          c.linked_user_id=me.id;c.updated_at=now();}}
      save();return json(res,200,{profile:publicProfile(me,me.id)});}
-   if(p==='/api/users'&&req.method==='GET'){const q=String(url.searchParams.get('q')||'').trim().toLowerCase();
-     // Username search works worldwide; phone search matches the full
-     // international number (+44…, +1…) exactly without exposing it.
-     const qDigits=q.replace(/[\s\-().]/g,'');
-     const qPhone=(q.startsWith('+')||q.startsWith('00')||/^\d{7,15}$/.test(qDigits))
-       ?normalizePhone(q):null;
-     const users=db.profiles.filter(x=>x.id!==me.id&&(!q||x.username.includes(q)||x.display_name.toLowerCase().includes(q)||(qPhone&&x.phone===qPhone))).slice(0,200).map(x=>publicProfile(x,me.id));
-     return json(res,200,{users});}
+   if(p==='/api/users'&&req.method==='GET'){
+     // CONTACTS_PRIVATE: this is an exact lookup for manually adding a
+     // person only. An empty/partial/name search never lists MuChat
+     // users, so a fresh account cannot discover anyone automatically.
+     const q=String(url.searchParams.get('q')||'').trim();
+     if(!q)return json(res,200,{users:[]});
+     const username=normalizeUsername(q);
+     const qPhone=phoneFromIdentifier(q,url.searchParams.get('country_code')||'');
+     const found=db.profiles.find(x=>x.id!==me.id&&
+       ((qPhone&&x.phone&&x.phone===qPhone)||
+        (username&&String(x.username||'').toLowerCase()===username)));
+     return json(res,200,{users:found?[publicProfile(found,me.id)]:[]});}
    // ---- contacts (saved per user; linked to a MuChat account by phone/username) ----
    const contactView=c=>{const linked=c.linked_user_id?profileById(c.linked_user_id):null;
      return{id:c.id,first_name:c.first_name,last_name:c.last_name,
