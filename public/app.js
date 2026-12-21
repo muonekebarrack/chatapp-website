@@ -136,6 +136,7 @@ function setNetState(state){
   if(state==='online'&&was!=='online')onBackOnline();}
 async function onBackOnline(){
   syncThemeOnReconnect();
+  if(typeof mubotProcessQueue==='function')mubotProcessQueue();
   if(!token||!me)return;
   await refresh(false);
   if(currentConv)await loadMessages(false);
@@ -1206,7 +1207,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=35'+(force?'&login=1':''));};
+    location.replace('/?v=36'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -4056,11 +4057,12 @@ the app itself): MuChat help, assignment mode (step-by-step maths
 working, science/English/history basics, essay outlines, practice
 questions, summaries), captions/messages, business ideas, simple
 translations, date/time and jokes. Honest limit, stated in the UI:
-no live internet, so no real-time news/weather/prices, and it cannot
-guarantee every question — always check important answers.
+needs an internet connection to reply (v36 gate), built-in brain
+with no live browsing, so no real-time news/weather/prices, and it
+cannot guarantee every question — always check important answers.
 History is saved on this phone per account only. */
 const MUBOT_ICON='<img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot">';
-const MUBOT_CHIPS=['📚 Help my assignment','🖼️ Send a picture','🎤 Send voice note','✍️ Write a caption','💡 Business ideas','🧮 Calculate 15% of 50000','🔬 Explain photosynthesis','📱 Help me use MuChat','🌍 Translate thank you to Igbo','😂 Tell me a joke','📅 What is today\u2019s date?'];
+const MUBOT_CHIPS=['📚 Help my assignment','🖼️ Send a picture','🎤 Send voice note','🧠 Quiz me on photosynthesis','🃏 Flashcards on demand and supply','✍️ Write a caption','🏷️ Hashtags for my business','💻 Python for loop example','✏️ Correct this sentence: he don\u2019t likes rice','🗓️ Make a study timetable','📄 Help me write my CV','💡 Business ideas','📱 Help me use MuChat'];
 let mubotHistory=null,mubotBusy=false,mubotJokeIdx=0;
 let mubotPendingImage=null,mubotRec=null;
 function mubotKey(){return 'chatapp_mubot_'+(me&&me.id?me.id:'guest');}
@@ -4070,7 +4072,7 @@ function mubotLoad(){
     mubotHistory=raw?JSON.parse(raw):[];}catch(e){mubotHistory=[];}
   if(!Array.isArray(mubotHistory))mubotHistory=[];
   if(!mubotHistory.length)mubotHistory=[{role:'bot',ts:Date.now(),
-    text:'Hello'+(me&&me.display_name?' '+String(me.display_name).split(' ')[0]:'')+'! I am Mubot 🤖, MuChat\u2019s smart AI assistant.\n\nI can help you:\n📚 Do your assignment step by step\n✍️ Write captions and messages\n🧮 Calculate maths with working\n💡 Think of business ideas\n🔬 Explain science, English and history\n🌍 Translate simple phrases\n🖼️ Look at a picture you send (tap 📎 or 📷)\n🎤 Listen to your voice note (tap 🎤)\n\nTap a button below, type your question, send a picture, or record a voice note. I am built into MuChat, so I have no live internet — for news, weather or prices, please check online.'}];
+    text:'Hello'+(me&&me.display_name?' '+String(me.display_name).split(' ')[0]:'')+'! I am Mubot 🤖, MuChat\u2019s smart AI assistant.\n\nI am smarter now — I remember our conversation, so you can say “explain more”, “give example”, “shorter”, “continue” or “quiz me on it”.\n\nI can help you:\n📚 Assignments: maths, English, science, history, geography, computer, business, economics\n🧠 Quiz, flashcards and study timetables\n✍️ Essays, letters, speeches, debates, grammar correction, captions and hashtags\n💻 Coding: HTML, CSS, JavaScript, Python\n💰 Budgeting, business/marketing, CV and interview help\n🌍 Translate phrases (Igbo, Yoruba, Hausa, French, Spanish)\n🖼️ Pictures (tap 📎 or 📷) and 🎤 voice notes\n\n📶 I reply only when your data/internet is on — turn on data for Mubot to reply. My brain is built into MuChat and I do not live-browse, so for news, weather or prices please check online.'}];
   return mubotHistory;}
 function mubotSave(){
   /* Per-account history on this phone only. Pictures/voice notes are
@@ -4099,10 +4101,10 @@ function mubotBubble(m,i){
     const metaText=[meta.w&&meta.h?meta.w+' × '+meta.h:'',
       meta.colors&&meta.colors.length?'Main colours: '+meta.colors.join(', '):'']
       .filter(Boolean).join(' · ');
-    return `<div class="mu-row me"><div class="mu-bubble mu-media"><img class="mu-img" src="${esc(m.image)}" alt="Picture sent to Mubot">${m.caption?`<div class="mu-caption">${esc(m.caption)}</div>`:''}${metaText?`<div class="mu-media-meta">${esc(metaText)}</div>`:''}</div></div>`;}
+    return `<div class="mu-row me"><div class="mu-bubble mu-media"><img class="mu-img" src="${esc(m.image)}" alt="Picture sent to Mubot">${m.caption?`<div class="mu-caption">${esc(m.caption)}</div>`:''}${metaText?`<div class="mu-media-meta">${esc(metaText)}</div>`:''}${m.queued?'<div class="mu-media-meta">⏳ Queued — turn on data/internet for Mubot to reply</div>':''}</div></div>`;}
   if(m.kind==='voice'&&typeof m.audio==='string'&&m.audio.startsWith('data:audio/')){
-    return `<div class="mu-row me"><div class="mu-bubble"><div class="mu-voice"><span class="mu-voice-ava">${MUBOT_ICON}</span><div class="mu-voice-main"><audio controls preload="metadata" src="${esc(m.audio)}"></audio><div class="mu-voice-label">🎤 Voice note · ${mubotFmtDur(m.duration)}</div></div></div>${m.transcript?`<div class="mu-transcript">“${esc(m.transcript)}”</div>`:''}</div></div>`;}
-  return `<div class="mu-row me"><div class="mu-bubble">${esc(m.text||'')}</div></div>`;}
+    return `<div class="mu-row me"><div class="mu-bubble"><div class="mu-voice"><span class="mu-voice-ava">${MUBOT_ICON}</span><div class="mu-voice-main"><audio controls preload="metadata" src="${esc(m.audio)}"></audio><div class="mu-voice-label">🎤 Voice note · ${mubotFmtDur(m.duration)}</div></div></div>${m.transcript?`<div class="mu-transcript">“${esc(m.transcript)}”</div>`:''}${m.queued?'<div class="mu-media-meta">⏳ Queued — turn on data/internet for Mubot to reply</div>':''}</div></div>`;}
+  return `<div class="mu-row me"><div class="mu-bubble">${esc(m.text||'')}${m.queued?'<div class="mu-media-meta">⏳ Queued — turn on data/internet for Mubot to reply</div>':''}</div></div>`;}
 function mubotRender(){
   const box=$('#muMsgs');if(!box)return;
   box.innerHTML=mubotLoad().map((m,i)=>mubotBubble(m,i)).join('');
@@ -4127,26 +4129,22 @@ function openMubot(){
       if(label.includes('Send a picture')){const f=$('#muImgFile');if(f)f.click();return;}
       if(label.includes('Send voice note')){mubotToggleVoice();return;}
       mubotSend(label.replace(/^[^A-Za-z]+/,'').trim());});
-  mubotRender();
+  mubotRender();mubotQueueNotice();mubotProcessQueue();
   const inp=$('#muInput');if(inp&&window.innerWidth>=900)inp.focus();}
 function closeMubot(){
   if(typeof mubotStopVoice==='function')mubotStopVoice(true);
   const scr=$('#mubotScreen');if(scr)scr.classList.add('hidden');
   document.body.classList.remove('mubot-open');}
-function mubotExchange(userMsg,replyText){
-  mubotLoad().push(userMsg);mubotSave();mubotRender();
-  mubotBusy=true;
-  const box=$('#muMsgs');
-  if(box){box.insertAdjacentHTML('beforeend',
-    `<div class="mu-row" id="muTyping"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble mu-typing"><i></i><i></i><i></i></div></div>`);
-    box.scrollTop=box.scrollHeight;}
-  const len=String(replyText||'').length;
-  setTimeout(()=>{
-    mubotLoad().push({role:'bot',text:replyText,ts:Date.now()});
-    mubotSave();mubotBusy=false;mubotRender();
-  },650+Math.min(900,len*2));}
+function mubotExchange(userMsg){
+  /* MUBOT_SMARTER internet gate: the message is saved queued and
+  Mubot replies ONLY after navigator.onLine + server ping succeed.
+  Offline viewing of history stays allowed; chatting waits for data. */
+  userMsg.queued=true;
+  mubotLoad().push(userMsg);mubotSave();mubotRender();mubotQueueNotice();
+  if(!mubotDeviceOnline())
+    toast('Turn on data/internet for Mubot to reply. Your message is queued.');
+  mubotProcessQueue();}
 function mubotSend(preset){
-  if(mubotBusy)return;
   const inp=$('#muInput');
   const text=String(preset!=null?preset:(inp?inp.value:'')).trim();
   /* A previewed picture sends with the typed caption/question. */
@@ -4154,18 +4152,12 @@ function mubotSend(preset){
     const pending=mubotPendingImage;
     mubotClearPreview();
     if(inp){inp.value='';inp.style.height='auto';}
-    let reply;
-    try{reply=mubotPictureReply(pending.meta,text);}catch(e){
-      reply='I received your picture 🖼️. I could not finish checking it on this phone — please type your question about it and I will help.';}
     mubotExchange({role:'me',kind:'image',image:pending.dataUrl,
-      caption:text,text,meta:pending.meta,ts:Date.now()},reply);
+      caption:text,text,meta:pending.meta,ts:Date.now()});
     return;}
   if(!text)return;
   if(inp){inp.value='';inp.style.height='auto';}
-  let reply;
-  try{reply=mubotReply(text);}catch(e){
-    reply='Sorry, I could not work that one out. Try asking it another way, or tap “Help my assignment” and tell me the subject and question.';}
-  mubotExchange({role:'me',text,ts:Date.now()},reply);}
+  mubotExchange({role:'me',text,ts:Date.now()});}
 /* ---- Mubot pictures: any size, preview, honest basic analysis ---- */
 function mubotColorName(r,g,b){
   const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;
@@ -4349,11 +4341,10 @@ async function mubotVoiceDone(rec){
   const transcript=String(rec.transcript||'').trim();
   mubotExchange({role:'me',kind:'voice',audio:dataUrl,
     duration:Math.round(duration*10)/10,transcript,
-    text:transcript,ts:Date.now()},
-    mubotVoiceReply(transcript,duration));}
+    text:transcript,ts:Date.now()});}
 async function mubotToggleVoice(){
   if(mubotRec){mubotStopVoice(false);return;}
-  if(mubotBusy)return;
+  if(!mubotDeviceOnline()){toast('Turn on data/internet for Mubot to reply.');mubotQueueNotice();return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
      typeof MediaRecorder==='undefined'){
     toast('Voice notes need a phone/browser with a microphone. Please type your question instead.');return;}
@@ -4492,7 +4483,573 @@ function mubotTopicAfter(q,words){
     const re=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');
     t=t.replace(re,' ');}
   return t.replace(/[?.!]+$/,'').replace(/\s+/g,' ').trim();}
+/* ---------- MUBOT_SMARTER v36: smarter brain + internet gate ----------
+Conversation context (explain more / example / shorter / continue /
+quiz me on it), intent + subject detection, a much bigger built-in
+knowledge base (maths, English, science, history, geography,
+computer, business, economics), step-by-step word-problem solvers,
+essay/letter/speech/debate writing, grammar correction, vocabulary,
+coding help (HTML/CSS/JavaScript/Python), marketing/captions/
+hashtags, money budgeting, general health information (safe, with
+red-flag advice), relationship advice, Nigerian context, more
+translation phrases, summarize/key points, quiz + flashcards,
+study timetables, CV/interview help, and a structured clarifying
+fallback instead of a generic one.
+INTERNET GATE (Muoneke's rule): Mubot replies ONLY when data is on.
+Before any text/picture/voice reply the app checks navigator.onLine
+and pings the MuChat server (/api/ping). Offline, the message is
+kept queued in the Mubot history with a plain "Turn on
+data/internet for Mubot to reply" notice and is NOT answered until
+the connection returns, then queued messages are answered in order.
+Viewing chats and Mubot history offline is still allowed.
+Honest wording: Mubot needs an internet connection to reply; its
+brain is built into MuChat and it does not live-browse the web, so
+no real-time news/weather/prices, and it cannot guarantee every
+question — check important answers. */
+let mubotCtx={topic:'',subject:'',lastQ:'',lastA:'',mode:'',quizAnswers:'',
+  quizAwait:null,flashTopic:''};
+let mubotQueueTimer=null,mubotProcessing=false;
+const MUBOT_OFFLINE_MSG='Turn on data/internet for Mubot to reply. 📶\n\nYour message is saved here and queued — Mubot will answer it as soon as your internet connection is back. You can still read your chats and Mubot history while data is off.';
+function mubotDeviceOnline(){
+  return navigator.onLine!==false&&
+    (typeof isOnline!=='function'||isOnline());}
+async function mubotPing(){
+  if(!mubotDeviceOnline())return false;
+  try{
+    const ctrl=('AbortController' in window)?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+    const r=await fetch('/api/ping?t='+Date.now(),
+      {method:'GET',cache:'no-store',
+       signal:ctrl?ctrl.signal:undefined});
+    if(timer)clearTimeout(timer);
+    if(!r||!r.ok)return false;
+    const d=await r.json().catch(()=>null);
+    return !!(d&&d.ok);
+  }catch(e){return false;}}
+function mubotQueuedList(){
+  return mubotLoad().filter(m=>m&&m.role==='me'&&m.queued);}
+function mubotQueueNotice(){
+  const note=document.querySelector('.mu-note');
+  if(note)note.textContent=mubotQueuedList().length
+    ?'📶 Turn on data/internet for Mubot to reply — '+
+      mubotQueuedList().length+' message(s) queued, will be answered when you are back online.'
+    :'Mubot needs an internet connection to reply. Send text, pictures or voice notes — built-in brain, no live browsing; it can make mistakes, check important answers.';}
+async function mubotProcessQueue(){
+  if(mubotProcessing)return;
+  if(!mubotQueuedList().length){mubotQueueNotice();return;}
+  mubotProcessing=true;
+  try{
+    while(mubotQueuedList().length){
+      const online=await mubotPing();
+      if(!online){
+        mubotQueueNotice();
+        if(!mubotQueueTimer)mubotQueueTimer=setInterval(()=>{
+          if(!mubotQueuedList().length){
+            clearInterval(mubotQueueTimer);mubotQueueTimer=null;return;}
+          mubotProcessQueue();},5000);
+        return;}
+      if(mubotQueueTimer){clearInterval(mubotQueueTimer);mubotQueueTimer=null;}
+      const msg=mubotQueuedList()[0];
+      mubotBusy=true;mubotRender();
+      const box=$('#muMsgs');
+      if(box){box.insertAdjacentHTML('beforeend',
+        `<div class="mu-row" id="muTyping"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble mu-typing"><i></i><i></i><i></i></div></div>`);
+        box.scrollTop=box.scrollHeight;}
+      let reply;
+      try{
+        if(msg.kind==='image')reply=mubotPictureReply(msg.meta,msg.caption||msg.text||'');
+        else if(msg.kind==='voice')reply=mubotVoiceReply(msg.transcript||'',msg.duration||0);
+        else reply=mubotReply(msg.text||'');
+      }catch(e){
+        reply='Sorry, I could not work that one out. Try asking it another way, or tap “Help my assignment” and tell me the subject and question.';}
+      const len=String(reply||'').length;
+      await new Promise(r=>setTimeout(r,650+Math.min(900,len*2)));
+      delete msg.queued;
+      mubotLoad().push({role:'bot',text:reply,ts:Date.now()});
+      mubotSave();mubotBusy=false;mubotRender();mubotQueueNotice();
+    }
+  }finally{mubotProcessing=false;mubotBusy=false;mubotQueueNotice();}}
+/* More translation phrases (v36) */
+Object.assign(MUBOT_PHRASES,{
+  'good afternoon':{igbo:'Ehihie ọma',yoruba:'E kaasan',hausa:'Ina wuni',french:'Bonjour',spanish:'Buenas tardes'},
+  'how much':{igbo:'Ego ole?',yoruba:'Elo ni?',hausa:'Nawa ne?',french:'Combien ?',spanish:'¿Cuánto cuesta?'},
+  'where is':{igbo:'Ebee ka ọ dị?',yoruba:'Nibo ni?',hausa:'Ina ne?',french:'Où est ?',spanish:'¿Dónde está?'},
+  'i need help':{igbo:'Achọrọ m enyemaka',yoruba:'Mo nilo iranlọwọ',hausa:'Ina bukatar taimako',french:"J'ai besoin d'aide",spanish:'Necesito ayuda'},
+  'thank you very much':{igbo:'Daalụ nke ukwuu',yoruba:'E se pupọ',hausa:'Na gode sosai',french:'Merci beaucoup',spanish:'Muchas gracias'},
+  'happy birthday':{igbo:'Ekele ụbọchị ọmụmụ',yoruba:'Ku ọjọ ibi',hausa:'Barka da ranar haihuwa',french:'Joyeux anniversaire',spanish:'Feliz cumpleaños'},
+  'god bless you':{igbo:'Chineke gọzie gị',yoruba:'Ọlọrun a bukun fun ọ',hausa:'Allah ya albarkace ka',french:'Que Dieu vous bénisse',spanish:'Dios te bendiga'},
+  'see you tomorrow':{igbo:'Ka anyị hụ echi',yoruba:'A o ri ọla',hausa:'Sai gobe',french:'À demain',spanish:'Hasta mañana'},
+  'i am fine':{igbo:'Ọ dị m mma',yoruba:'Mo wa daadaa',hausa:'Lafiya lau',french:'Je vais bien',spanish:'Estoy bien'},
+  'what is your name':{igbo:'Gịnị bụ aha gị?',yoruba:'Kini orukọ rẹ?',hausa:'Menene sunanka?',french:'Comment vous appelez-vous ?',spanish:'¿Cómo te llamas?'},
+  'come here':{igbo:'Bịa ebe a',yoruba:'Wa sihin',hausa:'Zo nan',french:'Viens ici',spanish:'Ven aquí'},
+  'sit down':{igbo:'Nọdụ ala',yoruba:'Joko',hausa:'Zauna',french:'Assieds-toi',spanish:'Siéntate'},
+  'water':{igbo:'Mmiri',yoruba:'Omi',hausa:'Ruwa',french:'Eau',spanish:'Agua'},
+  'food':{igbo:'Nri',yoruba:'Ounje',hausa:'Abinci',french:'Nourriture',spanish:'Comida'},
+  'money':{igbo:'Ego',yoruba:'Owo',hausa:'Kudi',french:'Argent',spanish:'Dinero'},
+  'school':{igbo:'Ụlọ akwụkwọ',yoruba:'Ile-iwe',hausa:'Makaranta',french:'École',spanish:'Escuela'},
+  'friend':{igbo:'Enyi',yoruba:'Ọrẹ',hausa:'Aboki',french:'Ami',spanish:'Amigo'},
+  'family':{igbo:'Ezinụlọ',yoruba:'Idile',hausa:'Iyali',french:'Famille',spanish:'Familia'},
+  'i dont understand':{igbo:'Aghọtaghị m',yoruba:'Ko ye mi',hausa:'Ban gane ba',french:'Je ne comprends pas',spanish:'No entiendo'},
+  'speak slowly':{igbo:'Kwuo nwayọọ',yoruba:'Sọro diẹdiẹ',hausa:'Yi magana a hankali',french:'Parlez lentement',spanish:'Habla despacio'}});
+/* Bigger knowledge base: subject, answer, example, exam tip */
+const MUBOT_KNOW={
+ 'pythagoras':{s:'Mathematics',a:'Pythagoras theorem: in a right-angled triangle, a² + b² = c², where c is the hypotenuse (longest side, opposite the right angle).',e:'Sides 3 cm and 4 cm: c² = 3² + 4² = 9 + 16 = 25, so c = 5 cm.',t:'Always identify the hypotenuse first — it is the longest side.'},
+ 'quadratic equation':{s:'Mathematics',a:'A quadratic equation looks like ax² + bx + c = 0. Solve by factorising, completing the square, or the quadratic formula: x = [−b ± √(b² − 4ac)] ÷ 2a.',e:'x² − 5x + 6 = 0 → (x − 2)(x − 3) = 0 → x = 2 or x = 3. Type “solve x^2 - 5x + 6 = 0” and I will work it.',t:'Check your roots by substituting back into the equation.'},
+ 'simultaneous equation':{s:'Mathematics',a:'Simultaneous equations are two equations with the same two unknowns (x and y). Solve by elimination (add/subtract to remove one unknown) or substitution.',e:'x + y = 10 and x − y = 4. Add: 2x = 14, x = 7. Then y = 3.',t:'Type both equations and I will solve them step by step.'},
+ 'probability':{s:'Mathematics',a:'Probability = number of favourable outcomes ÷ total possible outcomes. It is always between 0 (impossible) and 1 (certain).',e:'A fair die: P(rolling 6) = 1/6. P(even) = 3/6 = 1/2.',t:'List all outcomes first; that prevents most mistakes.'},
+ 'mean median mode':{s:'Mathematics',a:'Mean = sum of values ÷ how many values. Median = middle value when arranged in order. Mode = most frequent value.',e:'2, 4, 4, 6, 9: mean = 25 ÷ 5 = 5; median = 4; mode = 4.',t:'Always arrange numbers in order before finding the median.'},
+ 'simple interest':{s:'Mathematics',a:'Simple Interest: I = (P × R × T) ÷ 100. P = principal (money borrowed/saved), R = rate % per year, T = time in years. Amount = P + I.',e:'₦50,000 at 10% for 2 years: I = 50,000 × 10 × 2 ÷ 100 = ₦10,000.',t:'Convert months to years (6 months = 0.5 year).'},
+ 'compound interest':{s:'Mathematics',a:'Compound interest earns interest on interest: Amount = P(1 + R/100)^T.',e:'₦10,000 at 10% for 2 years: 10,000 × 1.1² = ₦12,100.',t:'Compound grows faster than simple interest over time.'},
+ 'ratio':{s:'Mathematics',a:'A ratio compares quantities, e.g. 2:3. To share in a ratio, add the parts, divide the total by the sum, then multiply by each part.',e:'Share ₦500 in ratio 2:3 → total parts 5, one part = ₦100, shares ₦200 and ₦300.',t:'Simplify ratios like fractions: 6:9 = 2:3.'},
+ 'indices':{s:'Mathematics',a:'Indices (powers): a^m × a^n = a^(m+n); a^m ÷ a^n = a^(m−n); (a^m)^n = a^(mn); a^0 = 1; a^−n = 1/a^n.',e:'2³ × 2² = 2⁵ = 32.',t:'Same base first — the laws only work with the same base.'},
+ 'logarithm':{s:'Mathematics',a:'A logarithm asks: “what power gives this number?” If 10² = 100, then log₁₀100 = 2. Laws: log(ab)=log a+log b; log(a/b)=log a−log b; log(a^n)=n log a.',e:'log₁₀1000 = 3 because 10³ = 1000.',t:'Log is the opposite (inverse) of power.'},
+ 'trigonometry':{s:'Mathematics',a:'Trigonometry in a right triangle: sin θ = Opposite/Hypotenuse; cos θ = Adjacent/Hypotenuse; tan θ = Opposite/Adjacent. Remember SOH-CAH-TOA.',e:'Hypotenuse 10, opposite 6: sin θ = 6/10 = 0.6.',t:'Label O, A, H from the angle you are given.'},
+ 'area of a circle':{s:'Mathematics',a:'Area of a circle = πr². Circumference = 2πr. r is the radius (half the diameter); π ≈ 3.142 or 22/7.',e:'r = 7 cm: area = 22/7 × 49 = 154 cm².',t:'If given diameter, halve it first to get radius.'},
+ 'lcm and hcf':{s:'Mathematics',a:'LCM = lowest common multiple (smallest number both divide into). HCF = highest common factor (largest number dividing both). Use prime factorisation.',e:'12 = 2²×3; 18 = 2×3². HCF = 2×3 = 6. LCM = 2²×3² = 36.',t:'HCF takes lowest powers; LCM takes highest powers.'},
+ 'prime number':{s:'Mathematics',a:'A prime number has exactly two factors: 1 and itself. Primes: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29… 1 is not prime; 2 is the only even prime.',e:'7 is prime (1×7 only). 9 is not (1, 3, 9).',t:'Check divisibility by 2, 3, 5, 7 first.'},
+ 'sets':{s:'Mathematics',a:'A set is a collection of distinct objects. ∩ means intersection (common to both), ∪ means union (everything in either), ⊂ means subset, ∅ is the empty set.',e:'A={1,2,3}, B={2,3,4}: A∩B={2,3}; A∪B={1,2,3,4}.',t:'Venn diagrams make set questions easy — draw them.'},
+ 'arithmetic progression':{s:'Mathematics',a:'Arithmetic progression (AP): each term adds a constant difference d. nth term = a + (n−1)d. Sum of n terms = n/2 × (2a + (n−1)d).',e:'2, 5, 8, 11… a=2, d=3. 10th term = 2 + 9×3 = 29.',t:'Find d by subtracting consecutive terms.'},
+ 'speed distance time':{s:'Mathematics/Physics',a:'Speed = Distance ÷ Time. Distance = Speed × Time. Time = Distance ÷ Speed.',e:'120 km in 2 hours: speed = 120 ÷ 2 = 60 km/h.',t:'Keep units consistent: km with hours, metres with seconds.'},
+ 'parts of speech':{s:'English',a:'The 8 parts of speech: noun (name), pronoun (he/she/it), verb (action), adjective (describes noun), adverb (describes verb), preposition (in/on/under), conjunction (and/but), interjection (wow!).',e:'“The tall boy ran quickly” — boy=noun, tall=adjective, ran=verb, quickly=adverb.',t:'Ask: what job is this word doing in the sentence?'},
+ 'figures of speech':{s:'English/Literature',a:'Simile compares with like/as (“brave as a lion”). Metaphor says one thing IS another (“time is money”). Personification gives human qualities to things (“the wind whispered”). Hyperbole exaggerates (“I waited forever”). Alliteration repeats starting sounds (“big black bag”).',e:'“Her smile was sunshine” = metaphor.',t:'Look for like/as first — that signals a simile.'},
+ 'active and passive voice':{s:'English',a:'Active: subject does the action (“The boy kicked the ball”). Passive: subject receives it (“The ball was kicked by the boy”). To change: object becomes subject + be-verb + past participle + by + old subject.',e:'Active: “Mama cooked rice.” Passive: “Rice was cooked by Mama.”',t:'Passive always has a form of “be” + past participle.'},
+ 'direct and indirect speech':{s:'English',a:'Direct speech quotes exact words: She said, “I am happy.” Indirect reports it: She said that she was happy. Pronouns and tenses usually shift back (am→was, will→would, today→that day).',e:'“I will come tomorrow,” he said → He said he would come the next day.',t:'Remove quotation marks and adjust pronoun + tense.'},
+ 'concord':{s:'English',a:'Concord (subject–verb agreement): singular subject takes singular verb (He goes), plural takes plural (They go). “Each/everybody” is singular. With “either…or”, the verb agrees with the nearer subject.',e:'“The list of names is ready” (list = singular).',t:'Find the true subject; ignore words between it and the verb.'},
+ 'comprehension':{s:'English',a:'For comprehension: read questions first, skim the passage, then read carefully and underline answers. Answer in your own words unless asked to quote. Vocabulary questions: use context clues around the word.',e:'If asked “why did he leave?”, find the sentence giving the reason and restate it.',t:'Never copy a whole paragraph — pick the exact point.'},
+ 'osmosis':{s:'Biology',a:'Osmosis is movement of water molecules from a dilute solution (more water) to a concentrated solution (less water) through a partially permeable membrane.',e:'Plant roots absorb water from soil by osmosis; a raisin swells in water.',t:'Osmosis is only about water; diffusion is any particles.'},
+ 'diffusion':{s:'Biology/Chemistry',a:'Diffusion is movement of particles from high concentration to low concentration until evenly spread. No energy needed.',e:'Perfume smell spreading across a room; oxygen entering blood in the lungs.',t:'Faster when hot, and over short distances.'},
+ 'respiration':{s:'Biology',a:'Respiration releases energy from glucose in cells. Aerobic (with oxygen): glucose + oxygen → carbon dioxide + water + energy. Anaerobic (without oxygen) in muscles makes lactic acid.',e:'Yeast anaerobic respiration makes alcohol + CO₂ (brewing/baking).',t:'Breathing moves air; respiration is the chemical reaction in cells.'},
+ 'human heart':{s:'Biology',a:'The heart pumps blood round the body. Four chambers: right atrium/ventricle send blood to lungs; left atrium/ventricle send oxygen-rich blood to the body. Valves stop backflow. Arteries carry blood away; veins return it.',e:'Left ventricle wall is thickest — it pumps to the whole body.',t:'Remember: Artery = Away from heart.'},
+ 'dna and genetics':{s:'Biology',a:'DNA carries genetic instructions in a double helix of bases A, T, C, G (A pairs T; C pairs G). Genes are sections of DNA coding for traits. Dominant traits show with one copy; recessive need two.',e:'Brown eyes (dominant) can hide blue-eye genes.',t:'Chromosomes are long DNA molecules; humans have 46.'},
+ 'food chain':{s:'Biology',a:'A food chain shows who eats whom: producer → herbivore → carnivore. Arrows point to the eater (energy flow). Many chains link into a food web.',e:'Grass → grasshopper → frog → snake → eagle.',t:'Producers (plants) always start the chain.'},
+ 'acids and bases':{s:'Chemistry',a:'Acids have pH below 7 (sour; e.g. lemon, HCl). Bases/alkalis have pH above 7 (soapy; e.g. soap, NaOH). Neutral is pH 7 (water). Acid + base → salt + water (neutralisation).',e:'Antacid (base) neutralises excess stomach acid.',t:'Universal indicator: red=strong acid, green=neutral, purple=strong alkali.'},
+ 'periodic table':{s:'Chemistry',a:'The periodic table arranges elements by atomic number. Groups (columns) share properties; periods (rows) show electron shells. Group 1 = alkali metals (very reactive); Group 7 = halogens; Group 0/18 = noble gases (unreactive).',e:'Sodium (Na, group 1) reacts violently with water.',t:'Learn symbols: H, O, C, N, Na, Fe, Cu, Zn, Cl, Ca.'},
+ 'states of matter':{s:'Chemistry/Physics',a:'Solid: particles packed, fixed shape/volume. Liquid: particles slide, fixed volume, takes container shape. Gas: particles far apart, fills space. Heating: solid→liquid (melting)→gas (evaporation). Cooling reverses it.',e:'Ice → water → steam is the same H₂O with more energy.',t:'Changes of state are physical, not chemical.'},
+ 'newtons laws':{s:'Physics',a:'Newton 1: objects stay still or keep moving unless a force acts (inertia). Newton 2: Force = mass × acceleration (F=ma). Newton 3: every action has an equal opposite reaction.',e:'Seatbelts protect you because your body keeps moving (law 1) when the car stops.',t:'F=ma: force in newtons, mass in kg, acceleration in m/s².'},
+ 'energy types':{s:'Physics',a:'Energy types: kinetic (movement), potential (stored/height), thermal (heat), light, sound, electrical, chemical, nuclear. Energy is never destroyed, only transferred/converted.',e:'A falling ball: potential → kinetic. A bulb: electrical → light + heat.',t:'State the conversion in exams: “X energy is converted to Y.”'},
+ 'light reflection refraction':{s:'Physics',a:'Reflection: light bounces off a surface; angle of incidence = angle of reflection. Refraction: light bends when entering a different medium (air→water) because its speed changes.',e:'A straw looks bent in water due to refraction; mirrors work by reflection.',t:'Normal line is 90° to the surface — measure angles from it.'},
+ 'amalgamation':{s:'History',a:'In 1914, Lord Lugard amalgamated (joined) the Northern and Southern Protectorates of Nigeria into one country. Reasons included easier administration and using southern revenue to support the north.',e:'Lugard became the first Governor-General of Nigeria.',t:'Date + person + reason = full marks: 1914, Lugard, administration/finance.'},
+ 'colonialism':{s:'History',a:'Colonialism is when a powerful country controls another land and its people for economic/political benefit. In Nigeria, Britain ruled indirectly through local rulers in the north and more directly in the south, exploiting resources and labour.',e:'Cash crops like cocoa and palm oil were exported to Britain.',t:'Effects: both exploitation and new infrastructure/education — discuss both sides.'},
+ 'slave trade':{s:'History',a:'The trans-Atlantic slave trade (1500s–1800s) forcibly took millions of Africans to the Americas to work on plantations. It depopulated communities, caused wars, and enriched European traders. Britain abolished its slave trade in 1807.',e:'Badagry and Calabar were Nigerian slave ports.',t:'Use respectful language: “enslaved people”, not just “slaves”.'},
+ 'latitude and longitude':{s:'Geography',a:'Latitude lines run east–west and measure distance north/south of the Equator (0°). Longitude lines run north–south and measure east/west of the Greenwich Meridian (0°). Together they give exact location.',e:'Lagos is about 6.5°N, 3.4°E.',t:'Latitude = flat lines (like a ladder); longitude = long lines pole to pole.'},
+ 'continents and oceans':{s:'Geography',a:'7 continents: Africa, Antarctica, Asia, Europe, North America, South America, Oceania/Australia. 5 oceans: Pacific (largest), Atlantic, Indian, Southern, Arctic.',e:'Africa is the second-largest continent; Nigeria is in West Africa.',t:'Asia is largest continent; Pacific is largest ocean.'},
+ 'plate tectonics':{s:'Geography',a:'Earth\u2019s crust is broken into plates that move slowly on molten rock. Where plates collide: mountains/earthquakes. Where they separate: new crust/volcanoes. Where they slide: earthquakes.',e:'The Himalayas formed by India plate colliding with Asia.',t:'Link movement type → landform/disaster.'},
+ 'climate zones':{s:'Geography',a:'Main climate zones: tropical (hot, wet near Equator — southern Nigeria), savanna (wet/dry seasons — northern Nigeria), desert (hot, dry), temperate (mild, four seasons), polar (freezing).',e:'Lagos: tropical rainforest climate; Kano: savanna.',t:'Climate = long-term pattern; weather = day-to-day.'},
+ 'nigeria states and capitals':{s:'Geography/Nigerian context',a:'Nigeria has 36 states + FCT (Abuja). Examples: Lagos–Ikeja, Kano–Kano, Rivers–Port Harcourt, Oyo–Ibadan, Kaduna–Kaduna, Enugu–Enugu, Borno–Maiduguri, Delta–Asaba, Anambra–Awka, Plateau–Jos, Kwara–Ilorin, Niger–Minna, Benue–Makurdi, Cross River–Calabar, Akwa Ibom–Uyo, Edo–Benin City, Ondo–Akure, Osun–Osogbo, Ogun–Abeokuta, Ekiti–Ado Ekiti, Imo–Owerri, Abia–Umuahia, Ebonyi–Abakaliki, Kogi–Lokoja, Nasarawa–Lafia, Taraba–Jalingo, Adamawa–Yola, Bauchi–Bauchi, Gombe–Gombe, Jigawa–Dutse, Katsina–Katsina, Kebbi–Birnin Kebbi, Sokoto–Sokoto, Zamfara–Gusau, Yobe–Damaturu, Bayelsa–Yenagoa.',e:'Ask “capital of Plateau” and I will answer from this list.',t:'Group states by geopolitical zone to memorise them.'},
+ 'demand and supply':{s:'Economics',a:'Demand: quantity buyers want at each price (falls as price rises). Supply: quantity sellers offer (rises as price rises). Equilibrium is where demand = supply — the market price.',e:'If fuel is scarce, supply falls and price rises.',t:'Draw axes: price vertical, quantity horizontal; demand slopes down, supply up.'},
+ 'inflation':{s:'Economics',a:'Inflation is a general rise in prices over time, reducing money\u2019s purchasing power. Causes: too much money chasing few goods, rising costs, currency depreciation. Effects: savings lose value; borrowers may gain.',e:'If inflation is 20%, ₦1,000 buys what about ₦833 bought last year.',t:'Distinguish inflation (rate of rise) from high prices themselves.'},
+ 'opportunity cost':{s:'Economics',a:'Opportunity cost is the next best alternative you give up when you choose. Scarcity forces choices.',e:'Spending ₦5,000 on data means giving up the shoes you could have bought — shoes are the opportunity cost.',t:'It is the forgone alternative, not the money spent.'},
+ 'factors of production':{s:'Economics',a:'Land (natural resources; reward: rent), Labour (human effort; wages), Capital (machines/money; interest), Entrepreneur (organises and takes risk; profit).',e:'A bakery: land=shop space, labour=bakers, capital=oven, entrepreneur=owner.',t:'Match each factor to its reward in exams.'},
+ 'marketing mix':{s:'Business',a:'The 4Ps of marketing: Product (what you sell), Price, Place (where/how customers get it), Promotion (advertising/social media). Good businesses balance all four.',e:'A wig seller: quality wigs (product), fair price, WhatsApp/MuChat orders (place), daily status videos (promotion).',t:'Give a real example for each P.'},
+ 'types of business ownership':{s:'Business',a:'Sole proprietorship: one owner, full control, unlimited liability. Partnership: 2–20 owners sharing capital/risk. Limited company: separate legal identity, limited liability, shares. Cooperative: members own together.',e:'Many small Nigerian shops are sole proprietorships.',t:'Liability is the key difference examiners test.'},
+ 'profit and loss':{s:'Business/Mathematics',a:'Profit = Selling price − Cost price (when SP > CP). Loss = Cost price − Selling price. %Profit = Profit/CP × 100.',e:'Buy ₦8,000, sell ₦10,000: profit ₦2,000 = 25%.',t:'Percentage profit/loss is always on cost price unless stated.'},
+ 'html':{s:'Computer/Coding',a:'HTML builds web page structure with tags: <h1> heading, <p> paragraph, <a href=""> link, <img> image, <button> button. Every page starts <!DOCTYPE html><html><head><title>…</title></head><body>…</body></html>.',e:'<button>Click me</button> creates a button. Ask “write HTML for a login form” for a full example.',t:'Most tags come in pairs: open <p> and close </p>.'},
+ 'css':{s:'Computer/Coding',a:'CSS styles web pages: colours, layout, spacing, fonts. Selector { property: value; } e.g. body { background: green; color: white; }. Flexbox (display:flex) aligns items; justify-content and align-items position them.',e:'To centre a div: display:flex; justify-content:center; align-items:center; on the parent.',t:'Class selector starts with a dot: .box { }.'},
+ 'javascript':{s:'Computer/Coding',a:'JavaScript makes web pages interactive. Variables: let name = "Ada"; Functions: function greet(){ return "Hello"; } Events: button.onclick = … Arrays hold lists; loops repeat actions.',e:'for (let i=1;i<=5;i++){ console.log(i); } prints 1 to 5.',t:'Use === for comparison; = assigns a value.'},
+ 'python':{s:'Computer/Coding',a:'Python is a beginner-friendly language. print() shows output; variables store data (name = "Ada"); if/else makes decisions; for/while loops repeat; def defines functions; lists use [ ]. Indentation (spaces) is part of the grammar.',e:'for i in range(1,6):\n    print(i)  → prints 1 to 5.',t:'Indentation errors are the most common Python mistake.'},
+ 'algorithm':{s:'Computer',a:'An algorithm is a step-by-step set of instructions to solve a problem. Flowcharts draw it: oval=start/end, rectangle=process, diamond=decision, parallelogram=input/output.',e:'Making tea: boil water → add tea bag → wait → add milk → serve.',t:'Good algorithms are clear, finite, and in the right order.'},
+ 'binary':{s:'Computer/Mathematics',a:'Binary is base-2 counting with only 0 and 1 — how computers store everything. Place values: 8, 4, 2, 1. So 1011₂ = 8+0+2+1 = 11.',e:'5 in binary is 101 (4+1).',t:'1 byte = 8 bits; 1 KB ≈ 1000 bytes.'},
+ 'internet and www':{s:'Computer',a:'The internet is the global network of connected computers. The World Wide Web (www) is the system of web pages on it, accessed with a browser using URLs. Email, calls and apps also use the internet but are not the web.',e:'MuChat uses the internet; its web link is opened in Chrome.',t:'Internet ≠ web: web is one service on the internet.'},
+ 'cybersecurity':{s:'Computer/Safety',a:'Stay safe online: strong unique passwords, never share OTP/PIN, beware phishing (fake messages asking for codes/money), check sender addresses, update apps, use screen lock, back up important files.',e:'A message saying “send your OTP to win” is a scam — delete it.',t:'No real bank/company asks for your password or OTP.'},
+ 'malaria':{s:'Health (general information)',a:'Malaria is caused by parasites spread by female Anopheles mosquito bites. Symptoms can include fever, chills, headache, body pain, vomiting. Prevention: insecticide-treated nets, clearing stagnant water, screens, repellent. This is general information, not a diagnosis.',e:'Fever in Nigeria should be tested for malaria at a clinic/pharmacy — do not just guess.',t:'Seek urgent care for convulsions, difficulty breathing, repeated vomiting, confusion, or fever in a baby/pregnant woman.'},
+ 'balanced diet':{s:'Health/Home Economics',a:'A balanced diet contains carbohydrates (energy: rice, yam), proteins (growth/repair: beans, egg, fish), fats/oils (energy), vitamins/minerals (protection: fruits, vegetables), fibre and water — in the right proportions.',e:'Rice + beans + vegetables + egg + orange is a balanced plate.',t:'Eat a variety of colours of fruits/vegetables daily.'},
+ 'first aid':{s:'Health (general information)',a:'Basic first aid: bleeding — press clean cloth firmly and raise limb; burns — cool running water 10–20 minutes, no ice/toothpaste; fainting — lay flat, raise legs; choking — encourage coughing, back blows if trained. Call for help/emergency services for serious cases.',e:'Do not move someone with a suspected neck/spine injury unless in danger.',t:'First aid is immediate help before professional care — always seek medical help for serious injury.'},
+ 'waec jamb tips':{s:'Nigerian context/Study',a:'WAEC/NECO/JAMB success: know the syllabus, practise past questions under time, master English + Maths basics, revise weak topics weekly, sleep well before exams, arrive early with required materials. For JAMB UTME, practise computer-based questions and speed/accuracy.',e:'Do one timed past paper every week and mark it honestly.',t:'I can quiz you topic by topic — say “quiz me on photosynthesis”.'},
+ 'nysc':{s:'Nigerian context',a:'NYSC (National Youth Service Corps) is a one-year programme for Nigerian graduates: orientation camp, primary assignment, community development, passing-out. It promotes national unity; graduates serve usually outside their home state.',e:'Corps members receive a monthly allowance (allawee) from the federal government.',t:'Exemption exists for some (e.g. age/health/armed forces) — check official NYSC rules.'}};
+/* Vocabulary bank */
+const MUBOT_WORDS={
+  diligent:'hardworking and careful. Example: “She is diligent in her studies.” Synonym: industrious. Antonym: lazy.',
+  honest:'truthful and sincere. Synonym: sincere. Antonym: dishonest.',
+  brave:'ready to face danger or pain. Synonym: courageous. Antonym: cowardly.',
+  ancient:'very old, from long ago. Synonym: antique. Antonym: modern.',
+  rapid:'very fast. Synonym: swift. Antonym: slow.',
+  scarce:'not enough; hard to find. Synonym: rare. Antonym: plentiful.',
+  abundant:'plentiful; more than enough. Synonym: plenty. Antonym: scarce.',
+  essential:'very important; necessary. Synonym: vital. Antonym: unnecessary.',
+  purchase:'to buy something. Synonym: buy. Antonym: sell.',
+  assist:'to help. Synonym: aid/support. Antonym: hinder.',
+  commence:'to begin. Synonym: start. Antonym: finish/end.',
+  conclude:'to finish or decide after thinking. Synonym: end/decide.',
+  demonstrate:'to show clearly how something works. Synonym: illustrate.',
+  environment:'the surroundings where people/animals/plants live.',
+  government:'the group of people who rule/control a country or state.',
+  education:'the process of teaching and learning knowledge and skills.',
+  culture:'the customs, beliefs, art and way of life of a people.',
+  tradition:'a custom passed from generation to generation.',
+  journey:'travelling from one place to another; a trip.',
+  victory:'success in a battle, game or struggle. Antonym: defeat.',
+  defeat:'to beat someone, or being beaten. Antonym: victory.',
+  protect:'to keep safe from harm. Synonym: guard/defend.',
+  destroy:'to damage something so badly it no longer exists. Antonym: build/create.',
+  create:'to make something new. Synonym: produce/invent.',
+  discover:'to find something for the first time. Synonym: find/uncover.',
+  explain:'to make something clear and easy to understand.',
+  describe:'to say what someone/something is like.',
+  compare:'to look at similarities and differences between things.',
+  contrast:'to show differences between things.',
+  significant:'important; having a special meaning. Synonym: important.',
+  economy:'the system of money, trade and industry in a country.',
+  technology:'machines, tools and methods developed from scientific knowledge.',
+  opportunity:'a chance to do something. Synonym: chance.',
+  challenge:'a difficult task or problem. Synonym: difficulty.',
+  achieve:'to succeed in doing something good. Synonym: accomplish.',
+  improve:'to become or make better. Synonym: enhance.',
+  responsible:'having a duty; trustworthy. Antonym: irresponsible.',
+  generous:'willing to give freely. Synonym: kind-hearted. Antonym: stingy.',
+  polite:'having good manners. Antonym: rude.',
+  intelligent:'able to learn and understand quickly. Synonym: smart/bright.'};
+function mubotFindKnow(q){
+  const keys=Object.keys(MUBOT_KNOW).sort((a,b)=>b.length-a.length);
+  for(const k of keys){
+    if(q.includes(k))return k;
+    const stem=k.replace(/s$/,'');
+    if(stem.length>4&&q.includes(stem))return k;}
+  return null;}
+function mubotKnowAnswer(key,deep){
+  const it=MUBOT_KNOW[key];if(!it)return null;
+  let out='📚 '+key.charAt(0).toUpperCase()+key.slice(1)+
+    ' ('+it.s+')\n\n'+it.a;
+  if(it.e)out+='\n\n💡 Example:\n'+it.e;
+  if(deep)out+='\n\n🔍 Deeper understanding:\n• Say it in your own words in one sentence.\n• Connect it to daily life in Nigeria — where do you see it?\n• Watch for the common trap: '+it.t+
+    '\n\n🎯 Exam tip: '+it.t+
+    '\n\nWant me to quiz you on '+key+', give flashcards, or explain it shorter?';
+  else out+='\n\n🎯 Key point: '+it.t+
+    '\n\nSay “explain more”, “give example”, “quiz me on it” or “shorter” and I will continue from here.';
+  return out;}
+function mubotSubjectOf(q){
+  const map=[
+    ['Mathematics',/maths|math|algebra|equation|fraction|geometry|calculate|percentage|ratio|probability|trigonometry|pythagoras/],
+    ['English',/english|grammar|essay|noun|verb|adjective|comprehension|vocabulary|letter|speech|debate|synonym|antonym/],
+    ['Biology',/biology|photosynthesis|cell|osmosis|respiration|heart|dna|food chain|ecosystem|digestion/],
+    ['Chemistry',/chemistry|acid|base|atom|periodic|element|compound|reaction/],
+    ['Physics',/physics|gravity|electricity|force|energy|light|magnet|speed|newton/],
+    ['History',/history|independence|colonial|slave trade|amalgamation|war|ancient/],
+    ['Geography',/geography|latitude|longitude|continent|ocean|climate|plate|map|capital of|states/],
+    ['Computer',/computer|html|css|javascript|python|coding|program|internet|binary|algorithm|software|hardware/],
+    ['Business/Economics',/business|economics|marketing|demand|supply|inflation|profit|capital|entrepreneur|budget|money/],
+    ['Health',/health|malaria|diet|fever|exercise|sleep|hygiene|first aid|sick|pain/]];
+  for(const [s,re] of map)if(re.test(q))return s;
+  return '';}
+function mubotShorten(txt){
+  const clean=String(txt||'').replace(/\n+/g,' ').trim();
+  const sentences=clean.split(/(?<=[.!?])\s+/).filter(s=>s.length>12);
+  const pick=sentences.slice(0,3).join(' ');
+  return '✂️ Short version:\n\n'+(pick||clean.slice(0,280))+
+    '\n\nWant the full explanation again? Say “explain more”.';}
+function mubotQuiz(topic){
+  const key=mubotFindKnow(topic)||
+    Object.keys(MUBOT_TOPICS).find(k=>topic.includes(k))||'';
+  const name=key||topic||mubotCtx.topic||'general knowledge';
+  const qs=[
+    '1. Define '+name+' in your own words.',
+    '2. List three key points about '+name+'.',
+    '3. Give one real-life example connected to '+name+'.',
+    '4. Why is '+name+' important?',
+    '5. Explain '+name+' to a younger student in 2–3 sentences.'];
+  mubotCtx.quizAnswers='Model answer guide for '+name+':\n\n'+
+    (key&&MUBOT_KNOW[key]?MUBOT_KNOW[key].a+'\n\nExample: '+MUBOT_KNOW[key].e
+      :key&&MUBOT_TOPICS[key]?MUBOT_TOPICS[key]
+      :'Compare your answers with your textbook/teacher notes: a good answer defines the term, lists accurate points, gives a correct example, and explains importance.')+
+    '\n\nMark yourself honestly: 1 mark per accurate point. Tell me any answer and I will help you improve it.';
+  mubotCtx.topic=name;mubotCtx.mode='quiz';
+  return '🧠 Quiz on '+name+' — answer in your head or type your answers:\n\n'+
+    qs.join('\n')+'\n\nWhen you are ready, say “answers” to see the model guide, or paste your answers and I will check them.';}
+function mubotFlashcards(topic){
+  const key=mubotFindKnow(topic)||
+    Object.keys(MUBOT_TOPICS).find(k=>topic.includes(k))||'';
+  const name=key||topic||mubotCtx.topic||'your topic';
+  const body=key&&MUBOT_KNOW[key]?MUBOT_KNOW[key].a
+    :key&&MUBOT_TOPICS[key]?MUBOT_TOPICS[key]:'';
+  if(!body)return '🃏 Flashcards work best with a topic I know or your own notes.\n\nTry “flashcards on photosynthesis”, “flashcards on demand and supply”, or paste your notes and say “make flashcards from this: …”.';
+  const points=body.split(/(?<=[.!?])\s+/).filter(s=>s.length>18).slice(0,5);
+  mubotCtx.topic=name;mubotCtx.mode='flashcards';
+  return '🃏 Flashcards: '+name+'\n\n'+points.map((p,i)=>
+    'Card '+(i+1)+'\nFront: What is key point '+(i+1)+' about '+name+'?\nBack: '+p.trim()).join('\n\n')+
+    '\n\nCover the Back, say it from memory, then check. Say “quiz me on it” when ready.';}
+function mubotGrammar(text){
+  let s=text.replace(/^[^:]*?(correct( this)?( sentence| grammar)?|fix( this)?( sentence| grammar)?|grammar check)[:\s]*/i,'').trim();
+  if(s.length<3)return '✍️ Send the sentence like this:\n“Correct this sentence: he don\u2019t likes rice”\nand I will fix it and explain why.';
+  const notes=[];let out=' '+s+' ';
+  const fix=(re,rep,why)=>{if(re.test(out)){out=out.replace(re,rep);notes.push(why);}};
+  fix(/\bi is\b/gi,' I am ','“I” goes with “am”, not “is”.');
+  fix(/\bi are\b/gi,' I am ','“I” goes with “am”.');
+  fix(/\b(he|she|it) don't\b/gi,' $1 doesn\u2019t ','He/she/it takes “doesn\u2019t”.');
+  fix(/\b(he|she|it) (go|come|like|want|need|play|eat|write|read)\b/gi,' $1 $2s ','Add -s to the verb after he/she/it in present tense.');
+  fix(/\bthey was\b/gi,' they were ','“They” goes with “were”.');
+  fix(/\bwe was\b/gi,' we were ','“We” goes with “were”.');
+  fix(/\byou was\b/gi,' you were ','“You” goes with “were”.');
+  fix(/\bmore better\b/gi,' better ','“Better” is already comparative — no “more”.');
+  fix(/\bmore faster\b/gi,' faster ','“Faster” is already comparative.');
+  fix(/\bdid (went|came|saw|ate|took)\b/gi,(m,v)=>' did '+({went:'go',came:'come',saw:'see',ate:'eat',took:'take'}[v.toLowerCase()])+' ','After “did”, use the base verb.');
+  fix(/\byour welcome\b/gi,' you\u2019re welcome ','“You\u2019re” = you are; “your” shows possession.');
+  fix(/\btheir is\b/gi,' there is ','“There” shows place/existence; “their” shows possession.');
+  fix(/\bme and my friend\b/gi,' my friend and I ','Put yourself last and use “I” as subject.');
+  fix(/\bi\b/g,' I ','“I” is always capital.');
+  out=out.replace(/\s+/g,' ').trim();
+  out=out.charAt(0).toUpperCase()+out.slice(1);
+  if(!/[.!?]$/.test(out))out+='.';
+  if(out.replace(/[.!?]$/,'').toLowerCase()===s.replace(/[.!?]$/,'').toLowerCase()&&!notes.length)
+    return '✅ Your sentence looks correct:\n\n“'+out+'”\n\nNice work. Send another sentence any time.';
+  return '✍️ Corrected sentence:\n\n“'+out+'”\n\nWhy:\n'+
+    (notes.length?notes.map(n=>'• '+n).join('\n'):'• Capital letter at the start and full stop at the end.')+
+    '\n\nSend another sentence and I will check it too.';}
+function mubotNumbers(q){
+  return (q.replace(/,/g,'').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);}
+function mubotSmarterReply(text,q){
+  const has=(...ws)=>ws.some(w=>q.includes(w));
+  const name=me&&me.display_name?String(me.display_name).split(' ')[0]:'';
+  /* --- conversation context follow-ups --- */
+  if(/^(explain more|tell me more|more|go deeper|continue explaining|why|how so|and then)\??$/.test(q)||
+     has('explain more','tell me more about it','go deeper')){
+    const key=mubotCtx.topic&&mubotFindKnow(mubotCtx.topic);
+    if(key)return mubotKnowAnswer(key,true);
+    if(mubotCtx.topic&&MUBOT_TOPICS[mubotCtx.topic])
+      return '🔍 More on '+mubotCtx.topic+':\n\n'+MUBOT_TOPICS[mubotCtx.topic]+
+        '\n\nDeeper check:\n• Can you define it without looking?\n• Can you give your own Nigerian example?\n• What mistake do students commonly make here?\n\nSay “quiz me on it” to test yourself, or “shorter” for the brief version.';
+    if(mubotCtx.lastA)
+      return '🔍 Let us go deeper on your last question'+
+        (mubotCtx.lastQ?' (“'+mubotCtx.lastQ.slice(0,80)+'”)':'')+':\n\n'+
+        mubotCtx.lastA+'\n\nNext step: tell me the exact part you do not understand, or say “give example” / “quiz me on it”.';
+    return 'Tell me the topic first — for example “explain photosynthesis” — then say “explain more” and I will continue from there.';}
+  if(/^(give( me)?( an| another)? example|example|for example)\??$/.test(q)||
+     has('give me an example','give an example','example of it')){
+    const key=mubotCtx.topic&&mubotFindKnow(mubotCtx.topic);
+    if(key&&MUBOT_KNOW[key].e)
+      return '💡 Example of '+key+':\n\n'+MUBOT_KNOW[key].e+
+        '\n\nNow try your own example and paste it here — I will check it.';
+    if(mubotCtx.topic)
+      return '💡 Example: think of '+mubotCtx.topic+' in daily Nigerian life: at home, in school, in the market, or on your phone. Write one example sentence and I will check and improve it.';
+    return 'Example of what? Tell me the topic, e.g. “give an example of a metaphor”.';}
+  if(/^(shorter|make it shorter|brief|in short|summarize that|summarise that)\??$/.test(q)){
+    if(mubotCtx.lastA)return mubotShorten(mubotCtx.lastA);
+    return 'Ask me something first, then say “shorter” and I will compress my answer.';}
+  if(/^(continue|go on|next|next paragraph)\??$/.test(q)){
+    if(mubotCtx.mode==='essay'||mubotCtx.mode==='speech'||mubotCtx.mode==='debate')
+      return '▶️ Continuing “'+(mubotCtx.topic||'your writing')+'”:\n\nNext paragraph you can adapt:\n“Furthermore, this matter affects people in different ways. For example, in our homes and schools, we can see its effects every day. Therefore, everybody has a role to play, and with unity, hard work and good leadership, positive change is possible.”\n\nSay “continue” again for the conclusion, or tell me your own point and I will write it properly.';
+    const key=mubotCtx.topic&&mubotFindKnow(mubotCtx.topic);
+    if(key)return mubotKnowAnswer(key,true);
+    if(mubotCtx.lastA)return '▶️ Continuing:\n\n'+mubotCtx.lastA+
+      '\n\nTell me which part to expand, or say “quiz me on it”.';
+    return 'Continue what? Ask a question or start an essay first, then say “continue”.';}
+  if(/^(answers?|show answers?|model answers?)\??$/.test(q)&&mubotCtx.quizAnswers)
+    return '✅ '+mubotCtx.quizAnswers;
+  if(has('quiz me','test me','quiz on','questions on it','practice questions on it')){
+    const topic=mubotTopicAfter(q,['quiz me','test me','quiz','on','about','please','practice questions','it'])||mubotCtx.topic;
+    return mubotQuiz(topic);}
+  if(has('flashcard')){
+    const topic=mubotTopicAfter(q,['make','flashcards','flashcard','on','about','for','please','from this'])||mubotCtx.topic;
+    if(q.includes('from this')&&text.length>120){
+      const body=text.split(/from this:?/i)[1]||'';
+      const pts=body.split(/(?<=[.!?])\s+/).filter(s=>s.length>18).slice(0,6);
+      if(pts.length)return '🃏 Flashcards from your notes:\n\n'+pts.map((p,i)=>
+        'Card '+(i+1)+'\nFront: Recall point '+(i+1)+'.\nBack: '+p.trim()).join('\n\n');}
+    return mubotFlashcards(topic);}
+  /* --- grammar + vocabulary --- */
+  if(has('correct this','correct the sentence','fix this sentence','grammar check','correct my grammar'))
+    return mubotGrammar(text);
+  const vocab=q.match(/(?:meaning of|define|what does)\s+([a-z]+)(?:\s+mean)?\??$/);
+  if(vocab&&MUBOT_WORDS[vocab[1]])
+    return '📖 '+vocab[1].charAt(0).toUpperCase()+vocab[1].slice(1)+': '+MUBOT_WORDS[vocab[1]]+
+      '\n\nTry using it in your own sentence and I will check it.';
+  const syn=q.match(/(synonym|antonym)s? (?:of|for) ([a-z]+)/);
+  if(syn&&MUBOT_WORDS[syn[2]])
+    return '📖 '+syn[2]+': '+MUBOT_WORDS[syn[2]];
+  if(has('vocabulary','new words','words and meanings'))
+    return '📖 Vocabulary builder — learn 5 today:\n\n'+
+      ['diligent','scarce','essential','commence','generous']
+      .map(w=>'• '+w+': '+MUBOT_WORDS[w]).join('\n')+
+      '\n\nAsk “meaning of abundant” for any word, or say “more words”.';
+  if(q==='more words')
+    return '📖 More words:\n\n'+['rapid','ancient','victory','protect','significant']
+      .map(w=>'• '+w+': '+MUBOT_WORDS[w]).join('\n');
+  /* --- step-by-step word-problem solvers --- */
+  const quad=q.match(/solve\s+(-?\d*\.?\d*)\s*x\s*(?:\^2|²|squared)\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d+\.?\d*)?\s*=\s*0/);
+  if(quad){
+    const a=quad[1]===''?1:quad[1]==='-'?-1:parseFloat(quad[1]);
+    const b=parseFloat((quad[2]||'0').replace(/\s/g,'').replace(/^([+-])$/,'$11'));
+    const c=quad[3]?parseFloat(quad[3].replace(/\s/g,'')):0;
+    const disc=b*b-4*a*c;
+    if(disc<0)return '🧮 Discriminant b² − 4ac = '+mubotNum(disc)+' (negative), so this quadratic has no real roots.';
+    const r1=(-b+Math.sqrt(disc))/(2*a),r2=(-b-Math.sqrt(disc))/(2*a);
+    return '🧮 Quadratic formula: x = [−b ± √(b² − 4ac)] ÷ 2a\n\na = '+mubotNum(a)+', b = '+mubotNum(b)+', c = '+mubotNum(c)+
+      '\nb² − 4ac = '+mubotNum(b*b)+' − '+mubotNum(4*a*c)+' = '+mubotNum(disc)+
+      '\n√'+mubotNum(disc)+' = '+mubotNum(Math.round(Math.sqrt(disc)*1e10)/1e10)+
+      '\n\n✅ x = '+mubotNum(Math.round(r1*1e10)/1e10)+'  or  x = '+mubotNum(Math.round(r2*1e10)/1e10)+
+      '\n\nCheck by substituting each root back into the equation.';}
+  if(has('simultaneous')||/x\s*[+-]\s*y\s*=/.test(q)){
+    const eqs=[...q.matchAll(/(-?\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*y\s*=\s*(-?\d+\.?\d*)/g)];
+    if(eqs.length>=2){
+      const parse=m=>[m[1]===''?1:m[1]==='-'?-1:parseFloat(m[1]),
+        parseFloat(m[2].replace(/\s/g,'').replace(/^([+-])$/,'$11')),
+        parseFloat(m[3])];
+      const [a1,b1,c1]=parse(eqs[0]),[a2,b2,c2]=parse(eqs[1]);
+      const det=a1*b2-a2*b1;
+      if(det!==0){
+        const x=(c1*b2-c2*b1)/det,y=(a1*c2-a2*c1)/det;
+        return '🧮 Simultaneous equations (elimination):\n\n'+
+          mubotNum(a1)+'x '+(b1>=0?'+ ':'− ')+mubotNum(Math.abs(b1))+'y = '+mubotNum(c1)+'\n'+
+          mubotNum(a2)+'x '+(b2>=0?'+ ':'− ')+mubotNum(Math.abs(b2))+'y = '+mubotNum(c2)+
+          '\n\nEliminating y gives x = '+mubotNum(Math.round(x*1e10)/1e10)+
+          '.\nSubstitute x into the first equation to get y = '+mubotNum(Math.round(y*1e10)/1e10)+
+          '.\n\n✅ x = '+mubotNum(Math.round(x*1e10)/1e10)+',  y = '+mubotNum(Math.round(y*1e10)/1e10)+
+          '\n\nCheck in both equations ✓';}}}
+  if(has('simple interest')&&mubotNumbers(q).length>=3){
+    const [p,r,t]=mubotNumbers(q);const i=p*r*t/100;
+    return '🧮 Simple Interest I = (P × R × T) ÷ 100\n\nP = ₦'+mubotNum(p)+', R = '+mubotNum(r)+'%, T = '+mubotNum(t)+' year(s)\nI = ('+mubotNum(p)+' × '+mubotNum(r)+' × '+mubotNum(t)+') ÷ 100 = ₦'+mubotNum(i)+
+      '\n\n✅ Interest = ₦'+mubotNum(i)+'\n✅ Total amount = ₦'+mubotNum(p+i);}
+  if((has('profit','loss','margin','selling price','cost price'))&&mubotNumbers(q).length>=2&&has('calculate','how much','find','what is')){
+    const [cp,sp]=mubotNumbers(q);
+    if(sp>=cp)return '🧮 Profit = Selling price − Cost price\n= ₦'+mubotNum(sp)+' − ₦'+mubotNum(cp)+' = ₦'+mubotNum(sp-cp)+
+      '\n%Profit = '+mubotNum(sp-cp)+' ÷ '+mubotNum(cp)+' × 100 = '+mubotNum(Math.round((sp-cp)/cp*10000)/100)+'%'+
+      '\n\n✅ Profit ₦'+mubotNum(sp-cp)+' ('+mubotNum(Math.round((sp-cp)/cp*10000)/100)+'%)';
+    return '🧮 Loss = Cost price − Selling price\n= ₦'+mubotNum(cp)+' − ₦'+mubotNum(sp)+' = ₦'+mubotNum(cp-sp)+
+      '\n%Loss = '+mubotNum(cp-sp)+' ÷ '+mubotNum(cp)+' × 100 = '+mubotNum(Math.round((cp-sp)/cp*10000)/100)+'%';}
+  if(has('mean of','median of','mode of','average of')){
+    const nums=mubotNumbers(q);
+    if(nums.length>=2){
+      const sorted=[...nums].sort((a,b)=>a-b);
+      const mean=nums.reduce((a,b)=>a+b,0)/nums.length;
+      const mid=Math.floor(sorted.length/2);
+      const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+      const freq={};nums.forEach(n=>freq[n]=(freq[n]||0)+1);
+      const maxF=Math.max(...Object.values(freq));
+      const modes=Object.keys(freq).filter(k=>freq[k]===maxF);
+      return '🧮 Numbers: '+nums.join(', ')+'\n\nMean = '+mubotNum(nums.reduce((a,b)=>a+b,0))+' ÷ '+nums.length+' = '+mubotNum(Math.round(mean*100)/100)+
+        '\nMedian (middle of '+sorted.join(', ')+') = '+mubotNum(median)+
+        '\nMode = '+(maxF>1?modes.join(', '):'none (all appear once)');}}
+  if(has('pythagoras','hypotenuse')&&mubotNumbers(q).length>=2){
+    const [a,b]=mubotNumbers(q);const c=Math.sqrt(a*a+b*b);
+    return '🧮 Pythagoras: c² = a² + b²\nc² = '+mubotNum(a)+'² + '+mubotNum(b)+'² = '+mubotNum(a*a)+' + '+mubotNum(b*b)+' = '+mubotNum(a*a+b*b)+
+      '\n\n✅ Hypotenuse c = √'+mubotNum(a*a+b*b)+' = '+mubotNum(Math.round(c*100)/100);}
+  if(has('area of')&&mubotNumbers(q).length>=1){
+    const nums=mubotNumbers(q);
+    if(has('circle')){const r=nums[0];
+      return '🧮 Area of circle = πr² = 3.142 × '+mubotNum(r)+'² = '+mubotNum(Math.round(3.142*r*r*100)/100)+' square units.\nCircumference = 2πr = '+mubotNum(Math.round(2*3.142*r*100)/100)+'.';}
+    if(has('triangle')&&nums.length>=2)
+      return '🧮 Area of triangle = ½ × base × height = ½ × '+mubotNum(nums[0])+' × '+mubotNum(nums[1])+' = '+mubotNum(nums[0]*nums[1]/2)+' square units.';
+    if(nums.length>=2)
+      return '🧮 Area = length × width = '+mubotNum(nums[0])+' × '+mubotNum(nums[1])+' = '+mubotNum(nums[0]*nums[1])+' square units.\nPerimeter = 2(length + width) = '+mubotNum(2*(nums[0]+nums[1]))+'.';}
+  if(has('share')&&has('ratio')&&mubotNumbers(q).length>=3){
+    const nums=mubotNumbers(q);const total=nums[0],parts=nums.slice(1);
+    const sum=parts.reduce((a,b)=>a+b,0);
+    return '🧮 Sharing '+mubotNum(total)+' in ratio '+parts.join(':')+
+      '\nTotal parts = '+mubotNum(sum)+'; one part = '+mubotNum(total)+' ÷ '+mubotNum(sum)+' = '+mubotNum(Math.round(total/sum*100)/100)+
+      '\n\n✅ Shares: '+parts.map(p=>mubotNum(Math.round(total*p/sum*100)/100)).join(', ');}
+  if((has('speed','distance','journey'))&&mubotNumbers(q).length>=2&&has('calculate','how','find','what')){
+    const [d,t]=mubotNumbers(q);
+    if(t)return '🧮 Speed = Distance ÷ Time = '+mubotNum(d)+' ÷ '+mubotNum(t)+' = '+mubotNum(Math.round(d/t*100)/100)+' (units per hour if distance is km and time is hours).';}
+  /* --- coding help --- */
+  if(has('html','css','javascript','python','coding','programming','code for','write code','debug')){
+    if(has('center a div','centre a div','center div','centre div'))
+      return '💻 Centre a div with CSS flexbox:\n\n.parent {\n  display: flex;\n  justify-content: center; /* left-right */\n  align-items: center;     /* top-bottom */\n  height: 100vh;\n}\n\nPut your div inside .parent. That is the modern, reliable way.';
+    if(has('login form','form'))
+      return '💻 Simple HTML login form:\n\n<form>\n  <label>Username</label>\n  <input type="text" placeholder="Enter username" required>\n  <label>Password</label>\n  <input type="password" placeholder="Enter password" required>\n  <button type="submit">Sign in</button>\n</form>\n\nAdd CSS to style it, and JavaScript/server code to actually check the login. Never store real passwords in plain text.';
+    if(has('button')&&has('html','javascript','click'))
+      return '💻 Button that reacts when clicked:\n\n<button id="btn">Click me</button>\n<script>\ndocument.getElementById("btn").onclick = function(){\n  alert("Hello from MuChat!");\n};\n</script>\n\nChange the alert text to anything you like.';
+    if(has('python')&&(has('loop','print numbers','for loop')))
+      return '🐍 Python loop printing 1 to 10:\n\nfor i in range(1, 11):\n    print(i)\n\nrange(1, 11) counts 1…10 (stops before 11). The indented line is inside the loop.';
+    if(has('python')&&has('function'))
+      return '🐍 Python function:\n\ndef greet(name):\n    return "Hello, " + name + "!"\n\nprint(greet("Muoneke"))\n\ndef defines it, return sends back the answer, and you call it by name with brackets.';
+    if(has('javascript')&&has('function'))
+      return '💻 JavaScript function:\n\nfunction greet(name){\n  return "Hello, " + name + "!";\n}\nconsole.log(greet("Muoneke"));\n\nFunctions reuse code: define once, call many times.';
+    if(has('error','debug','not working','bug'))
+      return '🐞 Debugging steps:\n\n1. Read the error message — it names the line and problem.\n2. Check brackets/quotes are closed in pairs.\n3. Check spelling of variable names (name ≠ Name).\n4. Python: check indentation. JavaScript: check semicolons and === vs =.\n5. Change one small thing at a time and test.\n\nPaste your code + the exact error and I will help you spot it.';
+    const lang=has('python')?'python':has('css')?'css':has('html')?'html':'javascript';
+    return '💻 Coding help ('+lang+'):\n\n'+(MUBOT_KNOW[lang]?MUBOT_KNOW[lang].a:'')+
+      '\n\nTry asking:\n• “Write HTML for a login form”\n• “How do I center a div in CSS?”\n• “Python for loop example”\n• “JavaScript function example”\n• Paste code + error and say “debug this”.';}
+  /* --- speech / debate / argumentative writing --- */
+  if(has('speech','debate','argumentative','for and against','motion')){
+    const topic=mubotTopicAfter(q,['write','a','speech','debate','argumentative','essay','about','on','for','against','motion','please','give me','points'])||'education is the key to success';
+    mubotCtx.topic=topic;mubotCtx.mode=has('debate')?'debate':'speech';
+    if(has('debate','for and against'))
+      return '🎤 Debate: “'+topic+'”\n\nFOR the motion:\n1. It brings clear benefits to individuals and society.\n2. Evidence/examples from daily life in Nigeria support it.\n3. It prepares us for the future and reduces problems.\n\nAGAINST the motion:\n1. It can cause harm or waste resources if misused.\n2. Not everybody benefits equally.\n3. Other priorities may matter more.\n\nStructure: greet → define motion → 3 points with examples → rebuttal (“My opponents said…, but…”) → strong conclusion.\n\nSay “continue” and I will write a sample opening paragraph.';
+    return '🎤 Speech on “'+topic+'”\n\nOpening: “Good day, respected chairman, teachers, and fellow students. I stand to speak on '+topic+'.”\n\nBody (3 points):\n1. Meaning/importance, with an example.\n2. Benefits or effects on our school/community.\n3. Challenges and practical solutions.\n\nConclusion: “In conclusion, '+topic+' deserves our attention and action. Thank you for listening.”\n\nSay “continue” for a full sample paragraph, or tell me the occasion (assembly, graduation, wedding).';}
+  /* --- marketing / social media / business operations --- */
+  if(has('hashtag')){
+    const topic=mubotTopicAfter(q,['give me','hashtags','hashtag','for','about','please','instagram','tiktok','facebook'])||'small business nigeria';
+    const base=topic.split(/\s+/).filter(w=>w.length>2).map(w=>'#'+w.replace(/[^a-z0-9]/g,''));
+    return '🏷️ Hashtags for '+topic+':\n\n'+[...new Set([...base,'#NigeriaBusiness','#SmallBusinessNigeria','#SupportSmallBusiness','#NaijaBusiness','#ShopLocal','#MuChat','#TrendingNow','#QualityYouCanTrust'])].join(' ')+
+      '\n\nTip: use 5–10 relevant hashtags, not 30 random ones. Mix big tags with niche tags for your exact product.';}
+  if(has('content calendar','content plan','posting plan','grow my page','grow followers','more followers','social media plan'))
+    return '📱 7-day content plan:\n\nMon: Educational tip in your niche\nTue: Behind-the-scenes / how it is made\nWed: Product/service showcase with price + how to order\nThu: Customer review or testimonial\nFri: Funny/relatable short video (trend with your twist)\nSat: Offer/promo + clear call to action\nSun: Motivational post + question to spark comments\n\nRules: post consistently, reply to every comment fast, use clear first 3 seconds in videos, pin your best post. Tell me your niche and I will write the actual captions.';
+  if(has('customer reply','reply to customer','price negotiation','customer says','too expensive'))
+    return '💬 Customer reply scripts:\n\nPrice enquiry: “Hello, thank you for asking 😊 It is ₦[price]. Delivery is available. Shall I reserve one for you?”\n\n“Too expensive”: “I understand. This one is quality that lasts, and I can do ₦[best price] for you today. Would you like me to keep it?”\n\nAfter payment: “Payment received, thank you! 🙏 Your order will be sent [time]. I will update you here.”\n\nTell me your product and price and I will write exact replies.';
+  if(has('product description','describe my product','advert for','flyer text'))
+    return '📣 Product description template:\n\n“✨ [Product name] — [main benefit]!\n✅ Quality: [material/feature]\n✅ Size/options: [options]\n✅ Price: ₦[price] only\n🚚 Delivery available nationwide\n📩 Send a message now to order — limited stock!”\n\nTell me the product, price and benefit and I will write the finished version.';
+  if(has('pricing','how much should i charge','set price','price my'))
+    return '💰 Pricing guide:\n\nPrice = Cost + Expenses + Profit.\n1. Add ALL costs (product, transport, data, packaging).\n2. Add your time value.\n3. Add profit margin (many small businesses aim 20–50% on cost).\n\nExample: cost ₦8,000 + expenses ₦1,000 = ₦9,000. With 30% margin: ₦9,000 × 1.3 = ₦11,700 → round to ₦11,500/₦12,000.\n\nGive me your cost and I will calculate a price.';
+  /* --- money budgeting --- */
+  if(has('budget','budgeting','save money','saving','emergency fund','debt','manage my money','salary plan')){
+    const nums=mubotNumbers(q);
+    let calc='';
+    if(nums.length&&nums[0]>=1000){
+      const inc=nums[0];
+      calc='\n\nFor ₦'+mubotNum(inc)+':\n• Needs (50%): ₦'+mubotNum(inc*0.5)+'\n• Wants (30%): ₦'+mubotNum(inc*0.3)+'\n• Savings/debt (20%): ₦'+mubotNum(inc*0.2);}
+    return '💰 Simple money plan (50/30/20):'+calc+
+      '\n\n1. Needs first: food, transport, rent, data for work.\n2. Save before spending — transfer savings the day money arrives.\n3. Emergency fund goal: start with ₦20,000, then 1 month of needs.\n4. Debt: pay smallest/highest-interest first; avoid borrowing for wants.\n5. Track every spending for 7 days to find leaks.\n\nTell me your monthly income (e.g. “budget for 100000”) and I will split it for you. This is general education, not financial advice for big decisions.';}
+  /* --- health general info (safe) --- */
+  if(has('fever','headache','stomach pain','body pain','cough','sick','illness','health tips','exercise','sleep well','drink water','hygiene')){
+    if(has('fever','sick','pain','cough'))
+      return '🏥 General health information (not a diagnosis):\n\n• Rest, drink clean water regularly, and monitor temperature if you can.\n• Fever in Nigeria is often malaria — get tested at a clinic/pharmacy rather than guessing.\n• Avoid self-medicating with antibiotics or unknown mixtures.\n\n⚠️ Go to hospital urgently for: difficulty breathing, convulsions, confusion, repeated vomiting, severe pain, bleeding, or fever in a baby/pregnant woman.\n\nPlease see a doctor/health worker for proper diagnosis and treatment.';
+    return '💪 Healthy habits:\n\n• Sleep 7–9 hours; keep regular sleep/wake times.\n• Move daily: brisk walking counts — aim 30 minutes.\n• Eat balanced meals, more vegetables/fruits, less sugary drinks.\n• Drink clean water through the day.\n• Wash hands with soap before eating and after toilet.\n• Sleep under a treated net to prevent malaria.\n\nSmall daily habits beat occasional big efforts.';}
+  /* --- relationship advice --- */
+  if(has('relationship','my boyfriend','my girlfriend','my partner','my friend is angry','family problem','trust issue','long distance','apologize to','forgive'))
+    return '💚 Relationship advice:\n\n1. Communicate calmly: say how you feel (“I feel… when…”) instead of accusing (“You always…”).\n2. Listen fully before replying; repeat back what you heard.\n3. Respect boundaries and consent — “no” must be respected, always.\n4. Apologise sincerely when wrong: name it, own it, change it.\n5. Trust is built by consistent actions over time, not promises alone.\n\nIf someone hurts, controls or threatens you, tell a trusted person and seek help — that is not love.\n\nTell me the exact situation and I will help you word a calm message.';
+  /* --- CV / interview --- */
+  if(has('cv','curriculum vitae','resume','interview','job application letter','cover letter')){
+    if(has('interview'))
+      return '🎤 Interview preparation:\n\n“Tell me about yourself” (60 seconds): who you are → your skills/experience → one achievement with numbers → why this job.\n\nCommon questions:\n• Strengths: pick 2 with examples.\n• Weakness: real but improving (“I used to… now I…”).\n• Why us? Show you know the company.\n• Salary: give a researched range, stay flexible.\n\nUse STAR for examples: Situation, Task, Action, Result.\n\nTell me the job title and I will practise questions with you — I ask, you answer, I correct.';
+    return '📄 CV structure that works:\n\n1. Name + role title + phone/email + location\n2. Professional summary (2–3 lines: who you are, experience, strength)\n3. Skills (tools + abilities)\n4. Experience (role, place, dates, achievements with numbers)\n5. Education\n6. Portfolio/links\n\nTips: one page if early-career, no lies, tailor skills to the job advert, save as PDF.\n\nTell me your role and experience and I will draft your summary and bullet points.';}
+  /* --- timetable / planning --- */
+  if(has('timetable','study plan','revision plan','daily routine','plan my day','exam plan')){
+    const subj=mubotSubjectOf(q);
+    return '🗓️ Study timetable (adjust to your school hours):\n\n4:00–4:25pm — Subject 1 (weakest topic) + practice questions\n4:25–4:35pm — Rest, water, stretch\n4:35–5:00pm — Subject 2 (read + summarise from memory)\n5:00–5:10pm — Rest\n5:10–5:35pm — Maths/English practice (daily)\nEvening — 15 min revision of today\u2019s notes before sleep\n\nWeekly: one timed past paper + marking; Sunday light revision + plan the week.\n\nTell me your subjects and free hours'+(subj?' (I noted '+subj+')':'')+' and I will build your exact timetable.';}
+  /* --- key points extraction --- */
+  if(has('key points','main points','extract points')){
+    const body=text.split(/key points:?|main points:?/i)[1]||'';
+    if(body.trim().length<60)
+      return 'Paste the text after “key points:” and I will extract the main points as bullets.';
+    const pts=body.split(/(?<=[.!?])\s+/).filter(s=>s.trim().length>18).slice(0,7);
+    return '🔑 Key points:\n\n'+pts.map(p=>'• '+p.trim()).join('\n');}
+  /* --- Nigerian context quick facts --- */
+  const cap=q.match(/capital of ([a-z ]+?)(?: state)?\??$/);
+  if(cap){
+    const caps={lagos:'Ikeja',kano:'Kano',rivers:'Port Harcourt',oyo:'Ibadan',kaduna:'Kaduna',enugu:'Enugu',borno:'Maiduguri',delta:'Asaba',anambra:'Awka',plateau:'Jos',kwara:'Ilorin',niger:'Minna',benue:'Makurdi','cross river':'Calabar','akwa ibom':'Uyo',edo:'Benin City',ondo:'Akure',osun:'Osogbo',ogun:'Abeokuta',ekiti:'Ado Ekiti',imo:'Owerri',abia:'Umuahia',ebonyi:'Abakaliki',kogi:'Lokoja',nasarawa:'Lafia',taraba:'Jalingo',adamawa:'Yola',bauchi:'Bauchi',gombe:'Gombe',jigawa:'Dutse',katsina:'Katsina',kebbi:'Birnin Kebbi',sokoto:'Sokoto',zamfara:'Gusau',yobe:'Damaturu',bayelsa:'Yenagoa',fct:'Abuja (Federal Capital Territory)'};
+    const st=cap[1].trim();
+    if(caps[st])return '🇳🇬 The capital of '+st.replace(/\b\w/g,c=>c.toUpperCase())+' is '+caps[st]+'.';
+    return '🇳🇬 I know Nigerian state capitals — try “capital of Plateau” or “capital of Rivers”. Say “Nigeria states and capitals” for the full list.';}
+  if(has('jamb','waec','neco','utme'))return mubotKnowAnswer('waec jamb tips',false);
+  if(has('nysc'))return mubotKnowAnswer('nysc',false);
+  /* --- knowledge base answers --- */
+  const knowKey=mubotFindKnow(q);
+  if(knowKey&&(has('explain','what is','what are','define','meaning','tell me','how does','how do','why','describe','notes on','assignment','homework')||q.split(/\s+/).length<=4)){
+    mubotCtx.topic=knowKey;mubotCtx.subject=MUBOT_KNOW[knowKey].s;
+    return mubotKnowAnswer(knowKey,has('in detail','detailed','full explanation'));}
+  /* --- assignment with subject but no question --- */
+  if(has('assignment','homework')&&mubotSubjectOf(q)&&q.split(/\s+/).length<=7){
+    const s=mubotSubjectOf(q);mubotCtx.subject=s;
+    return '📚 '+s+' assignment — I am ready.\n\nNow type the exact question (copy it as your teacher wrote it), and tell me your class if you can. I will:\n1. Explain what the question is asking\n2. Solve/explain step by step\n3. Give an example\n4. Quiz you to check understanding\n\nExample: “'+(s==='Mathematics'?'Solve 3x - 4 = 11':s==='English'?'Correct this sentence: they was happy':'Explain the main points')+'”';}
+  /* --- structured clarifying fallback for questions --- */
+  const coreIntents=/caption|business idea|translate|joke|who are you|your name|thank|bye|hello|hi\b|how do i|how to|help me use|essay|letter|practice question|summar|calculate|solve|date|time|sad|stressed|study tips|save money|mubot|news|weather|score|price of|hack|scam|password|otp|assignment|homework/;
+  if(!coreIntents.test(q)&&(q.includes('?')||/^(what|why|how|when|where|who|which|can|could|should|is|are|do|does)\b/.test(q))){
+    const subj=mubotSubjectOf(q);
+    return '🤔 Good question'+(name?', '+name:'')+'. I need a little more detail to answer you well'+(subj?' — this looks like '+subj:'')+'.\n\nPlease tell me:\n1. The exact question/topic (copy it if it is an assignment)\n2. Your class/level, if it is school work\n3. What you have tried or where you got stuck\n\nMeanwhile, I am strong at: assignments step by step, maths working, English/grammar, science, history, geography, computer/coding, business/economics, captions/hashtags, budgeting, CV/interview, quiz/flashcards and timetables.\n\nHonest note: Mubot needs an internet connection to reply, my brain is built into MuChat and I do not live-browse, so I cannot guarantee every question — check important answers with your teacher/textbook.';}
+  return null;}
 function mubotReply(raw){
+  const text=String(raw||'').trim();
+  const q=text.toLowerCase().replace(/[’]/g,"'");
+  let ans=null;
+  try{ans=mubotSmarterReply(text,q);}catch(e){ans=null;}
+  if(ans==null)ans=mubotReplyCore(raw);
+  const knowKey=mubotFindKnow(q);
+  if(knowKey){mubotCtx.topic=knowKey;mubotCtx.subject=MUBOT_KNOW[knowKey].s;}
+  const coreKey=Object.keys(MUBOT_TOPICS).sort((a,b)=>b.length-a.length)
+    .find(k=>q.includes(k));
+  if(coreKey&&!knowKey)mubotCtx.topic=coreKey;
+  if(/essay|composition/.test(q))mubotCtx.mode='essay';
+  mubotCtx.lastQ=text;mubotCtx.lastA=ans;
+  return ans;}
+function mubotReplyCore(raw){
   const text=String(raw||'').trim();
   const q=text.toLowerCase().replace(/[’]/g,"'");
   const has=(...ws)=>ws.some(w=>q.includes(w));
@@ -4503,10 +5060,10 @@ function mubotReply(raw){
   if(has('my password is','my otp','my pin is','bank details','card number'))
     return 'Please do not share passwords, OTP codes, PINs or bank details with anyone — not even with me. 🔒\n\nMuChat will never ask for your password in a chat. Keep them secret and only type your password on the MuChat sign-in screen.';
   if(has('news','weather','football score','match result','price of dollar','exchange rate','bitcoin price','who won'))
-    return 'Honest answer: I am built into MuChat and I have no live internet, so I cannot check today\u2019s news, weather, scores or prices. 🌐\n\nPlease check Google or a news app for that. But I can help right now with assignments, captions, maths, business ideas and MuChat help — what would you like?';
+    return 'Honest answer: I need an internet connection to reply, but my brain is built into MuChat and I do not live-browse, so I cannot check today\u2019s news, weather, scores or prices. 🌐\n\nPlease check Google or a news app for that. But I can help right now with assignments, captions, maths, business ideas and MuChat help — what would you like?';
   /* Assignment mode entry */
   if(q==='help my assignment'||q==='help with my assignment'||q==='assignment'||q==='homework')
-    return '📚 Assignment mode — let us do it together, step by step.\n\nTell me:\n1. The subject (Maths, English, Biology, History…)\n2. The exact question\n\nExamples you can type:\n• “Solve 2x + 3 = 11”\n• “Explain photosynthesis”\n• “Write an essay about my school”\n• “Give me practice questions on fractions”\n• Paste a long text and say “summarize this”\n\nYou can also send a picture of the assignment (tap 📎) with a caption, or a voice note (tap 🎤) — if I cannot read the writing in the picture, type the exact question. I will explain the working so you understand it, not just copy. And please check important answers with your teacher or textbook — I am built-in with no live internet, so I cannot guarantee every question.';
+    return '📚 Assignment mode — let us do it together, step by step.\n\nTell me:\n1. The subject (Maths, English, Biology, History…)\n2. The exact question\n\nExamples you can type:\n• “Solve 2x + 3 = 11”\n• “Explain photosynthesis”\n• “Write an essay about my school”\n• “Give me practice questions on fractions”\n• Paste a long text and say “summarize this”\n\nYou can also send a picture of the assignment (tap 📎) with a caption, or a voice note (tap 🎤) — if I cannot read the writing in the picture, type the exact question. I will explain the working so you understand it, not just copy. And please check important answers with your teacher or textbook — I need data/internet on to reply, my brain is built-in with no live browsing, so I cannot guarantee every question.';
   /* Essay / composition */
   if(has('essay','composition','write about','letter to','write a letter')){
     const topic=mubotTopicAfter(q,['write','an','a','essay','composition','about','on','letter','to','for me','please','help','my assignment'])||'my school';
@@ -4622,7 +5179,7 @@ function mubotReply(raw){
       .find(k=>q.includes(k));
     if(key)return '📚 '+MUBOT_TOPICS[key]+'\n\nWant practice questions on this? Type “practice questions on '+key+'”.';
     const topic=mubotTopicAfter(q,['explain','what is','what are','define','meaning of','tell me about','who is','who was','please','to me']);
-    return `Good question${topic?' about “'+topic+'”':''}. I am a built-in assistant with no live internet, so I cannot guarantee every topic — but I know many school basics well.\n\nTry me on: photosynthesis, gravity, water cycle, electricity, cell, atom, fractions, algebra, democracy, noun/verb/adjective, climate change, digestion, ecosystem, solar system, Nigeria independence.\n\nOr paste your textbook passage and say “summarize this”, and I will break it down step by step. Always confirm important answers with your teacher/textbook.`;}
+    return `Good question${topic?' about “'+topic+'”':''}. I need an internet connection to reply; my brain is built-in with no live browsing, so I cannot guarantee every topic — but I know many school basics well.\n\nTry me on: photosynthesis, gravity, water cycle, electricity, cell, atom, fractions, algebra, democracy, noun/verb/adjective, climate change, digestion, ecosystem, solar system, Nigeria independence.\n\nOr paste your textbook passage and say “summarize this”, and I will break it down step by step. Always confirm important answers with your teacher/textbook.`;}
   /* Advice / feelings */
   if(has('i am sad','i feel sad','stressed','tired of','give up','depressed','lonely'))
     return 'I am sorry you feel this way. 💚 Please remember: hard days do not last forever, and asking for help is strength, not weakness.\n\nSmall steps that can help today:\n• Talk to someone you trust — family, a friend, or a teacher.\n• Rest, drink water, and take a short walk.\n• Write down one small thing you can do next, and do only that.\n\nIf you ever feel you might harm yourself, please tell a trusted person near you immediately or go to the nearest hospital. You matter.';
@@ -4632,7 +5189,7 @@ function mubotReply(raw){
     return '💰 Saving money, simple plan:\n\n1. When money comes, save first — even ₦500 counts.\n2. Separate needs (food, transport, data) from wants.\n3. Write every spending down for one week; you will see where money leaks.\n4. Set one clear goal and a date.\n\nSmall and steady beats big and once.';
   /* Identity / greeting / thanks / bye / joke */
   if(has('who are you','your name','are you ai','are you meta','mubot'))
-    return 'I am Mubot 🤖 — MuChat\u2019s own smart AI assistant, created for MuChat by Muoneke Azubuike Barrack.\n\nI help with assignments, captions, maths, business ideas, translations and using MuChat. You can send me pictures (📎/📷) and voice notes (🎤) too. I am built into the app, so I have no live internet for news or prices — and I can make mistakes, so check important answers.';
+    return 'I am Mubot 🤖 — MuChat\u2019s own smart AI assistant, created for MuChat by Muoneke Azubuike Barrack.\n\nI help with assignments, captions, maths, business ideas, translations and using MuChat. You can send me pictures (📎/📷) and voice notes (🎤) too. I reply only when your data/internet is on; my brain is built into MuChat and I do not live-browse for news or prices — and I can make mistakes, so check important answers. Say “explain more”, “give example”, “shorter”, “continue” or “quiz me on it” and I will remember our conversation.';
   if(has('joke','make me laugh','funny'))
     return MUBOT_JOKES[mubotJokeIdx++%MUBOT_JOKES.length]+'\n\nWant another one? Just say “joke” again.';
   if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))
@@ -4649,7 +5206,7 @@ function mubotReply(raw){
       ?`Your MuChat name is ${me.display_name}. 😊`
       :'I do not know your name yet — tell me “my name is …” and I will remember it in this chat.';
   /* Fallback */
-  return `I want to help with that${name?', '+name:''}. I am built into MuChat with no live internet, so I cannot guarantee every question — but I am strong at:\n\n📚 Assignments: “Explain photosynthesis”, “Solve 2x + 3 = 11”, “Write an essay about my school”, “Practice questions on fractions”\n🧮 Maths: “Calculate 15% of 50000”\n✍️ Writing: “Write a caption for my new wig business”\n💡 Ideas: “Give me business ideas”\n🌍 Translation: “Translate thank you to Yoruba”\n📱 MuChat: “How do I add a contact?”\n\nTry asking in one of those ways, and always check important answers with your teacher or textbook.`;}
+  return `I want to help with that${name?', '+name:''}. I need an internet connection to reply; my brain is built into MuChat with no live browsing, so I cannot guarantee every question — but I am strong at:\n\n📚 Assignments: “Explain photosynthesis”, “Solve 2x + 3 = 11”, “Write an essay about my school”, “Practice questions on fractions”\n🧮 Maths: “Calculate 15% of 50000”\n✍️ Writing: “Write a caption for my new wig business”\n💡 Ideas: “Give me business ideas”\n🌍 Translation: “Translate thank you to Yoruba”\n📱 MuChat: “How do I add a contact?”\n\nTry asking in one of those ways, and always check important answers with your teacher or textbook.`;}
 (function bindMubot(){
   const fab=$('#mubotFab');if(fab)fab.onclick=openMubot;
   const back=$('#muBack');if(back)back.onclick=closeMubot;
@@ -4684,8 +5241,10 @@ function mubotReply(raw){
   const clear=$('#muClear');
   if(clear)clear.onclick=()=>{
     mubotStopVoice(true);mubotClearPreview();
+    if(mubotQueueTimer){clearInterval(mubotQueueTimer);mubotQueueTimer=null;}
+    mubotCtx={topic:'',subject:'',lastQ:'',lastA:'',mode:'',quizAnswers:'',quizAwait:null,flashTopic:''};
     mubotHistory=[];mubotSave();mubotHistory=null;mubotLoad();mubotSave();
-    mubotRender();toast('Mubot chat cleared.');};
+    mubotRender();mubotQueueNotice();toast('Mubot chat cleared.');};
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){const s=$('#mubotScreen');
       if(s&&!s.classList.contains('hidden'))closeMubot();}});

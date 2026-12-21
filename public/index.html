@@ -198,6 +198,7 @@ html[data-theme="light"] .theme-row{background:#f0f2f5}
 html[data-theme="light"] .theme-btn{color:#54656f}
 html[data-theme="light"] .theme-btn.active{background:#00a884;color:#fff}
 html[data-theme="light"] .theme-note{color:#667781}
+/* MUBOT_SMARTER v36: smarter Mubot (context follow-ups, bigger subject/coding/business knowledge, quiz/flashcards) that replies ONLY when data/internet is on (navigator.onLine + /api/ping; offline messages queue with a plain notice, viewing history offline allowed). Built-in brain, no live browsing. */
 /* MUBOT_MEDIA v34: send pictures + voice notes to Mubot, like Muse
 on WhatsApp. Attach/camera/mic live in the Mubot composer; every
 media class is styled here in critical CSS. */
@@ -305,14 +306,14 @@ html:not(.has-session) #statusViewer,html:not(.has-session) #callScreen,
 html:not(.has-session) #settingsScreen,html:not(.has-session) #aboutScreen,
 html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 <title>MuChat — Chat, Groups, Status, Voice &amp; Video Calls</title>
-<meta name="description" content="MuChat is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot, MuChat's smart AI assistant for assignments, captions and questions — send it pictures and voice notes too. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
+<meta name="description" content="MuChat is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot, MuChat's smarter AI assistant for assignments, coding, business, captions and questions — send it pictures and voice notes too; it replies when your internet is on. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
 <meta name="author" content="Muoneke Azubuike Barrack">
 <meta name="creator" content="Muoneke Azubuike Barrack">
 <meta name="theme-color" content="#008069">
 <link rel="canonical" href="https://chatapp-website-production.up.railway.app/">
 <meta property="og:site_name" content="MuChat">
 <meta property="og:title" content="MuChat — Chat, Groups, Status, Voice &amp; Video Calls">
-<meta property="og:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smart AI assistant you can send pictures and voice notes to. Install free from Chrome.">
+<meta property="og:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smarter AI assistant you can send pictures and voice notes to (replies when internet is on). Install free from Chrome.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://chatapp-website-production.up.railway.app/">
 <meta property="og:image" content="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
@@ -325,13 +326,13 @@ html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 <link rel="image_src" href="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MuChat — Chat, Groups, Status, Voice &amp; Video Calls">
-<meta name="twitter:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smart AI assistant you can send pictures and voice notes to. Install free from Chrome.">
+<meta name="twitter:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smarter AI assistant you can send pictures and voice notes to (replies when internet is on). Install free from Chrome.">
 <meta name="twitter:image" content="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
 <meta name="twitter:image:alt" content="Muoneke Azubuike Barrack, creator and owner of MuChat">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"MuChat","alternateName":"ChatApp",
 "url":"https://chatapp-website-production.up.railway.app/",
-"description":"MuChat is a free messaging app by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot smart AI assistant for assignments, captions and questions, with pictures and voice notes. Install free from Chrome.",
+"description":"MuChat is a free messaging app by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot smarter AI assistant for assignments, coding, business, captions and questions, with pictures and voice notes; replies when internet is on. Install free from Chrome.",
 "author":{"@type":"Person","name":"Muoneke Azubuike Barrack","image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country."},
 "creator":{"@type":"Person","name":"Muoneke Azubuike Barrack","image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country."},
 "applicationCategory":"CommunicationApplication","operatingSystem":"Any (web browser)",
@@ -397,7 +398,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=35'+(force?'&login=1':''));};
+      location.replace('/?v=36'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -1520,7 +1521,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   <div class="mu-head">
     <button class="iconbtn" id="muBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
     <span class="mu-ava"><img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot"></span>
-    <div class="mu-who"><b>Mubot</b><span>Smart AI assistant · built into MuChat</span></div>
+    <div class="mu-who"><b>Mubot</b><span>Smart AI assistant · needs internet to reply</span></div>
     <button class="mu-clear" id="muClear" type="button">Clear</button>
   </div>
   <div class="mu-msgs" id="muMsgs"></div>
@@ -1548,7 +1549,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   </div>
   <input type="file" id="muImgFile" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif" hidden>
   <input type="file" id="muCameraFile" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif" capture="environment" hidden>
-  <p class="mu-note">Send Mubot text, pictures or voice notes. Built into MuChat (no live internet) — it can make mistakes, check important answers.</p>
+  <p class="mu-note">Mubot needs an internet connection to reply. Send text, pictures or voice notes — built-in brain, no live browsing; it can make mistakes, check important answers.</p>
 </section>
 
 <div id="sheetRoot"></div>
