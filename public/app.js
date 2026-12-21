@@ -254,7 +254,7 @@ async function api(path,opts={}){
     if(r.status===401&&token&&!path.startsWith('/api/auth/'))sessionEnded();
     throw e;}
   return data;}
-function sessionEnded(){cleanupCall();clearSession();clearInterval(pollTimer);currentConv=null;
+function sessionEnded(){cleanupCall();if(typeof closeMubot==='function')closeMubot();clearSession();clearInterval(pollTimer);currentConv=null;
   showAuth('Please sign in to your old MuChat account again.');}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
 function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';}
@@ -918,7 +918,7 @@ async function enterApp(){
 function overlayOpen(){
   const root=document.getElementById('sheetRoot');
   if(root&&root.innerHTML.trim())return true;
-  return ['settingsScreen','aboutScreen'].some(id=>{
+  return ['settingsScreen','aboutScreen','mubotScreen'].some(id=>{
     const el=document.getElementById(id);
     return el&&!el.classList.contains('hidden');});}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>{
@@ -943,6 +943,7 @@ function setTab(t){tab=t;showArchived=false;currentConv=null;currentConvObj=null
   const sb=$('#searchBtn');if(sb)sb.style.display=(t==='updates')?'':'none';
   document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   $('#fab').style.display=(t==='chats')?'':'none';
+  const muFab=$('#mubotFab');if(muFab)muFab.style.display=(t==='chats')?'':'none';
   render();}
 document.querySelectorAll('#tabs button,#bottomNav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 function updateChatsBadge(){const n=conversations.reduce((a,c)=>a+(c.muted?0:(c.unread||0)),0);
@@ -1205,7 +1206,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=32'+(force?'&login=1':''));};
+    location.replace('/?v=33'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -2447,6 +2448,7 @@ async function logout(){ // explicit Sign out: end session on server + this phon
   const t=token;
   try{await fetch('/api/auth/logout',{method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+t}});}catch(e){}
+  if(typeof closeMubot==='function')closeMubot();mubotHistory=null;
   clearSession();clearInterval(pollTimer);currentConv=null;conversations=[];
   try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||k.startsWith('chatapp_draft_'))
     .forEach(k=>localStorage.removeItem(k));}catch(e){}
@@ -4022,3 +4024,341 @@ document.addEventListener('visibilitychange',()=>{
   if(navigator.onLine===false){setNetState('offline');return;}
   if(token&&me&&isOnline())refresh(false);});
 applyTheme(themeChoice,false);updateNetUI();
+
+/* ---------- MUBOT v33: smart built-in AI assistant ----------
+MuChat's own AI, like Meta AI in WhatsApp. The Mubot button sits
+directly above the green + new-chat button on the Chats home. Mubot
+is NOT a contact: opening it adds nobody to contacts and creates no
+chat. It is a built-in assistant (no API key, no cost, works from
+the app itself): MuChat help, assignment mode (step-by-step maths
+working, science/English/history basics, essay outlines, practice
+questions, summaries), captions/messages, business ideas, simple
+translations, date/time and jokes. Honest limit, stated in the UI:
+no live internet, so no real-time news/weather/prices, and it cannot
+guarantee every question — always check important answers.
+History is saved on this phone per account only. */
+const MUBOT_ICON='<img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot">';
+const MUBOT_CHIPS=['📚 Help my assignment','✍️ Write a caption','💡 Business ideas','🧮 Calculate 15% of 50000','🔬 Explain photosynthesis','📱 Help me use MuChat','🌍 Translate thank you to Igbo','😂 Tell me a joke','📅 What is today\u2019s date?'];
+let mubotHistory=null,mubotBusy=false,mubotJokeIdx=0;
+function mubotKey(){return 'chatapp_mubot_'+(me&&me.id?me.id:'guest');}
+function mubotLoad(){
+  if(mubotHistory)return mubotHistory;
+  try{const raw=localStorage.getItem(mubotKey());
+    mubotHistory=raw?JSON.parse(raw):[];}catch(e){mubotHistory=[];}
+  if(!Array.isArray(mubotHistory))mubotHistory=[];
+  if(!mubotHistory.length)mubotHistory=[{role:'bot',ts:Date.now(),
+    text:'Hello'+(me&&me.display_name?' '+String(me.display_name).split(' ')[0]:'')+'! I am Mubot 🤖, MuChat\u2019s smart AI assistant.\n\nI can help you:\n📚 Do your assignment step by step\n✍️ Write captions and messages\n🧮 Calculate maths with working\n💡 Think of business ideas\n🔬 Explain science, English and history\n🌍 Translate simple phrases\n\nTap a button below or type your question. I am built into MuChat, so I have no live internet — for news, weather or prices, please check online.'}];
+  return mubotHistory;}
+function mubotSave(){try{localStorage.setItem(mubotKey(),
+  JSON.stringify((mubotHistory||[]).slice(-100)));}catch(e){}}
+function mubotRender(){
+  const box=$('#muMsgs');if(!box)return;
+  box.innerHTML=mubotLoad().map((m,i)=>m.role==='me'
+    ?`<div class="mu-row me"><div class="mu-bubble">${esc(m.text)}</div></div>`
+    :`<div class="mu-row"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble">${esc(m.text)}<button type="button" class="mu-copy" data-mu-copy="${i}">Copy</button></div></div>`
+  ).join('');
+  box.querySelectorAll('[data-mu-copy]').forEach(b=>b.onclick=()=>{
+    const m=mubotHistory[+b.dataset.muCopy];if(!m)return;
+    const done=()=>toast('Copied. Paste it anywhere.');
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(m.text).then(done).catch(()=>toast('Copy did not work on this phone.'));
+    else toast('Copy did not work on this phone.');});
+  box.scrollTop=box.scrollHeight;}
+function openMubot(){
+  const scr=$('#mubotScreen');if(!scr)return;
+  mubotHistory=null;mubotLoad();
+  scr.classList.remove('hidden');
+  document.body.classList.add('mubot-open');
+  const chips=$('#muChips');
+  if(chips&&!chips.innerHTML)chips.innerHTML=MUBOT_CHIPS.map(c=>
+    `<button type="button" class="mu-chip">${esc(c)}</button>`).join('');
+  if(chips)chips.querySelectorAll('.mu-chip').forEach(b=>
+    b.onclick=()=>mubotSend(b.textContent.replace(/^[^A-Za-z]+/,'').trim()));
+  mubotRender();
+  const inp=$('#muInput');if(inp&&window.innerWidth>=900)inp.focus();}
+function closeMubot(){
+  const scr=$('#mubotScreen');if(scr)scr.classList.add('hidden');
+  document.body.classList.remove('mubot-open');}
+function mubotSend(preset){
+  if(mubotBusy)return;
+  const inp=$('#muInput');
+  const text=String(preset!=null?preset:(inp?inp.value:'')).trim();
+  if(!text)return;
+  if(inp){inp.value='';inp.style.height='auto';}
+  mubotLoad().push({role:'me',text,ts:Date.now()});mubotSave();mubotRender();
+  mubotBusy=true;
+  const box=$('#muMsgs');
+  if(box){box.insertAdjacentHTML('beforeend',
+    `<div class="mu-row" id="muTyping"><span class="mu-mini">${MUBOT_ICON}</span><div class="mu-bubble mu-typing"><i></i><i></i><i></i></div></div>`);
+    box.scrollTop=box.scrollHeight;}
+  setTimeout(()=>{
+    let reply;
+    try{reply=mubotReply(text);}catch(e){
+      reply='Sorry, I could not work that one out. Try asking it another way, or tap “Help my assignment” and tell me the subject and question.';}
+    mubotLoad().push({role:'bot',text:reply,ts:Date.now()});
+    mubotSave();mubotBusy=false;mubotRender();
+  },650+Math.min(900,text.length*4));}
+/* Safe maths: tokenizer + shunting-yard, never eval(). */
+function mubotCalc(expr){
+  const src=String(expr).replace(/,/g,'').replace(/×/g,'*').replace(/÷/g,'/')
+    .replace(/(\d)\s*x\s*(\d)/gi,'$1*$2').replace(/\^/g,'**');
+  if(!/^[\d\s.+\-*/()%\*]+$/.test(src)||!/\d/.test(src))return null;
+  const tokens=src.match(/\d+(?:\.\d+)?|\*\*|[+\-*/()%]/g);
+  if(!tokens)return null;
+  const prec={'+':1,'-':1,'*':2,'/':2,'%':2,'**':3};
+  const out=[],ops=[];let prev=null;
+  for(const t of tokens){
+    if(/^\d/.test(t)){out.push(parseFloat(t));prev='num';}
+    else if(t==='('){ops.push(t);prev='(';}
+    else if(t===')'){while(ops.length&&ops[ops.length-1]!=='(')out.push(ops.pop());
+      if(!ops.length)return null;ops.pop();prev='num';}
+    else{
+      if((t==='-'||t==='+')&&(prev===null||prev==='('||prev==='op')){
+        out.push(0);}
+      while(ops.length&&ops[ops.length-1]!=='('&&
+        (prec[ops[ops.length-1]]>prec[t]||
+         (prec[ops[ops.length-1]]===prec[t]&&t!=='**')))out.push(ops.pop());
+      ops.push(t);prev='op';}}
+  while(ops.length){const o=ops.pop();if(o==='(')return null;out.push(o);}
+  const st=[];
+  for(const t of out){
+    if(typeof t==='number')st.push(t);
+    else{const b=st.pop(),a=st.pop();
+      if(a===undefined||b===undefined)return null;
+      st.push(t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:t==='/'?(b===0?NaN:a/b)
+        :t==='%'?(b===0?NaN:a%b):Math.pow(a,b));}}
+  if(st.length!==1||!isFinite(st[0]))return null;
+  return Math.round(st[0]*1e10)/1e10;}
+function mubotNum(n){
+  if(Math.abs(n)>=1000&&Number.isInteger(n))return n.toLocaleString('en-NG');
+  return String(n);}
+const MUBOT_TOPICS={
+  photosynthesis:'Photosynthesis is how green plants make their own food.\n\nStep by step:\n1. The leaf takes in sunlight, water from the roots, and carbon dioxide from the air.\n2. The green part of the leaf (chlorophyll) uses sunlight energy to join water + carbon dioxide.\n3. The plant makes glucose (food/energy) and releases oxygen into the air.\n\nEquation: carbon dioxide + water + sunlight → glucose + oxygen.\n\nWhy it matters: plants feed almost all living things and give us the oxygen we breathe.',
+  gravity:'Gravity is the force that pulls objects toward each other. Earth is very big, so its gravity pulls everything toward its centre — that is why things fall down and why we stay on the ground.\n\nKey points:\n• The bigger the mass, the stronger the pull.\n• The Moon\u2019s gravity is weaker, so astronauts bounce there.\n• Gravity keeps the Moon going round Earth and Earth going round the Sun.',
+  'water cycle':'The water cycle is how water moves round and round on Earth:\n\n1. Evaporation — the sun heats water in rivers, lakes and seas; it rises as vapour.\n2. Condensation — the vapour cools high up and forms clouds.\n3. Precipitation — water falls back as rain (or snow/hail).\n4. Collection — rain collects in rivers, lakes, seas and underground, and the cycle starts again.',
+  electricity:'Electricity is the flow of tiny charged particles called electrons through a wire.\n\nRemember:\n• Voltage (volts) = the push.\n• Current (amps) = how much flows.\n• Resistance (ohms) = what slows the flow.\n• Ohm\u2019s law: Voltage = Current × Resistance (V = I × R).\n\nA complete circuit (battery → wire → bulb → back to battery) is needed for current to flow. If the circuit is broken, the bulb goes off.',
+  cell:'A cell is the smallest unit of life — all living things are made of cells.\n\nMain parts:\n• Cell membrane — controls what enters and leaves.\n• Cytoplasm — jelly where reactions happen.\n• Nucleus — the control centre; holds DNA (instructions).\n• Mitochondria — releases energy from food.\n• Plant cells also have a cell wall (support) and chloroplasts (photosynthesis).',
+  atom:'An atom is the smallest part of an element that still has its properties.\n\n• Centre (nucleus): protons (+) and neutrons (no charge).\n• Electrons (−) move around the nucleus in shells.\n• Atomic number = number of protons. It decides which element it is.\n• Example: hydrogen has 1 proton; oxygen has 8 protons.',
+  fraction:'A fraction is a part of a whole, written like 3/4.\n\n• Top number (numerator) = parts you have: 3.\n• Bottom number (denominator) = equal parts the whole was divided into: 4.\n\nTo add fractions, first make the bottom numbers the same:\n1/2 + 1/4 = 2/4 + 1/4 = 3/4.\n\nAsk me a fraction question, e.g. “calculate 3/4 + 5/6”, and I will show the working.',
+  democracy:'Democracy is a system of government where the people choose their leaders through free and fair elections.\n\nFeatures:\n• Regular elections and the right to vote.\n• Freedom of speech, press and association.\n• Rule of law — everybody, including leaders, must obey the law.\n• Separation of powers: legislature makes laws, executive carries them out, judiciary interprets them.\n• Protection of human rights.',
+  noun:'A noun is a naming word — it names a person, place, animal or thing.\n\nExamples: Muoneke (person), Lagos (place), dog (animal), phone (thing), happiness (idea).\n\nTypes: common noun (city), proper noun (Abuja — capital letter), abstract noun (love, joy), collective noun (a team, a flock).',
+  verb:'A verb is an action or doing word.\n\nExamples: run, eat, write, sing, think, is, are.\n\nIn “She sings well”, sings is the verb.\n\nTenses tell the time: past (sang), present (sings), future (will sing).',
+  adjective:'An adjective describes a noun — it tells us more about a person or thing.\n\nExamples: a big house, a beautiful dress, three books, hot food.\n\nIn “The tall boy smiled”, tall is the adjective describing boy.',
+  'climate change':'Climate change is the long-term warming of Earth, mainly because human activities release greenhouse gases (like carbon dioxide from burning fuel and cutting trees).\n\nEffects: hotter weather, flooding, drought, rising sea levels.\n\nSolutions: plant trees, use solar energy, reduce waste, use public transport, protect forests.',
+  digestion:'Digestion is how the body breaks food into small parts it can use for energy and growth.\n\nJourney of food:\n1. Mouth — teeth chew; saliva starts breaking starch.\n2. Oesophagus — pushes food down.\n3. Stomach — acid and enzymes churn food into liquid.\n4. Small intestine — nutrients pass into the blood.\n5. Large intestine — water is absorbed.\n6. Anus — waste leaves the body.',
+  ecosystem:'An ecosystem is all the living things in an area plus their environment (air, water, soil, sunlight) working together.\n\nExample — a pond: fish, frogs, plants, insects (living) + water, sunlight, mud (non-living).\n\nProducers (plants) make food, consumers (animals) eat, decomposers (bacteria, fungi) break down dead matter.',
+  algebra:'Algebra uses letters (like x and y) to stand for unknown numbers.\n\nGolden rule: whatever you do to one side of the equation, do the same to the other side.\n\nExample: x + 5 = 12\nSubtract 5 from both sides: x = 12 − 5 = 7.\n\nGive me your equation, e.g. “solve 2x + 3 = 11”, and I will solve it step by step.',
+  computer:'A computer is an electronic machine that takes in data (input), processes it, stores it, and gives out information (output).\n\nMain parts:\n• Monitor/screen — shows output.\n• Keyboard and mouse — input.\n• CPU — the brain that processes.\n• Memory (RAM) and storage — hold data.\n\nSoftware is the programs; hardware is the physical parts you can touch.',
+  'artificial intelligence':'Artificial Intelligence (AI) is when computers are made to do things that normally need human intelligence — like understanding language, recognising pictures, or answering questions.\n\nExamples: chat assistants like me (Mubot), face unlock, video recommendations.\n\nAI learns from data and patterns. It is powerful, but it can make mistakes, so always check important answers.',
+  ai:'Artificial Intelligence (AI) is when computers are made to do things that normally need human intelligence — like understanding language, recognising pictures, or answering questions.\n\nExamples: chat assistants like me (Mubot), face unlock, video recommendations.\n\nAI learns from data and patterns. It is powerful, but it can make mistakes, so always check important answers.',
+  evaporation:'Evaporation is when a liquid turns into gas/vapour, usually because of heat. Example: wet clothes dry in the sun because the water evaporates into the air. It is part of the water cycle.',
+  magnet:'A magnet attracts iron, steel, nickel and cobalt. It has two poles: north and south. Like poles repel (push away); unlike poles attract (pull together). Magnets are used in compasses, speakers, motors and fridge doors.',
+  'solar system':'The solar system is the Sun and everything that goes round it: 8 planets — Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune — plus moons, asteroids and comets.\n\nRemember the order: My Very Excellent Mother Just Served Us Noodles.',
+  'independence':'Nigeria gained independence from Britain on 1 October 1960. Dr Nnamdi Azikiwe became Governor-General, and Sir Abubakar Tafawa Balewa was Prime Minister. Nigeria became a republic on 1 October 1963, with Azikiwe as first President.',
+  'nigeria':'Nigeria is a West African country, capital Abuja, largest city Lagos. It has 36 states and the FCT, over 200 million people, and many ethnic groups including Hausa, Yoruba and Igbo. Independence Day is 1 October 1960. The currency is the naira (₦).',
+  'world war':'There were two world wars. World War I (1914–1918) began after the assassination of Archduke Franz Ferdinand. World War II (1939–1945) began when Germany invaded Poland; it ended in 1945 and led to the creation of the United Nations. Tell me which one and I will explain more.',
+  'verb tense':'Verb tenses show time:\n• Present: I go / She goes.\n• Past: I went.\n• Future: I will go.\n• Present continuous (happening now): I am going.\n• Past continuous: I was going.\n• Present perfect: I have gone.\n\nGive me a sentence and I will help you change its tense.'};
+const MUBOT_PHRASES={
+  'hello':{igbo:'Nnọọ',yoruba:'Bawo ni',hausa:'Sannu',french:'Bonjour',spanish:'Hola'},
+  'thank you':{igbo:'Daalụ',yoruba:'E se',hausa:'Na gode',french:'Merci',spanish:'Gracias'},
+  'good morning':{igbo:'Ụtụtụ ọma',yoruba:'E kaaro',hausa:'Ina kwana',french:'Bonjour',spanish:'Buenos días'},
+  'good night':{igbo:'Ka chi foo',yoruba:'O daaro',hausa:'Sai da safe',french:'Bonne nuit',spanish:'Buenas noches'},
+  'how are you':{igbo:'Kedu ka ị mere?',yoruba:'Bawo ni?',hausa:'Lafiya lau?',french:'Comment allez-vous ?',spanish:'¿Cómo estás?'},
+  'goodbye':{igbo:'Ka ọ dị',yoruba:'O dabọ',hausa:'Sai an jima',french:'Au revoir',spanish:'Adiós'},
+  'please':{igbo:'Biko',yoruba:'Jọwọ',hausa:'Don Allah',french:"S'il vous plaît",spanish:'Por favor'},
+  'yes':{igbo:'Ee',yoruba:'Bẹẹni',hausa:'I',french:'Oui',spanish:'Sí'},
+  'no':{igbo:'Mba',yoruba:'Rara',hausa:'A\u2019a',french:'Non',spanish:'No'},
+  'welcome':{igbo:'Nnọọ',yoruba:'Kaabo',hausa:'Barka da zuwa',french:'Bienvenue',spanish:'Bienvenido'},
+  'i love you':{igbo:'A hụrụ m gị n\u2019anya',yoruba:'Mo nifẹ rẹ',hausa:'Ina son ka/ki',french:"Je t'aime",spanish:'Te quiero'},
+  'congratulations':{igbo:'Ekele dịrị gị',yoruba:'Ku oriire',hausa:'Barka',french:'Félicitations',spanish:'Felicidades'}};
+const MUBOT_JOKES=[
+  'Why did the phone go to school? To improve its contacts! 😄',
+  'Why did the maths book look sad? It had too many problems. 😄',
+  'What do you call a fish with no eyes? A fsh! 😄',
+  'Why did the student eat his homework? The teacher said it was a piece of cake! 😄',
+  'What room has no doors? A mushroom! 😄',
+  'Why did the bicycle fall over? It was two-tired! 😄'];
+function mubotTopicAfter(q,words){
+  let t=' '+q+' ';
+  for(const w of words){
+    const re=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');
+    t=t.replace(re,' ');}
+  return t.replace(/[?.!]+$/,'').replace(/\s+/g,' ').trim();}
+function mubotReply(raw){
+  const text=String(raw||'').trim();
+  const q=text.toLowerCase().replace(/[’]/g,"'");
+  const has=(...ws)=>ws.some(w=>q.includes(w));
+  const name=me&&me.display_name?String(me.display_name).split(' ')[0]:'';
+  /* Safety first */
+  if(has('hack into','steal','scam people','fraud','make a bomb','exam malpractice','leak exam'))
+    return 'I cannot help with that — it can harm people and get you into serious trouble. 🙏\n\nBut I can help you the right way: study for the exam, build a real business, or learn how technology works. Which one shall we do?';
+  if(has('my password is','my otp','my pin is','bank details','card number'))
+    return 'Please do not share passwords, OTP codes, PINs or bank details with anyone — not even with me. 🔒\n\nMuChat will never ask for your password in a chat. Keep them secret and only type your password on the MuChat sign-in screen.';
+  if(has('news','weather','football score','match result','price of dollar','exchange rate','bitcoin price','who won'))
+    return 'Honest answer: I am built into MuChat and I have no live internet, so I cannot check today\u2019s news, weather, scores or prices. 🌐\n\nPlease check Google or a news app for that. But I can help right now with assignments, captions, maths, business ideas and MuChat help — what would you like?';
+  /* Assignment mode entry */
+  if(q==='help my assignment'||q==='help with my assignment'||q==='assignment'||q==='homework')
+    return '📚 Assignment mode — let us do it together, step by step.\n\nTell me:\n1. The subject (Maths, English, Biology, History…)\n2. The exact question\n\nExamples you can type:\n• “Solve 2x + 3 = 11”\n• “Explain photosynthesis”\n• “Write an essay about my school”\n• “Give me practice questions on fractions”\n• Paste a long text and say “summarize this”\n\nI will explain the working so you understand it, not just copy. And please check important answers with your teacher or textbook — I am built-in with no live internet, so I cannot guarantee every question.';
+  /* Essay / composition */
+  if(has('essay','composition','write about','letter to','write a letter')){
+    const topic=mubotTopicAfter(q,['write','an','a','essay','composition','about','on','letter','to','for me','please','help','my assignment'])||'my school';
+    const T=topic.charAt(0).toUpperCase()+topic.slice(1);
+    if(has('letter'))
+      return `Here is a letter outline you can copy and make your own:\n\n[Your address]\n[Date]\n\nDear ${T},\n\nParagraph 1: Greeting and why you are writing.\nParagraph 2: Your main points — explain them clearly, one idea per paragraph.\nParagraph 3: What you hope will happen / your request.\n\nClosing: Thank them, then sign:\nYours faithfully/sincerely,\n${name||'[Your name]'}\n\nTell me who the letter is for and what you want to say, and I will write the full letter with you.`;
+    return `📝 Essay: “${T}”\n\nOUTLINE\n1. Introduction — introduce ${topic} and why it is important.\n2. Body paragraph 1 — first main point with an example.\n3. Body paragraph 2 — second main point with an example.\n4. Body paragraph 3 — challenges or another side, and solutions.\n5. Conclusion — summary and your final opinion.\n\nSAMPLE START\n“${T} is a topic that affects many people in our society today. It is important because it touches our daily lives in different ways. In this essay, I will discuss its meaning, its benefits, the challenges involved, and possible solutions.”\n\nNow write each body paragraph in your own words using the outline — teachers like original work. Want me to expand any paragraph? Tell me the paragraph number and your main point.`;}
+  /* Practice questions */
+  if(has('practice question','quiz me','test me','questions on','exam questions')){
+    const topic=mubotTopicAfter(q,['give me','practice','questions','question','quiz me','test me','exam','on','about','for','please'])||'general knowledge';
+    const key=Object.keys(MUBOT_TOPICS).find(k=>topic.includes(k));
+    if(key)return `📚 Practice questions on ${key} — try them first, then ask me “answers” or explain any one:\n\n1. Define ${key} in your own words.\n2. List three key points about ${key}.\n3. Give two examples connected to ${key}.\n4. Why is ${key} important in daily life?\n5. Explain ${key} to a younger student in 3 sentences.\n\nWant the model answers? Type “explain ${key}” and compare with yours.`;
+    return `📚 Practice questions on ${topic}:\n\n1. Define ${topic} in your own words.\n2. List three important facts about ${topic}.\n3. Give two real-life examples of ${topic}.\n4. What are the advantages and disadvantages connected to ${topic}?\n5. Write a short paragraph explaining ${topic} to a friend.\n\nAnswer them, then paste your answers here and I will check and correct them step by step.`;}
+  /* Summarize pasted text */
+  if(has('summarize','summarise','summary of','shorten this')){
+    const body=text.replace(/^[^:]*?(summarize|summarise|summary of|shorten this)[:\s]*/i,'').trim();
+    if(body.length<80)
+      return 'Paste the full text after “summarize this:” and I will shorten it for you.\n\nExample:\nsummarize this: [paste your long passage here]';
+    const sentences=body.split(/(?<=[.!?])\s+/).filter(s=>s.trim().length>15);
+    const words={};
+    body.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/)
+      .filter(w=>w.length>4).forEach(w=>words[w]=(words[w]||0)+1);
+    const scored=sentences.map((s,i)=>({s,i,
+      score:s.toLowerCase().split(/\s+/).reduce((a,w)=>a+(words[w]||0),0)}))
+      .sort((a,b)=>b.score-a.score).slice(0,Math.min(4,sentences.length))
+      .sort((a,b)=>a.i-b.i);
+    const keys=Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0]);
+    return `📄 Summary:\n\n${scored.map(x=>x.s.trim()).join(' ')}\n\n🔑 Key words: ${keys.join(', ')}\n\nThis is an automatic summary from your text — read the original too before your exam or submission.`;}
+  /* Linear equation solver with working */
+  const eq=q.match(/solve\s+(-?\d*\.?\d*)\s*x\s*([+-]\s*\d+\.?\d*)?\s*=\s*(-?\d+\.?\d*)/);
+  if(eq){
+    let a=eq[1]===''?1:eq[1]==='-'?-1:parseFloat(eq[1]);
+    const b=eq[2]?parseFloat(eq[2].replace(/\s/g,'')):0;
+    const c=parseFloat(eq[3]);
+    if(a===0)return 'That equation has no x term to solve. Check the question and type it again, e.g. “solve 2x + 3 = 11”.';
+    const rhs=c-b,x=rhs/a;
+    return `🧮 Let us solve it step by step:\n\n${mubotNum(a)}x ${b>=0?'+':'−'} ${mubotNum(Math.abs(b))} = ${mubotNum(c)}\n\nStep 1: Move ${mubotNum(Math.abs(b))} to the other side (sign changes):\n${mubotNum(a)}x = ${mubotNum(c)} ${b>=0?'−':'+'} ${mubotNum(Math.abs(b))} = ${mubotNum(rhs)}\n\nStep 2: Divide both sides by ${mubotNum(a)}:\nx = ${mubotNum(rhs)} ÷ ${mubotNum(a)}\n\n✅ x = ${mubotNum(Math.round(x*1e10)/1e10)}\n\nCheck: ${mubotNum(a)} × ${mubotNum(Math.round(x*1e10)/1e10)} ${b>=0?'+':'−'} ${mubotNum(Math.abs(b))} = ${mubotNum(c)} ✓`;}
+  /* Percentage of */
+  const pct=q.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+([\d,]+(?:\.\d+)?)/);
+  if(pct){const p=parseFloat(pct[1]),n=parseFloat(pct[2].replace(/,/g,''));
+    return `🧮 Working:\n${mubotNum(p)}% of ${mubotNum(n)} = (${mubotNum(p)} ÷ 100) × ${mubotNum(n)}\n= ${mubotNum(p/100)} × ${mubotNum(n)}\n\n✅ Answer: ${mubotNum(Math.round(p*n/100*1e10)/1e10)}`;}
+  /* Square / square root */
+  const sq=q.match(/square root of\s+([\d,]+(?:\.\d+)?)/);
+  if(sq){const n=parseFloat(sq[1].replace(/,/g,''));
+    return `🧮 √${mubotNum(n)} = ${mubotNum(Math.round(Math.sqrt(n)*1e10)/1e10)}\n\nBecause ${mubotNum(Math.round(Math.sqrt(n)*1e10)/1e10)} × itself = ${mubotNum(n)}.`;}
+  /* Plain arithmetic */
+  if(has('calculate','what is','how much is','solve','+','*','/','×','÷')||
+     /^\s*[\d(]/.test(q)){
+    const expr=(q.match(/-?[\d(][\d\s.,+\-*/()×÷x%^*]*/)||[])[0];
+    if(expr&&/[+\-*/×÷x%^]/.test(expr.replace(/^\s*-/,''))){
+      const ans=mubotCalc(expr);
+      if(ans!==null)
+        return `🧮 ${expr.trim().replace(/\*/g,'×').replace(/\//g,'÷')} = ${mubotNum(ans)}\n\nWant the step-by-step working for a school question? Type the full question and I will break it down.`;}}
+  /* Date / time */
+  if(has('today','date','what day','what time','time now','current time')){
+    const now=new Date();
+    const d=now.toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const t=now.toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'});
+    return `📅 Today is ${d}.\n🕐 The time on this phone is ${t}.`;}
+  /* Translation */
+  if(has('translate','in igbo','in yoruba','in hausa','in french','in spanish','how do you say')){
+    const lang=['igbo','yoruba','hausa','french','spanish'].find(l=>q.includes(l));
+    const phrase=Object.keys(MUBOT_PHRASES).sort((a,b)=>b.length-a.length)
+      .find(p=>q.includes(p));
+    if(lang&&phrase)
+      return `🌍 “${phrase}” in ${lang.charAt(0).toUpperCase()+lang.slice(1)} is:\n\n“${MUBOT_PHRASES[phrase][lang]}”\n\nI know simple phrases in Igbo, Yoruba, Hausa, French and Spanish — try “good morning”, “how are you” or “congratulations”.`;
+    return 'I can translate simple phrases into Igbo, Yoruba, Hausa, French and Spanish.\n\nTry: “Translate thank you to Igbo” or “How do you say good morning in Yoruba?”\n\nPhrases I know: hello, thank you, good morning, good night, how are you, goodbye, please, yes, no, welcome, congratulations.';}
+  /* Caption */
+  if(has('caption')){
+    const topic=mubotTopicAfter(q,['write','a','caption','for','about','on','please','give me','instagram','facebook','tiktok','status'])||'my new post';
+    const tags=topic.split(/\s+/).filter(w=>w.length>2).slice(0,3)
+      .map(w=>'#'+w.replace(/[^a-z0-9]/g,'')).join(' ');
+    return `✍️ Captions for ${topic} — pick your favourite:\n\n1. “${topic.charAt(0).toUpperCase()+topic.slice(1)} — small steps every day, big results tomorrow. 💪✨ ${tags} #MuChat”\n\n2. “Grateful for the journey. ${topic.charAt(0).toUpperCase()+topic.slice(1)} loading… stay tuned! 🔥 ${tags}”\n\n3. “They said it was impossible. Watch me. 😎 ${tags} #NeverGiveUp”\n\nTell me the mood — funny, business, birthday, or motivational — and I will write more in that style.`;}
+  /* Message writing */
+  if(has('write a message','write message','birthday message','apology','apologize','thank you message','invitation','advert','promote my')){
+    if(has('birthday'))
+      return '🎂 Birthday message:\n\n“Happy birthday! 🎉 May this new year bring you good health, open doors, and plenty of reasons to smile. Enjoy your day to the fullest — you deserve it! 🎂✨”\n\nTell me the person\u2019s name and I will personalise it.';
+    if(has('apolog'))
+      return '🙏 Apology message:\n\n“I am really sorry for what happened. I did not mean to hurt or disappoint you. Please forgive me — I value you and I will do better. Can we talk when you are ready?”\n\nTell me what happened and I will make it fit the situation.';
+    if(has('advert','promote'))
+      return '📣 Advert message template:\n\n“🔥 New arrival! Quality you can trust at a price you will love. Send me a message on MuChat to order yours today — delivery available. Don\u2019t miss out! 🛍️”\n\nTell me what you sell and the price, and I will write the full advert.';
+    return '✍️ Here is a message you can use:\n\n“Hello! I hope you are doing well. I just wanted to reach out and say thank you for your support. Let us keep in touch — better days are ahead for us. 🙏✨”\n\nTell me who it is for and the occasion (birthday, business, apology, invitation) and I will write it exactly for that.';}
+  /* Business ideas */
+  if(has('business idea','business ideas','make money','start a business','side hustle')){
+    const topic=mubotTopicAfter(q,['business','ideas','idea','for','about','make money','start a','side hustle','please','give me']);
+    return `💡 Business ideas${topic?' for '+topic:''} you can start small:\n\n1. Social media management for local shops — help them post and reply to customers.\n2. AI video / short video editing for businesses and creators.\n3. Mini importation / reselling trending items on status and groups.\n4. Food/snacks delivery in your area with MuChat orders.\n5. Phone accessories, data/airtime resale, or printing & design services.\n6. Tutoring younger students in a subject you know well.\n\nStart-up steps:\n• Pick ONE idea you enjoy.\n• Start with people around you; post samples on your MuChat status daily.\n• Keep records of money in and out.\n• Reinvest profit before spending it.\n\nTell me your skills and how much you can start with, and I will build a simple plan.`;}
+  /* MuChat help */
+  if(has('how do i','how to','help me use muchat','use muchat')||q==='help'){
+    if(has('add contact','add a contact','new contact','add someone','add person','save contact'))
+      return '📱 To add a contact on MuChat:\n\n1. Tap the green + button on the Chats home.\n2. Tap Add contact / New contact.\n3. Type any name you like + their phone number (username is optional).\n4. Save. If that number is on MuChat, you can chat and call them straight away.\n\nNobody appears in your contacts until you add them yourself.';
+    if(has('group'))
+      return '👥 To create a group:\n\n1. Tap the green + button.\n2. Choose New group.\n3. Pick people from your added contacts.\n4. Give the group a name and create it.\n\nYou can also make group voice/video calls with up to 5 people.';
+    if(has('status'))
+      return '⭕ To post a status:\n\n1. Go to Updates.\n2. Tap the green camera button (photo/video) or pencil (text).\n3. Add a caption if you like, then tap send.\n\nYour status shows for 24 hours, and you can see who viewed it.';
+    if(has('call'))
+      return '📞 To call on MuChat:\n\n1. Open the person\u2019s chat.\n2. Tap the phone icon for voice call or camera icon for video call.\n\nPeople in other countries can call you too. Both phones need good data, and MuChat must be open to receive the call ring.';
+    if(has('profile picture','change my picture','change picture','profile photo'))
+      return '🖼️ To change your profile picture:\n\n1. Tap the three dots ⋮ → Settings.\n2. Tap your big profile picture.\n3. Choose any picture from your gallery or camera — big pictures shrink automatically, no “file too large” error.\n4. Crop and save.';
+    if(has('login','sign in','deleted','downloaded back','password'))
+      return '🔐 MuChat login:\n\n• Normal opening: sign in once and you stay signed in — no login every time.\n• If you delete MuChat and download it back, it will ask for your old username/phone + password. Type them yourself; it will not log in automatically.\n• Forgot password? Tap “Forgot password?” and answer your favorite color/food question — no code needed.\n\nNever share your password with anyone.';
+    if(has('install','download muchat','home screen'))
+      return '⬇️ To install MuChat:\n\n1. Open the MuChat link in Chrome.\n2. Tap the three dots in Chrome → Install app / Add to Home screen.\n3. The green MuChat icon will appear on your home screen like a normal app.\n\nNo Play Store or Apple Store needed.';
+    if(has('block'))
+      return '🚫 To block someone: open their chat → tap their name at the top (or chat menu) → Block. They will not be able to message you, and their status is hidden from you. You can unblock anytime in Settings → Privacy → Blocked accounts.';
+    if(has('theme','dark','light'))
+      return '🎨 To change theme: three dots ⋮ → Settings → Theme. Choose Light, Dark, or System (follows your phone).';
+    if(has('voice note'))
+      return '🎤 To send a voice note: open a chat, press and hold the green microphone button, speak, then release to send. Slide left to cancel, slide up to lock for a long recording.';
+    return '📱 MuChat help — ask me things like:\n\n• “How do I add a contact?”\n• “How do I create a group?”\n• “How do I post status?”\n• “How do I make a video call?”\n• “How do I change my profile picture?”\n• “I deleted the app, how do I login?”\n• “How do I install MuChat?”\n\nOr tap “Help my assignment” for school work. What do you need?';}
+  /* Study topics */
+  if(has('explain','what is','what are','define','meaning of','tell me about','who is','who was')){
+    const key=Object.keys(MUBOT_TOPICS).sort((a,b)=>b.length-a.length)
+      .find(k=>q.includes(k));
+    if(key)return '📚 '+MUBOT_TOPICS[key]+'\n\nWant practice questions on this? Type “practice questions on '+key+'”.';
+    const topic=mubotTopicAfter(q,['explain','what is','what are','define','meaning of','tell me about','who is','who was','please','to me']);
+    return `Good question${topic?' about “'+topic+'”':''}. I am a built-in assistant with no live internet, so I cannot guarantee every topic — but I know many school basics well.\n\nTry me on: photosynthesis, gravity, water cycle, electricity, cell, atom, fractions, algebra, democracy, noun/verb/adjective, climate change, digestion, ecosystem, solar system, Nigeria independence.\n\nOr paste your textbook passage and say “summarize this”, and I will break it down step by step. Always confirm important answers with your teacher/textbook.`;}
+  /* Advice / feelings */
+  if(has('i am sad','i feel sad','stressed','tired of','give up','depressed','lonely'))
+    return 'I am sorry you feel this way. 💚 Please remember: hard days do not last forever, and asking for help is strength, not weakness.\n\nSmall steps that can help today:\n• Talk to someone you trust — family, a friend, or a teacher.\n• Rest, drink water, and take a short walk.\n• Write down one small thing you can do next, and do only that.\n\nIf you ever feel you might harm yourself, please tell a trusted person near you immediately or go to the nearest hospital. You matter.';
+  if(has('study tips','how to study','pass my exam','read for exam'))
+    return '📚 Study tips that work:\n\n1. Study in short sessions (25 minutes, then 5 minutes rest).\n2. Teach what you learned to someone else — or explain it to me here.\n3. Do past/practice questions; do not only read.\n4. Write key points from memory, then check.\n5. Sleep well before the exam; cramming all night reduces memory.\n\nTell me the subject and I will give you practice questions.';
+  if(has('save money','saving money'))
+    return '💰 Saving money, simple plan:\n\n1. When money comes, save first — even ₦500 counts.\n2. Separate needs (food, transport, data) from wants.\n3. Write every spending down for one week; you will see where money leaks.\n4. Set one clear goal and a date.\n\nSmall and steady beats big and once.';
+  /* Identity / greeting / thanks / bye / joke */
+  if(has('who are you','your name','are you ai','are you meta','mubot'))
+    return 'I am Mubot 🤖 — MuChat\u2019s own smart AI assistant, created for MuChat by Muoneke Azubuike Barrack.\n\nI help with assignments, captions, maths, business ideas, translations and using MuChat. I am built into the app, so I have no live internet for news or prices — and I can make mistakes, so check important answers.';
+  if(has('joke','make me laugh','funny'))
+    return MUBOT_JOKES[mubotJokeIdx++%MUBOT_JOKES.length]+'\n\nWant another one? Just say “joke” again.';
+  if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))
+    return `Hello${name?' '+name:''}! 👋 I am Mubot, your MuChat AI assistant.\n\nWhat shall we do — assignment, caption, maths, business idea, or MuChat help?`;
+  if(has('thank you','thanks','daalu','e se','na gode'))
+    return 'You are welcome! 😊 I am always here above the green + button whenever you need help.';
+  if(has('bye','goodbye','good night','see you'))
+    return 'Goodbye for now! 👋 Tap Mubot anytime you need help with assignments, captions or MuChat.';
+  if(has('my name is')){
+    const nm=text.split(/my name is/i)[1].trim().replace(/[.!]+$/,'');
+    return `Nice to meet you, ${nm}! 😊 I will remember you in this chat. What can I help you with today?`;}
+  if(has('what is my name','my name?'))
+    return me&&me.display_name
+      ?`Your MuChat name is ${me.display_name}. 😊`
+      :'I do not know your name yet — tell me “my name is …” and I will remember it in this chat.';
+  /* Fallback */
+  return `I want to help with that${name?', '+name:''}. I am built into MuChat with no live internet, so I cannot guarantee every question — but I am strong at:\n\n📚 Assignments: “Explain photosynthesis”, “Solve 2x + 3 = 11”, “Write an essay about my school”, “Practice questions on fractions”\n🧮 Maths: “Calculate 15% of 50000”\n✍️ Writing: “Write a caption for my new wig business”\n💡 Ideas: “Give me business ideas”\n🌍 Translation: “Translate thank you to Yoruba”\n📱 MuChat: “How do I add a contact?”\n\nTry asking in one of those ways, and always check important answers with your teacher or textbook.`;}
+(function bindMubot(){
+  const fab=$('#mubotFab');if(fab)fab.onclick=openMubot;
+  const back=$('#muBack');if(back)back.onclick=closeMubot;
+  const send=$('#muSend');if(send)send.onclick=()=>mubotSend();
+  const inp=$('#muInput');
+  if(inp){
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();mubotSend();}});
+    inp.addEventListener('input',()=>{
+      inp.style.height='auto';
+      inp.style.height=Math.min(110,inp.scrollHeight)+'px';});}
+  const clear=$('#muClear');
+  if(clear)clear.onclick=()=>{
+    mubotHistory=[];mubotSave();mubotHistory=null;mubotLoad();mubotSave();
+    mubotRender();toast('Mubot chat cleared.');};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){const s=$('#mubotScreen');
+      if(s&&!s.classList.contains('hidden'))closeMubot();}});
+})();
+

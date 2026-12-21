@@ -1,6 +1,6 @@
-const CACHE='muchat-v32-settings-page';
-const ASSETS=['/manifest.webmanifest','/assets/icon-192.png?v=30','/assets/icon-512.png?v=30','/assets/icon-maskable-512.png?v=30','/assets/apple-touch-icon.png?v=30','/favicon.ico?v=30','/assets/favicon.png?v=30','/assets/favicon-48.png?v=30','/assets/favicon-96.png?v=30','/assets/favicon-192.png?v=30','/assets/logo.png?v=30'];
-/* v32: Settings page — every Settings/About class styled in critical CSS, full-screen above chat/composer, inner-layout guard. v31: profile layer — sheets/settings/about are solid body-level overlays, one at a time, no outer layer showing through. v30: MuChat icon text (ChatApp word removed from icon artwork, ?v=30 cache-bust; contacts-private/login/calls unchanged). v29: contacts privacy — no all-users/discover list; Select contact, New chat/group/broadcast/forward/call pickers show only contacts the signed-in user manually added (existing chats/group members remain), and /api/users is exact phone/username lookup only. v28: renamed ChatApp -> MuChat (same live link, sessions and data unchanged). v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
+const CACHE='muchat-v33-mubot';
+const ASSETS=['/manifest.webmanifest','/assets/icon-192.png?v=30','/assets/icon-512.png?v=30','/assets/icon-maskable-512.png?v=30','/assets/apple-touch-icon.png?v=30','/favicon.ico?v=30','/assets/favicon.png?v=30','/assets/favicon-48.png?v=30','/assets/favicon-96.png?v=30','/assets/favicon-192.png?v=30','/assets/logo.png?v=30','/assets/mubot-avatar.jpg?v=33'];
+/* v33: Mubot smart AI assistant above the green + button (assignment mode, captions, maths, business ideas; built-in, no live internet, not a contact). v32: Settings page — every Settings/About class styled in critical CSS, full-screen above chat/composer, inner-layout guard. v31: profile layer — sheets/settings/about are solid body-level overlays, one at a time, no outer layer showing through. v30: MuChat icon text (ChatApp word removed from icon artwork, ?v=30 cache-bust; contacts-private/login/calls unchanged). v29: contacts privacy — no all-users/discover list; Select contact, New chat/group/broadcast/forward/call pickers show only contacts the signed-in user manually added (existing chats/group members remain), and /api/users is exact phone/username lookup only. v28: renamed ChatApp -> MuChat (same live link, sessions and data unchanged). v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
 the primary Google/OG image only. v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
 login); normal link keeps sign-in-once. v24: sign-in to the old account
 is the default first screen;
@@ -18,6 +18,7 @@ function isCompleteShell(txt){
   if(txt.indexOf('favicon-48.png')<0)return false;
   if(txt.indexOf('id="critical"')<0)return false;
   if(txt.indexOf('SETTINGS_PAGE')<0)return false;
+  if(txt.indexOf('MUBOT')<0)return false;
   const opens=(txt.match(/<script[\s>]/g)||[]).length;
   const closes=(txt.match(/<\/script>/g)||[]).length;
   return opens>0&&opens===closes;
@@ -32,7 +33,8 @@ function isValidAppJs(txt){
     txt.indexOf('ANY_PICTURE')>-1&&
     txt.indexOf('CONTACTS_PRIVATE')>-1&&
     txt.indexOf('PROFILE_LAYER')>-1&&
-    txt.indexOf('SETTINGS_PAGE')>-1;
+    txt.indexOf('SETTINGS_PAGE')>-1&&
+    txt.indexOf('MUBOT')>-1;
 }
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});

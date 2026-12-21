@@ -135,21 +135,84 @@ html[data-theme="light"] .about-pill select option{background:#fff;color:#111b21
 html[data-theme="light"] .about-sugg{color:#111b21}
 html[data-theme="light"] .about-preview{background:#f0f2f5}
 html[data-theme="light"] .about-preview .p-text{color:#111b21}
+/* MUBOT v33: smart AI assistant. Button sits directly ABOVE the green
++ new-chat button on the Chats home; tap opens a full Mubot AI page
+(not a contact, nobody is auto-added). Every Mubot class is styled
+here in critical CSS so it can never render as raw writing. */
+.mubot-fab{position:fixed;bottom:166px;right:max(16px,calc(50% - 244px));z-index:5;display:flex;align-items:center;gap:7px;height:52px;padding:0 16px 0 12px;border:0;border-radius:26px;background:linear-gradient(135deg,#7c5cd6,#1d7fd1 55%,#00a884);color:#fff;font:700 15px -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.38);cursor:pointer}
+.mubot-fab svg{width:26px;height:26px;flex:none}
+.mu-ava-img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(255,255,255,.85)}
+.mu-ava .mu-ava-img{width:42px;height:42px;border:0}
+.mu-mini .mu-ava-img{width:28px;height:28px;border:0}
+.mubot-fab:active{transform:scale(.96)}
+#mubotScreen{position:fixed;inset:0;width:min(520px,100%);margin:0 auto;background:#0b141a;color:#e9edef;z-index:82;display:flex;flex-direction:column;isolation:isolate;box-shadow:0 0 0 100vmax #0b141a;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left}
+#mubotScreen *{box-sizing:border-box;margin:0;padding:0}
+#mubotScreen button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+body.mubot-open{overflow:hidden}
+body.mubot-open #conv,body.mubot-open #main{visibility:hidden!important}
+.mu-head{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#111b21;border-bottom:1px solid #1f2c34}
+.mu-head .iconbtn{padding:7px;color:#e9edef;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.mu-head .iconbtn svg{width:23px;height:23px;flex:none}
+.mu-ava{width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c5cd6,#1d7fd1 55%,#00a884);color:#fff}
+.mu-ava svg{width:25px;height:25px}
+.mu-who{flex:1;min-width:0}
+.mu-who b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-who span{display:block;color:#aebac1;font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-clear{color:#aebac1;font-size:13.5px;font-weight:600;padding:8px 6px;flex:none}
+.mu-msgs{flex:1;overflow-y:auto;padding:16px 14px 10px;display:flex;flex-direction:column;gap:10px;background-color:#0b141a;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.4px)}
+.mu-row{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.mu-row.me{justify-content:flex-end}
+.mu-mini{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c5cd6,#1d7fd1 55%,#00a884);color:#fff}
+.mu-mini svg{width:17px;height:17px}
+.mu-bubble{background:#1f2c34;color:#e9edef;border-radius:14px 14px 14px 4px;padding:10px 12px;max-width:82%;font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.mu-row.me .mu-bubble{background:#005c4b;border-radius:14px 14px 4px 14px}
+.mu-copy{display:block;margin-top:7px;color:#25d366;font-size:12.5px;font-weight:700;padding:2px 0}
+.mu-typing{display:flex;gap:5px;align-items:center;padding:13px 14px}
+.mu-typing i{width:8px;height:8px;border-radius:50%;background:#aebac1;animation:muBlink 1.1s infinite}
+.mu-typing i:nth-child(2){animation-delay:.18s}
+.mu-typing i:nth-child(3){animation-delay:.36s}
+@keyframes muBlink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.mu-chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 14px 4px;scrollbar-width:none;background:#0b141a}
+.mu-chips::-webkit-scrollbar{display:none}
+.mu-chip{flex:none;border:1px solid #2a3942;color:#e9edef;border-radius:20px;padding:8px 14px;font-size:13.5px;font-weight:600;background:#111b21}
+.mu-chip:active{background:#1f2c34}
+.mu-composer{flex:none;display:flex;gap:9px;align-items:flex-end;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#0b141a}
+.mu-box{flex:1;background:#1f2c34;border-radius:24px;display:flex;align-items:center;padding:4px 6px 4px 16px;min-width:0}
+.mu-box textarea{flex:1;border:0;background:none;outline:none;color:#e9edef;font:inherit;font-size:15.5px;resize:none;max-height:110px;padding:8px 0;min-width:0}
+.mu-box textarea::placeholder{color:#8696a0}
+.mu-send{width:50px;height:50px;border-radius:50%;flex:none;background:linear-gradient(135deg,#7c5cd6,#1d7fd1 55%,#00a884);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mu-send svg{width:23px;height:23px}
+.mu-note{flex:none;text-align:center;color:#8696a0;font-size:12px;padding:0 18px 8px;background:#0b141a}
+html[data-theme="light"] #mubotScreen{background:#ece5dd;color:#111b21;box-shadow:0 0 0 100vmax #ece5dd}
+html[data-theme="light"] .mu-head{background:#fff;border-bottom-color:#e6eaeb}
+html[data-theme="light"] .mu-head .iconbtn{color:#263238}
+html[data-theme="light"] .mu-who span{color:#667781}
+html[data-theme="light"] .mu-clear{color:#54656f}
+html[data-theme="light"] .mu-msgs{background-color:#ece5dd;background-image:none}
+html[data-theme="light"] .mu-bubble{background:#fff;color:#111b21;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+html[data-theme="light"] .mu-row.me .mu-bubble{background:#dcf7c5}
+html[data-theme="light"] .mu-copy{color:#077a6b}
+html[data-theme="light"] .mu-chips,html[data-theme="light"] .mu-composer,html[data-theme="light"] .mu-note{background:#ece5dd}
+html[data-theme="light"] .mu-chip{background:#fff;border-color:#cfd8dc;color:#263238}
+html[data-theme="light"] .mu-box{background:#fff}
+html[data-theme="light"] .mu-box textarea{color:#111b21}
+@media (min-width:900px){.mubot-fab{right:auto;left:calc(max(0px,calc(50% - 640px)) + 310px)}}
 html:not(.has-session) #main,html:not(.has-session) #conv,
+html:not(.has-session) #mubotFab,html:not(.has-session) #mubotScreen,
 html:not(.has-session) #selectContact,html:not(.has-session) #newContact,
 html:not(.has-session) #statusAdd,html:not(.has-session) #statusEditor,
 html:not(.has-session) #statusViewer,html:not(.has-session) #callScreen,
 html:not(.has-session) #settingsScreen,html:not(.has-session) #aboutScreen,
 html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 <title>MuChat — Chat, Groups, Status, Voice &amp; Video Calls</title>
-<meta name="description" content="MuChat is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls with people in any country. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
+<meta name="description" content="MuChat is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot, MuChat's smart AI assistant for assignments, captions and questions. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
 <meta name="author" content="Muoneke Azubuike Barrack">
 <meta name="creator" content="Muoneke Azubuike Barrack">
 <meta name="theme-color" content="#008069">
 <link rel="canonical" href="https://chatapp-website-production.up.railway.app/">
 <meta property="og:site_name" content="MuChat">
 <meta property="og:title" content="MuChat — Chat, Groups, Status, Voice &amp; Video Calls">
-<meta property="og:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes and voice/video calls worldwide. Install free from Chrome.">
+<meta property="og:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smart AI assistant. Install free from Chrome.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://chatapp-website-production.up.railway.app/">
 <meta property="og:image" content="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
@@ -162,13 +225,13 @@ html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 <link rel="image_src" href="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MuChat — Chat, Groups, Status, Voice &amp; Video Calls">
-<meta name="twitter:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes and voice/video calls worldwide. Install free from Chrome.">
+<meta name="twitter:description" content="MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status, channels, voice notes, voice/video calls worldwide and Mubot smart AI assistant. Install free from Chrome.">
 <meta name="twitter:image" content="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
 <meta name="twitter:image:alt" content="Muoneke Azubuike Barrack, creator and owner of MuChat">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"MuChat","alternateName":"ChatApp",
 "url":"https://chatapp-website-production.up.railway.app/",
-"description":"MuChat is a free messaging app by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls with people in any country. Install free from Chrome.",
+"description":"MuChat is a free messaging app by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes, voice/video calls with people in any country, and Mubot smart AI assistant for assignments, captions and questions. Install free from Chrome.",
 "author":{"@type":"Person","name":"Muoneke Azubuike Barrack","image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country."},
 "creator":{"@type":"Person","name":"Muoneke Azubuike Barrack","image":"https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg","description":"Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country."},
 "applicationCategory":"CommunicationApplication","operatingSystem":"Any (web browser)",
@@ -218,7 +281,7 @@ document.addEventListener('DOMContentLoaded',function(){
     display:none on first load, whatever else is happening. */
     var brokenCss=false;
     ['authErr','forgotForm','settingsScreen','aboutScreen','selectContact',
-     'newContact','statusAdd','statusEditor','statusViewer','callScreen']
+     'newContact','statusAdd','statusEditor','statusViewer','callScreen','mubotScreen']
     .forEach(function(id){var el=document.getElementById(id);
       if(el&&window.getComputedStyle&&getComputedStyle(el).display!=='none')
         brokenCss=true;});
@@ -234,7 +297,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=32'+(force?'&login=1':''));};
+      location.replace('/?v=33'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -1157,6 +1220,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
       <button data-tab="calls">Calls</button>
     </nav>
     <main id="view"></main>
+    <button class="mubot-fab" id="mubotFab" aria-label="Ask Mubot, MuChat smart AI assistant"><img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot"><span>Mubot</span></button>
     <button class="fab" id="fab" aria-label="New chat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4.5V4a1 1 0 0 1 1-1Zm7 4v3H8v2h3v3h2v-3h3V10h-3V7h-2Z"/></svg></button>
     <nav class="bottom" id="bottomNav">
       <button data-tab="chats" class="active"><span class="ic"><span class="nav-badge hidden" id="chatsBadge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span>Chats</button>
@@ -1348,6 +1412,24 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 <!-- ABOUT EDITOR (full screen) -->
 <section id="aboutScreen" class="contact-screen hidden" aria-label="About" hidden>
   <div class="set-scroll" id="aboutBody"></div>
+</section>
+
+
+<!-- MUBOT AI (full screen, MuChat smart assistant; not a contact) -->
+<section id="mubotScreen" class="hidden" aria-label="Mubot AI assistant" hidden>
+  <div class="mu-head">
+    <button class="iconbtn" id="muBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
+    <span class="mu-ava"><img class="mu-ava-img" src="/assets/mubot-avatar.jpg?v=33" alt="Mubot"></span>
+    <div class="mu-who"><b>Mubot</b><span>Smart AI assistant · built into MuChat</span></div>
+    <button class="mu-clear" id="muClear" type="button">Clear</button>
+  </div>
+  <div class="mu-msgs" id="muMsgs"></div>
+  <div class="mu-chips" id="muChips"></div>
+  <div class="mu-composer">
+    <div class="mu-box"><textarea id="muInput" rows="1" placeholder="Ask Mubot anything..." aria-label="Ask Mubot"></textarea></div>
+    <button class="mu-send" id="muSend" aria-label="Send to Mubot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/></svg></button>
+  </div>
+  <p class="mu-note">Mubot is built into MuChat (no live internet) and can make mistakes — check important answers.</p>
 </section>
 
 <div id="sheetRoot"></div>

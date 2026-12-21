@@ -3,6 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://chatapp-website-production.up.railway.app/</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -11,7 +12,7 @@
     </image:image>
     <image:image>
       <image:loc>https://chatapp-website-production.up.railway.app/assets/icon-512.png?v=30</image:loc>
-      <image:title>MuChat app icon</image:title>
+      <image:title>MuChat app icon — chat, calls and Mubot smart AI assistant</image:title>
     </image:image>
   </url>
 </urlset>
