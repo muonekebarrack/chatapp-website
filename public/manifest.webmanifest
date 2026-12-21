@@ -1,8 +1,8 @@
 {
-  "name": "ChatApp",
-  "short_name": "ChatApp",
+  "name": "MuChat",
+  "short_name": "MuChat",
   "id": "/",
-  "description": "ChatApp by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls worldwide. Sign in to your old account and stay signed in.",
+  "description": "MuChat by Muoneke Azubuike Barrack: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls worldwide. Sign in to your old account and stay signed in.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

@@ -10,7 +10,7 @@ const CHAN_COLORS=['#7c5cd6','#1d7fd1','#0aa37e','#e07b39','#d64570','#54656f'];
 function chanColor(title){let h=0;for(const ch of String(title||''))h=(h*31+ch.charCodeAt(0))>>>0;return CHAN_COLORS[h%CHAN_COLORS.length];}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Persistent login: token + profile live in localStorage, so closing the
-app/PWA and coming back goes straight into ChatApp (sign in once). They
+app/PWA and coming back goes straight into MuChat (sign in once). They
 are cleared ONLY by explicit Sign out, a real 401 from the server, or the
 manual-login link (?login=1 / ?fresh=1, used after deleting the app and
 downloading it back) — never by a network error, going offline, hiding
@@ -27,7 +27,7 @@ function clearSession(){token='';me=null;
   try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(PROFILE_KEY);}catch(e){}
   document.documentElement.classList.remove('has-session');}
 /* Manual-login link: ?login=1 (or ?fresh=1) forces sign-out of the saved
-session on THIS browser and shows "Sign in to your old ChatApp account",
+session on THIS browser and shows "Sign in to your old MuChat account",
 so the person types username/phone + password themselves — no automatic
 login. This is the link to send after the app was deleted/downloaded
 back. Without the param, sign-in-once auto-opens chats as before. */
@@ -199,7 +199,7 @@ let tab='chats',conversations=[],currentConv=null,currentConvObj=null,pollTimer=
 let deferredInstall=null,pollCount=0;
 let chatFilter='all',chatSearchQ='',showArchived=false;
 let contactsCache=[],usersCache=[],editingContactId=null;
-const CHATAPP_LINK='https://chatapp-website-production.up.railway.app';
+const MUCHAT_LINK='https://chatapp-website-production.up.railway.app';
 const PIN_ICON=svgIcon('<path d="M12 21s-1-4.5-1-7V5a2 2 0 0 1 4 0v1h3a1 1 0 0 1 0 2h-3v6c0 2.5 1 7 1 7Z" transform="rotate(0 12 12)"/><path d="M9 3h6"/>');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 if('serviceWorker' in navigator){
@@ -251,7 +251,7 @@ async function api(path,opts={}){
     throw e;}
   return data;}
 function sessionEnded(){cleanupCall();clearSession();clearInterval(pollTimer);currentConv=null;
-  showAuth('Please sign in to your old ChatApp account again.');}
+  showAuth('Please sign in to your old MuChat account again.');}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
 function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';}
 function avatarHTML(url,name,online){return `<div class="avatar">${url?`<img src="${esc(url)}" alt="">`:esc(initials(name))}${online?'<span class="dot"></span>':''}</div>`;}
@@ -490,7 +490,7 @@ async function notePeerKeys(userId,devices){
   // Key-change warning: remember the fingerprints we have seen for a
   // person; if a new device key appears that we never saw, warn in
   // the chat (it can be a new phone — or someone else. Verify the
-  // safety number with them outside ChatApp if unsure).
+  // safety number with them outside MuChat if unsure).
   try{const fps=[];
     for(const d of devices)fps.push(await fingerprintJwk(d.public_key_jwk));
     const key='chatapp_known_e2e_'+userId;
@@ -575,7 +575,7 @@ function e2eBannerHTML(c){
   if(!c)return'';
   if(c.is_group)
     return '<div class="e2e-banner">👥 Group chats are <b>not end-to-end encrypted yet</b>. '+
-      'Messages here are stored on the ChatApp server. 1-on-1 chats are encrypted.</div>';
+      'Messages here are stored on the MuChat server. 1-on-1 chats are encrypted.</div>';
   if(c.is_self)
     return '<div class="e2e-banner">🔒 Notes to yourself are <b>end-to-end encrypted</b> '+
       'for your linked devices.</div>';
@@ -585,9 +585,9 @@ function e2eBannerHTML(c){
       '<b>Verify encryption</b>, and compare the safety number with them if you are unsure.</div>';
   if(c.e2e_supported)
     return '<div class="e2e-banner">🔒 Messages are <b>end-to-end encrypted</b>. '+
-      'Only you and '+esc(c.title)+' can read them on your devices — not ChatApp.</div>';
+      'Only you and '+esc(c.title)+' can read them on your devices — not MuChat.</div>';
   return '<div class="e2e-banner warn">🔓 <b>Not encrypted yet.</b> '+esc(c.title)+
-    ' has not opened the new ChatApp version, so messages in this chat are '+
+    ' has not opened the new MuChat version, so messages in this chat are '+
     'stored on the server. Encryption starts automatically when they update.</div>';}
 async function verifyEncryptionSheet(c){
   if(!c||c.is_group||!c.other_user_id){
@@ -605,13 +605,13 @@ async function verifyEncryptionSheet(c){
     peerFps.push({label:d.label||'their device',fp:await fingerprintJwk(d.public_key_jwk)});
   sheet(`<h2>🔒 Verify encryption</h2>
     <p class="note">Messages in this chat are end-to-end encrypted. To check nobody is in the middle,
-    compare these numbers with ${esc(c.title)} outside ChatApp (in person or on a call you trust).
+    compare these numbers with ${esc(c.title)} outside MuChat (in person or on a call you trust).
     If they match on both phones, your chat is private.</p>
     <p class="note" style="margin-top:14px"><b>Your device</b> (${esc(clientDeviceLabel())})</p>
     <div class="safety-num">${esc(mine.fingerprint)}</div>
     ${peerFps.length?peerFps.map(x=>`<p class="note"><b>${esc(c.title)}</b> (${esc(x.label)})</p>
       <div class="safety-num">${esc(x.fp)}</div>`).join('')
-      :'<p class="note">🔓 '+esc(c.title)+' has no device key yet, so this chat is not encrypted yet. It starts automatically when they open the new ChatApp version.</p>'}
+      :'<p class="note">🔓 '+esc(c.title)+' has no device key yet, so this chat is not encrypted yet. It starts automatically when they open the new MuChat version.</p>'}
     <p class="note">A new phone or computer makes a new device key and a new number here.
     Old encrypted messages cannot be read on a brand-new device.</p>
     <button class="primary" id="vfCopy" style="margin:14px 0 10px">Copy my safety number</button>
@@ -663,7 +663,7 @@ async function linkedDevicesSheet(){
 
 
 /* ---------- worldwide phone numbers ----------
-People in any country can use ChatApp: every phone field has a
+People in any country can use MuChat: every phone field has a
 country-code selector (default +234 Nigeria) plus a custom +code option,
 and numbers are stored/matched in full international form (+44…, +1…).
 Username search works worldwide regardless of country, the invite link
@@ -796,14 +796,14 @@ $('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
   const sub=$('#authSub');
   if(sub)sub.innerHTML=signup
-    ?'<b>Create your ChatApp account</b><br>Chat, groups, status updates, channels and calls with people in any country.'
-    :'<b>Sign in to your old ChatApp account</b><br>Welcome back. Enter your old username or phone number and password to enter your account — your chats, contacts, status and calls will come back.';
+    ?'<b>Create your MuChat account</b><br>Chat, groups, status updates, channels and calls with people in any country.'
+    :'<b>Sign in to your old MuChat account</b><br>Welcome back. Enter your old username or phone number and password to enter your account — your chats, contacts, status and calls will come back.';
   $('#usernameLabel').textContent=signup?'Username':'Username or phone number';
   $('#username').placeholder=signup?'choose a username, e.g. yourname_1':'username, @username or 0803 123 4567';
   $('#username').maxLength=signup?24:32;
   $('#identifierHint').textContent=signup
     ?'Username is yours alone (big/small letters are the same). Your phone number below is for one account only.'
-    :'Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one ChatApp account only.';
+    :'Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one MuChat account only.';
   $('#loginCountryField').classList.toggle('hidden',signup);
   if(!signup&&!FORCE_MANUAL_LOGIN){try{const last=storedGet(LAST_ID_KEY);
     if(last&&!$('#username').value)$('#username').value=last;}catch(e){}}
@@ -814,7 +814,7 @@ function setAuthMode(signup){signupMode=signup;
   $('#authBtn').textContent=signup?'Create account':'Sign in';
   $('#password').setAttribute('autocomplete',signup?'new-password':'current-password');
   $('#authSwitch').innerHTML=signup?'Already have an account? <button class="linkbtn" id="toLogin">Sign in</button>'
-    :'New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button>';
+    :'New to MuChat? <button class="linkbtn" id="toSignup">Create account</button>';
   const b=$('#toLogin')||$('#toSignup');if(b)b.onclick=()=>setAuthMode(!signup);
   showAuthPart('form');}
 async function copyText(text,okMsg){
@@ -923,7 +923,7 @@ function setTab(t){tab=t;showArchived=false;currentConv=null;currentConvObj=null
   syncDesktopPlaceholder();
   document.body.dataset.tab=t;
   const title=document.querySelector('header.top h1');
-  if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':t==='calls'?'Calls':'ChatApp';
+  if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':t==='calls'?'Calls':'MuChat';
   const cam=$('#cameraTopBtn');if(cam)cam.style.display=(t==='updates'||t==='communities'||t==='calls')?'none':'';
   const av=$('#ownAvatarBtn');if(av)av.style.display='none';
   const sb=$('#searchBtn');if(sb)sb.style.display=(t==='updates')?'':'none';
@@ -1010,7 +1010,7 @@ async function callSheet(name,convId){
   const otherId=c?c.other_user_id:null;
   if(!otherId){toast('Open the chat with this person first, then tap call.');return;}
   sheet(`<h2>Call ${esc(c.title||name||'')}</h2>
-  <p class="note" style="margin-bottom:14px">Voice and video calls work on ChatApp now, including with people in other countries. Both phones need data.</p>
+  <p class="note" style="margin-bottom:14px">Voice and video calls work on MuChat now, including with people in other countries. Both phones need data.</p>
   <button class="actionbtn" id="callVoiceBtn">${PHONE_ICON}Voice call</button>
   <button class="actionbtn" id="callVideoBtn">${VIDEO_ICON}Video call</button>
   ${convId?`<button class="actionbtn" id="callChatNow">${svgIcon('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/>')}Chat now</button>`:''}
@@ -1113,7 +1113,7 @@ async function renderUpdates(v){
       ${others.map(g=>cardHTML(g,false)).join('')}
     </div>
     ${pendingStatus?'<div style="padding:0 16px 10px"><span class="pending-chip" id="pendingStatusChip"></span></div>':''}
-    ${others.length?'':'<p class="note" style="padding:0 16px 8px">No status from other people yet. Post yours with the green camera button, or ask friends to join ChatApp.</p>'}
+    ${others.length?'':'<p class="note" style="padding:0 16px 8px">No status from other people yet. Post yours with the green camera button, or ask friends to join MuChat.</p>'}
     <div class="ud-h" style="padding-top:8px">Channels</div>
     <div id="channelList">
     ${cd.channels.length?cd.channels.map(ch=>`
@@ -1191,7 +1191,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=27'+(force?'&login=1':''));};
+    location.replace('/?v=28'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -1222,7 +1222,7 @@ function bindUserSearch(idPrefix,onPick){const q=$('#'+idPrefix+'Q'),out=$('#'+i
   const run=async()=>{try{const d=await api('/api/users?q='+encodeURIComponent(q.value.trim()));
     out.innerHTML=d.users.length?d.users.map(u=>`<button class="row" data-user="${u.id}">${avatarHTML(u.avatar_url,u.display_name,u.online)}
       <span class="mid"><span class="name">${esc(u.display_name)}</span><span class="last" style="display:block">@${esc(u.username)}${u.online?' · online':''}</span></span></button>`).join('')
-      :'<p class="note" style="padding:12px 4px">No person found. Ask them to create a ChatApp account, then search their username.</p>';
+      :'<p class="note" style="padding:12px 4px">No person found. Ask them to create a MuChat account, then search their username.</p>';
     out.querySelectorAll('[data-user]').forEach(el=>el.onclick=()=>onPick(d.users.find(u=>u.id===el.dataset.user)));
   }catch(e){out.innerHTML=`<p class="note">${esc(e.message)}</p>`;}};
   q.oninput=run;run();}
@@ -1237,7 +1237,7 @@ async function groupComposer(){if(!requireOnline('create a group'))return;sheet(
   try{d=await api('/api/users?q=');}catch(e){toast(e.message);}
   $('#gMembers').innerHTML=d.users.length?d.users.map(u=>`<label class="checkrow"><input type="checkbox" value="${u.id}">
     ${avatarHTML(u.avatar_url,u.display_name,u.online)}<span><b>${esc(u.display_name)}</b><br><span class="note">@${esc(u.username)}</span></span></label>`).join('')
-    :'<p class="note">No other people on ChatApp yet. Ask friends to create accounts first.</p>';
+    :'<p class="note">No other people on MuChat yet. Ask friends to create accounts first.</p>';
   $('#gCreate').onclick=async()=>{if(!requireOnline('create a group'))return;const ids=[...document.querySelectorAll('#gMembers input:checked')].map(x=>x.value);
     try{const r=await api('/api/conversations',{method:'POST',body:{is_group:true,title:$('#gTitle').value,member_ids:ids}});
       closeSheet();await refresh(false);setTab('communities');openConv(r.conversation.id);}catch(e){toast(e.message);}};}
@@ -1562,12 +1562,12 @@ function renderStatusViewer(){stopSvClock();svPaused=false;svMediaEl=null;
     setTimeout(()=>{if(svList[svIndex]===s&&(!svMediaEl||!svMediaEl.duration))setSvDuration(8000);},1500);}}
 function downloadStatus(s){if(!s.media_url)return;if(!requireOnline('download this status'))return;
   const a=document.createElement('a');
-  a.href=s.media_url;a.download='chatapp-status'+(s.media_url.match(/\.[a-z0-9]+$/i)||[''])[0];
+  a.href=s.media_url;a.download='muchat-status'+(s.media_url.match(/\.[a-z0-9]+$/i)||[''])[0];
   document.body.appendChild(a);a.click();a.remove();toast('Downloading status…');}
 async function shareStatus(s){
   const url=s.media_url?new URL(s.media_url,location.href).href:location.href;
-  const text=s.caption||s.text||'Status on ChatApp';
-  try{if(navigator.share){await navigator.share({title:'ChatApp status',text,url});return;}}
+  const text=s.caption||s.text||'Status on MuChat';
+  try{if(navigator.share){await navigator.share({title:'MuChat status',text,url});return;}}
   catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(url);toast('Status link copied.');}
   catch(e){toast(url);}}
@@ -1681,25 +1681,25 @@ async function openChannel(id){
     else sheet(`<h2>Channel</h2><p class="note">${esc(e.message)}</p>`);}}
 
 /* ---------- install + menu ---------- */
-function installSheet(){sheet(`<h2>Install ChatApp on your phone or computer</h2>
-  <p class="note" style="margin-bottom:10px">ChatApp is free and downloadable from <b>Chrome</b>.
+function installSheet(){sheet(`<h2>Install MuChat on your phone or computer</h2>
+  <p class="note" style="margin-bottom:10px">MuChat is free and downloadable from <b>Chrome</b>.
   No Play Store or Apple Store needed. Open this link in Chrome:<br>
   <b style="word-break:break-all">https://chatapp-website-production.up.railway.app/</b></p>
   <p class="note" style="margin-bottom:6px"><b>On Android Chrome:</b></p>
   <ol class="steps">
-    <li>Open the ChatApp link above in <b>Chrome</b></li>
+    <li>Open the MuChat link above in <b>Chrome</b></li>
     <li>Tap the <b>three dots ⋮</b> at the top right of Chrome</li>
     <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>)</li>
     <li>Tap <b>Install</b> / <b>Add</b> to confirm</li>
-    <li>The green ChatApp icon will be on your home screen — tap it to open ChatApp like a normal app</li>
+    <li>The green MuChat icon will be on your home screen — tap it to open MuChat like a normal app</li>
   </ol>
   <p class="note" style="margin:12px 0 6px"><b>On computer Chrome:</b> open the link, then click the
-  <b>install icon</b> at the right end of the address bar (or Chrome menu ⋮ → <b>Install ChatApp</b>).
+  <b>install icon</b> at the right end of the address bar (or Chrome menu ⋮ → <b>Install MuChat</b>).
   Sign in with the same account — your chats sync and you stay signed in.
   See <b>Linked devices</b> in Settings to manage devices.</p>
   <p class="note" style="margin-bottom:6px"><b>On iPhone Safari:</b> open the link, tap <b>Share</b>,
   then <b>Add to Home Screen</b>.</p>
-  <p class="note">You can also search for ChatApp on Google once Google has indexed it;
+  <p class="note">You can also search for MuChat on Google once Google has indexed it;
   until then, use the link above. After installing, you sign in once and stay signed in.</p>
   ${deferredInstall?'<button class="primary" id="doInstall" style="margin-top:14px">Install now</button>':''}
   <button class="primary" id="installClose" style="margin-top:10px;background:#1f2c34;color:#e9edef">Close</button>`);
@@ -1793,7 +1793,7 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
   </div>
   <div class="pf-edit-row"><span class="pf-ic">${PERSON_ICON}</span>
     <div class="field"><label for="pfName">Name</label><input id="pfName" type="text" maxlength="60" autocomplete="name" placeholder="Write your name" value="${esc(nameVal)}">
-    <div class="hint">This is the name people see on ChatApp.</div></div>
+    <div class="hint">This is the name people see on MuChat.</div></div>
     <button class="pf-pencil" id="pfNamePencil" aria-label="Edit your name" title="Edit your name">${PENCIL_ICON}</button></div>
   <div class="pf-edit-row"><span class="pf-ic">${INFO_ICON}</span>
     <div class="field"><label for="pfAbout">About</label><input id="pfAbout" type="text" maxlength="200" placeholder="Write a short line about yourself" value="${esc(aboutVal)}"></div>
@@ -1807,7 +1807,7 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
     <h3>Password &amp; favorite question</h3>
     <p class="note" style="margin-bottom:12px">${me.has_security_question
       ?'Your question is <b>'+esc(me.security_question_text||'your favorite question')+'</b> If you forget your password, tap <b>Forgot password?</b> on the sign-in screen, answer it, and choose a new password. No code.'
-      :'Set your <b>favorite color/food question</b> now. If you forget your password, ChatApp will ask it so you can change your password. No code.'}</p>
+      :'Set your <b>favorite color/food question</b> now. If you forget your password, MuChat will ask it so you can change your password. No code.'}</p>
     <button class="primary" id="pfSecurity" style="margin-bottom:10px;background:#e7f6ec;color:var(--teal)">${me.has_security_question?'Change favorite question':'Set favorite color/food question'}</button>
     <button class="primary" id="pfChangePw" style="background:#e7f6ec;color:var(--teal)">Change password</button>
   </div>
@@ -1835,7 +1835,7 @@ function securityQuestionSheet(){if(!requireOnline('set your favorite question')
   const cur=me.security_question||'favorite_color';
   const opt=(v,t)=>`<option value="${v}" ${cur===v?'selected':''}>${t}</option>`;
   sheet(`<h2>${me.has_security_question?'Change favorite question':'Set your favorite color/food question'}</h2>
-  <p class="note" style="margin-bottom:14px">If you forget your password, ChatApp will ask this question so you can change your password. No code. Choose an answer only you know, and do not share it.</p>
+  <p class="note" style="margin-bottom:14px">If you forget your password, MuChat will ask this question so you can change your password. No code. Choose an answer only you know, and do not share it.</p>
   <div class="field"><label>Question</label><select id="sqQuestion">
     ${opt('favorite_color','What is your favorite color?')}
     ${opt('favorite_food','What is your favorite food?')}
@@ -2012,7 +2012,7 @@ async function broadcastComposer(list){
       sub:'@'+u.username,avatar:u.avatar_url,online:u.online});
     for(const c of cd.contacts||[])if(c.on_chatapp&&c.linked_user_id)
       byId.set(c.linked_user_id,{id:c.linked_user_id,name:c.name,
-        sub:c.phone?c.phone+' · On ChatApp':'On ChatApp',
+        sub:c.phone?c.phone+' · On MuChat':'On MuChat',
         avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false});
     people=[...byId.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }catch(e){sheet('<h2>New broadcast</h2><p class="note">'+esc(e.message)+'</p>');return;}
@@ -2025,7 +2025,7 @@ async function broadcastComposer(list){
       <input type="checkbox" value="${u.id}" ${chosen.has(u.id)?'checked':''}>
       ${avatarHTML(u.avatar,u.name,u.online)}
       <span><b>${esc(u.name)}</b><br><span class="note">${esc(u.sub)}</span></span></label>`).join('')
-      :'<p class="note">No other people on ChatApp yet. Ask friends to join, then add them by phone number.</p>'}</div>
+      :'<p class="note">No other people on MuChat yet. Ask friends to join, then add them by phone number.</p>'}</div>
     <textarea id="bcMessage" rows="3" placeholder="Write your broadcast message..." maxlength="4000"></textarea>
     <button class="primary" id="bcSend" style="margin-bottom:10px">Send broadcast</button>
     ${list?'<button class="primary" id="bcSave" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Save list only</button>':''}
@@ -2095,7 +2095,7 @@ function settingsScreen(){
       <button class="iconbtn" id="setBack" aria-label="Back">${svgIcon('<path d="M19 12H5m6-7-7 7 7 7"/>')}</button>
       <span class="spacer"></span>
       <button class="iconbtn" id="setSearchBtn" aria-label="Search settings">${SEARCH_ICON}</button>
-      <button class="iconbtn" id="setQrBtn" aria-label="My ChatApp code">${QR_ICON}</button>
+      <button class="iconbtn" id="setQrBtn" aria-label="My MuChat code">${QR_ICON}</button>
       <button class="iconbtn" id="setEditBtn" aria-label="Edit profile">${PENCIL_ICON}</button>
     </div>
     <button class="set-about-bubble" id="setAboutBubble" aria-label="Edit your About">
@@ -2111,7 +2111,7 @@ function settingsScreen(){
   <div class="set-search hidden" id="setSearchWrap">${SEARCH_ICON}
     <input id="setSearch" placeholder="Search settings"></div>
   ${row('setDevices',svgIcon('<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M7 19h6M10 15v4M19 9h2v10h-2"/>'),
-    'Linked devices','Use ChatApp on other devices')}
+    'Linked devices','Use MuChat on other devices')}
   ${row('setAccount',svgIcon('<circle cx="9" cy="14" r="5"/><path d="m12.5 10.5 8-8M17 5l3 3M14.5 7.5l2.5 2.5"/>'),
     'Account','Security notifications, change number')}
   ${row('setPrivacy',svgIcon('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
@@ -2122,9 +2122,9 @@ function settingsScreen(){
     'Notifications','Message, group and call notifications')}
   ${row('setStarred',STAR_ICON,'Starred messages','Messages you starred')}
   ${row('setInstall',svgIcon('<path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/>'),
-    'Install app','Add ChatApp to your home screen')}
+    'Install app','Add MuChat to your home screen')}
   ${row('setHelp',svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17.5v.5"/>'),
-    'Help','How ChatApp works')}
+    'Help','How MuChat works')}
   ${row('setLogout',svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>'),
     'Sign out / Use another account','You will type your username/phone and password again','danger')}
   <div style="height:26px"></div>`;
@@ -2159,7 +2159,7 @@ function accountSheet(){
   sheet(`<h2>Account</h2>
   <p class="note" style="margin-bottom:14px">Security notifications, change number, password and your favorite question.</p>
   <div class="field"><label>Change number</label><div id="accPhoneWrap"></div>
-    <div class="hint">One phone number is for one ChatApp account only. People who have your new number can add and chat you by it.</div></div>
+    <div class="hint">One phone number is for one MuChat account only. People who have your new number can add and chat you by it.</div></div>
   <button class="primary" id="accSaveNumber" style="margin-bottom:14px">Save new number</button>
   <button class="actionbtn" id="accSecurity">${svgIcon('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9.5 12 2 2 3.5-4"/>')}Security notifications</button>
   <button class="actionbtn" id="accFavorite">${svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')}${me.has_security_question?'Change favorite question':'Set favorite color/food question'}</button>
@@ -2176,7 +2176,7 @@ function accountSheet(){
       toast('Phone number saved.');backToSettingsOrProfile();
     }catch(e){toast(e.message);}};
   $('#accSecurity').onclick=()=>{sheet(`<h2>Security notifications</h2>
-    <p class="note" style="margin-bottom:14px">🔒 1-on-1 chats are end-to-end encrypted. Open a 1-on-1 chat, tap the person's name, then <b>Verify encryption</b> to compare safety numbers. ChatApp warns you in the chat if a person's encryption key changes.<br><br>Groups, channels and status are not end-to-end encrypted yet.</p>
+    <p class="note" style="margin-bottom:14px">🔒 1-on-1 chats are end-to-end encrypted. Open a 1-on-1 chat, tap the person's name, then <b>Verify encryption</b> to compare safety numbers. MuChat warns you in the chat if a person's encryption key changes.<br><br>Groups, channels and status are not end-to-end encrypted yet.</p>
     <button class="primary" id="secNotifClose">Done</button>`);
     $('#secNotifClose').onclick=accountSheet;};
   $('#accFavorite').onclick=securityQuestionSheet;
@@ -2186,8 +2186,8 @@ function notificationsSheet(){
   const perm=('Notification' in window)?Notification.permission:'unsupported';
   const on=storedGet('chatapp_notifications')!=='off';
   sheet(`<h2>Notifications</h2>
-  <p class="note" style="margin-bottom:14px">ChatApp rings and vibrates for calls while the app is open.
-  If ChatApp is fully closed, calls and messages show when you open it again (push notifications are not added yet).</p>
+  <p class="note" style="margin-bottom:14px">MuChat rings and vibrates for calls while the app is open.
+  If MuChat is fully closed, calls and messages show when you open it again (push notifications are not added yet).</p>
   <label class="saved-check"><input type="checkbox" id="notifOn" ${on?'checked':''}>
     <span><b>Call ringing and vibration</b><br>
     <span class="note">Ring and vibrate when someone calls you.</span></span></label>
@@ -2207,8 +2207,8 @@ function helpSheet(){
   • Tap the green <b>+</b> button to select a contact. Add people by <b>phone number</b> — username is optional.<br>
   • One phone number creates one account only. You sign in once and stay signed in.<br>
   • Forgot password? Answer your favorite color/food question. No code.<br>
-  • ChatApp works online only: without data you can enter and read, but you cannot send.<br>
-  • Voice/video calls and group calls (up to 5 people) work with people in other countries. Everyone needs data and ChatApp open.<br>
+  • MuChat works online only: without data you can enter and read, but you cannot send.<br>
+  • Voice/video calls and group calls (up to 5 people) work with people in other countries. Everyone needs data and MuChat open.<br>
   • Tap your picture in Settings to change it. Tap the About bubble to write what you are up to.</p>
   <button class="primary" id="helpInstall" style="margin-bottom:10px">Install app</button>
   <button class="primary" id="helpClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
@@ -2766,24 +2766,24 @@ async function startChatWith(userId){
   try{const d=await api('/api/conversations',{method:'POST',body:{user_id:userId}});
   $('#selectContact').classList.add('hidden');$('#newContact').classList.add('hidden');closeSheet();
   await refresh(false);openConv(d.conversation.id);}catch(e){toast(e.message);}}
-async function inviteToChatApp(contact){const name=contact?contact.name:'';
-  const text=`Hi${name?' '+name:''}, join me on ChatApp so we can chat from any country: ${CHATAPP_LINK}`+
+async function inviteToMuChat(contact){const name=contact?contact.name:'';
+  const text=`Hi${name?' '+name:''}, join me on MuChat so we can chat from any country: ${MUCHAT_LINK}`+
     (contact&&contact.phone?` Sign up with this same phone number (${contact.phone}) and we can chat straight away.`:'')+
     (me&&me.username?` My username is @${me.username}.`:'');
-  try{if(navigator.share){await navigator.share({title:'ChatApp',text,url:CHATAPP_LINK});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{if(navigator.share){await navigator.share({title:'MuChat',text,url:MUCHAT_LINK});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(text);toast('Invite copied. Paste it to send to them.');}
-  catch(e){sheet(`<h2>Invite to ChatApp</h2><p class="note" style="margin-bottom:12px">Send them this link. They must join ChatApp with the same phone number you saved${contact&&contact.phone?' ('+esc(contact.phone)+')':''} — then this contact connects automatically and you can chat and call them.</p>
-    <p style="word-break:break-all;margin-bottom:16px"><b>${CHATAPP_LINK}</b></p>
+  catch(e){sheet(`<h2>Invite to MuChat</h2><p class="note" style="margin-bottom:12px">Send them this link. They must join MuChat with the same phone number you saved${contact&&contact.phone?' ('+esc(contact.phone)+')':''} — then this contact connects automatically and you can chat and call them.</p>
+    <p style="word-break:break-all;margin-bottom:16px"><b>${MUCHAT_LINK}</b></p>
     <button class="primary" id="invClose">Done</button>`);$('#invClose').onclick=closeSheet;}}
-function myCodeSheet(){sheet(`<h2>My ChatApp code</h2>
+function myCodeSheet(){sheet(`<h2>My MuChat code</h2>
   <div style="text-align:center;padding:8px 0 4px">${avatarHTML(me.avatar_url,me.display_name)}
   <h2 style="margin:12px 0 2px">${esc(me.display_name)}</h2>
   <p class="note">@${esc(me.username)}${me.phone?' · '+esc(me.phone):''}</p></div>
-  <p class="note" style="margin:14px 0">Friends can add you in ChatApp with your phone number or username, or open this link:</p>
-  <p style="word-break:break-all;margin-bottom:16px"><b>${CHATAPP_LINK}</b></p>
+  <p class="note" style="margin:14px 0">Friends can add you in MuChat with your phone number or username, or open this link:</p>
+  <p style="word-break:break-all;margin-bottom:16px"><b>${MUCHAT_LINK}</b></p>
   <button class="primary" id="codeShare" style="margin-bottom:10px">Share invite</button>
   <button class="primary" id="codeClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
-  $('#codeShare').onclick=()=>inviteToChatApp(null);
+  $('#codeShare').onclick=()=>inviteToMuChat(null);
   $('#codeClose').onclick=closeSheet;}
 async function openSelectContact(){closeSheet();
   $('#selectContact').classList.remove('hidden');
@@ -2801,8 +2801,8 @@ function renderSelectContact(q){
   const linkedIds=new Set(contactsCache.filter(c=>c.linked_user_id).map(c=>c.linked_user_id));
   const saved=contactsCache.map(c=>({kind:'contact',contact:c,
     name:c.name,sub:c.on_chatapp?((c.profile&&c.profile.about)
-        ||(c.phone?c.phone+' · On ChatApp':'@'+(c.profile?c.profile.username:c.username)))
-      :(c.phone||('@'+c.username))+' · not on ChatApp yet',
+        ||(c.phone?c.phone+' · On MuChat':'@'+(c.profile?c.profile.username:c.username)))
+      :(c.phone||('@'+c.username))+' · not on MuChat yet',
     avatar:c.profile?c.profile.avatar_url:'',online:c.profile?c.profile.online:false}));
   const others=usersCache.filter(u=>!linkedIds.has(u.id)).map(u=>({kind:'user',user:u,
     name:u.display_name,sub:u.about||('@'+u.username),avatar:u.avatar_url,online:u.online}));
@@ -2820,10 +2820,10 @@ function renderSelectContact(q){
   $('#scBody').innerHTML=`
     <div class="cs-search hidden" id="scSearchWrap">${SEARCH_ICON}<input id="scSearch" placeholder="Search contacts" value="${esc(q)}"></div>
     ${act('scNewGroup',svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5M17 8v6M14 11h6"/>'),'New group')}
-    ${act('scNewContact',svgIcon('<circle cx="10" cy="8.5" r="3.2"/><path d="M4.5 19.5c.6-3 2.7-4.5 5.5-4.5 1.2 0 2.3.3 3.2.9M17.5 14v6M14.5 17h6"/>'),'New contact',`<span class="qr" data-my-code="1" role="button" aria-label="My ChatApp code">${QR_ICON}</span>`)}
+    ${act('scNewContact',svgIcon('<circle cx="10" cy="8.5" r="3.2"/><path d="M4.5 19.5c.6-3 2.7-4.5 5.5-4.5 1.2 0 2.3.3 3.2.9M17.5 14v6M14.5 17h6"/>'),'New contact',`<span class="qr" data-my-code="1" role="button" aria-label="My MuChat code">${QR_ICON}</span>`)}
     ${act('scNewCommunity',svgIcon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/>'),'New community')}
     ${act('scNewEvent',svgIcon('<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),'New event')}
-    <div class="cs-label">Contacts on ChatApp</div>
+    <div class="cs-label">Contacts on MuChat</div>
     <button class="cs-row" id="scSelf">${avatarHTML(me.avatar_url,me.display_name,true)}
       <span class="mid"><span class="name">${esc(me.display_name)} (You)</span>
       <span class="last" style="display:block">Message yourself</span></span></button>
@@ -2851,7 +2851,7 @@ function renderSelectContact(q){
       timer=setTimeout(()=>{longPressed=true;if(x.kind==='contact')contactActions(x.contact);},550);});
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
     el.onclick=e=>{if(longPressed)return;
-      if(e.target.closest('[data-invite]')){inviteToChatApp(x.contact);return;}
+      if(e.target.closest('[data-invite]')){inviteToMuChat(x.contact);return;}
       const targetId=x.kind==='user'?x.user.id:(x.contact.on_chatapp?x.contact.linked_user_id:null);
       const actEl=e.target.closest('[data-contact-action]');
       if(actEl&&targetId){const action=actEl.dataset.contactAction;
@@ -2869,11 +2869,11 @@ $('#scSearchBtn').onclick=()=>{const w=$('#scSearchWrap');
   if(w){w.classList.toggle('hidden');if(!w.classList.contains('hidden'))$('#scSearch').focus();}};
 $('#scMenuBtn').onclick=profileSheet;
 function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
-  <p class="note" style="margin-bottom:10px">${c.on_chatapp?'On ChatApp · @'+esc(c.profile?c.profile.username:c.username):'Not on ChatApp yet'}${c.phone?' · '+esc(c.phone):''}</p>
+  <p class="note" style="margin-bottom:10px">${c.on_chatapp?'On MuChat · @'+esc(c.profile?c.profile.username:c.username):'Not on MuChat yet'}${c.phone?' · '+esc(c.phone):''}</p>
   ${c.on_chatapp?`<button class="actionbtn" id="ctChat">${svgIcon('<path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/>')}Chat</button>
   <button class="actionbtn" id="ctCall">${svgIcon('<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/>')}Voice call</button>
   <button class="actionbtn" id="ctVideoCall">${svgIcon('<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>')}Video call</button>`
-  :`<button class="actionbtn" id="ctInvite">${svgIcon('<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/>')}Invite to ChatApp</button>`}
+  :`<button class="actionbtn" id="ctInvite">${svgIcon('<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3Z"/>')}Invite to MuChat</button>`}
   <button class="actionbtn" id="ctEdit">${svgIcon('<path d="M4 20h4.5L20 8.5a2.1 2.1 0 0 0-3-3L5.5 17 4 20Z"/>')}Edit contact</button>
   <button class="actionbtn danger" id="ctDelete">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Delete contact</button>
   <button class="actionbtn" id="ctCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
@@ -2882,7 +2882,7 @@ function contactActions(c){sheet(`<h2>${esc(c.name)}</h2>
     startCallTo(c.linked_user_id,c.name,c.profile?c.profile.avatar_url:'','voice');
   const vcall=$('#ctVideoCall');if(vcall)vcall.onclick=()=>
     startCallTo(c.linked_user_id,c.name,c.profile?c.profile.avatar_url:'','video');
-  const inv=$('#ctInvite');if(inv)inv.onclick=()=>inviteToChatApp(c);
+  const inv=$('#ctInvite');if(inv)inv.onclick=()=>inviteToMuChat(c);
   $('#ctEdit').onclick=()=>{if(!requireOnline('edit this contact'))return;closeSheet();openNewContact(c);};
   $('#ctCancel').onclick=closeSheet;
   $('#ctDelete').onclick=async()=>{if(!requireOnline('delete this contact'))return;
@@ -2927,7 +2927,7 @@ $('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;con
       :await api('/api/contacts',{method:'POST',body});
     const c=d.contact;$('#newContact').classList.add('hidden');
     if(c.on_chatapp){sheet(`<h2>${esc(c.name)} saved</h2>
-      <p class="note" style="margin-bottom:16px">${esc(c.name)} is on ChatApp${c.phone?' with that phone number':''}. You can chat and call now — no username needed.</p>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is on MuChat${c.phone?' with that phone number':''}. You can chat and call now — no username needed.</p>
       <button class="primary" id="ncChatNow" style="margin-bottom:10px">Chat now</button>
       <button class="primary" id="ncCallNow" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Voice call</button>
       <button class="primary" id="ncVideoNow" style="margin-bottom:10px;background:#1f2c34;color:#e9edef">Video call</button>
@@ -2937,10 +2937,10 @@ $('#ncSave').onclick=async()=>{if(!requireOnline('save this contact'))return;con
       $('#ncVideoNow').onclick=()=>startCallTo(c.linked_user_id,c.name,c.profile?c.profile.avatar_url:'','video');
       $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
     else{sheet(`<h2>${esc(c.name)} saved</h2>
-      <p class="note" style="margin-bottom:16px">${esc(c.name)} is not on ChatApp yet, so you cannot chat here until they join. Invite them with the ChatApp link — they must sign up with the same phone number you saved${c.phone?' ('+esc(c.phone)+')':''}, then this contact will connect automatically and you can chat and call them.</p>
-      <button class="primary" id="ncInvite" style="margin-bottom:10px">Invite to ChatApp</button>
+      <p class="note" style="margin-bottom:16px">${esc(c.name)} is not on MuChat yet, so you cannot chat here until they join. Invite them with the MuChat link — they must sign up with the same phone number you saved${c.phone?' ('+esc(c.phone)+')':''}, then this contact will connect automatically and you can chat and call them.</p>
+      <button class="primary" id="ncInvite" style="margin-bottom:10px">Invite to MuChat</button>
       <button class="primary" id="ncDone" style="background:#1f2c34;color:#e9edef">Done</button>`);
-      $('#ncInvite').onclick=()=>inviteToChatApp(c);
+      $('#ncInvite').onclick=()=>inviteToMuChat(c);
       $('#ncDone').onclick=()=>{closeSheet();openSelectContact();};}
   }catch(e){toast(e.message);}};
 function eventComposer(){if(!requireOnline('create an event'))return;sheet(`<h2>New event</h2>
@@ -2958,7 +2958,7 @@ function eventComposer(){if(!requireOnline('create an event'))return;sheet(`<h2>
 
 
 /* ---------- Version 2 Part 1: voice + video calls (1-on-1 WebRTC) ----------
-Signaling (offer/answer/ICE) goes through the ChatApp server by polling;
+Signaling (offer/answer/ICE) goes through the MuChat server by polling;
 the voice/video itself flows directly between the two phones, so people
 in other countries can call each other. STUN helps phones find each
 other; some networks also need a TURN relay (server env vars) — without
@@ -2975,7 +2975,7 @@ function callFmtDur(sec){sec=Math.max(0,Math.round(sec||0));
   return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
 function callMediaError(e,type){
   if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))
-    return 'ChatApp needs your '+(type==='video'?'microphone and camera':'microphone')+
+    return 'MuChat needs your '+(type==='video'?'microphone and camera':'microphone')+
       ' for this call. Allow it in your browser settings, then try again.';
   if(e&&e.name==='NotFoundError')
     return 'No '+(type==='video'?'camera/microphone':'microphone')+' was found on this phone.';
@@ -3011,7 +3011,7 @@ function stopRinging(){clearInterval(ringTimer);ringTimer=null;
   clearInterval(vibrateTimer);vibrateTimer=null;
   if(navigator.vibrate){try{navigator.vibrate(0);}catch(e){}}}
 function showCallScreen(peerName,peerAvatar,statusText,incoming){
-  $('#callPeerName').textContent=peerName||'ChatApp call';
+  $('#callPeerName').textContent=peerName||'MuChat call';
   $('#callPeerAvatar').innerHTML=avatarHTML(peerAvatar||'',peerName||'?');
   $('#callStatusText').textContent=statusText||'';
   $('#callTimer').textContent='';
@@ -3020,7 +3020,7 @@ function showCallScreen(peerName,peerAvatar,statusText,incoming){
   $('#callGrid').classList.add('hidden');$('#callGrid').innerHTML='';
   document.querySelector('.call-spacer').classList.remove('hidden');
   document.querySelector('.call-top').style.paddingRight='90px';
-  $('#callFootnote').textContent='Calls need good data on both phones. People in other countries can call you on ChatApp too.';
+  $('#callFootnote').textContent='Calls need good data on both phones. People in other countries can call you on MuChat too.';
   $('#callIncomingControls').classList.toggle('hidden',!incoming);
   $('#callInControls').classList.toggle('hidden',!!incoming);
   $('#callScreen').classList.remove('hidden');}
@@ -3155,7 +3155,7 @@ async function startCallTo(userId,peerName,peerAvatar,type){
   let stream;
   try{stream=await getCallStream(type,'user');}
   catch(e){toast(callMediaError(e,type));return;}
-  const st={id:null,type,direction:'outgoing',peerId:userId,peerName:peerName||'ChatApp user',
+  const st={id:null,type,direction:'outgoing',peerId:userId,peerName:peerName||'MuChat user',
     peerAvatar:peerAvatar||'',localStream:stream,pc:null,pendingCandidates:[],
     seenCandidates:new Set(),remoteSet:false,answeredAt:null,muted:false,camOff:false,
     speaker:false,facing:'user',polling:false,flushing:false};
@@ -3182,10 +3182,10 @@ async function startCallTo(userId,peerName,peerAvatar,type){
     if(callState===st)cleanupCall(e.message||'Could not start the call.');}}
 function showIncomingCall(call){
   incomingCall=call;
-  const name=call.profile?call.profile.display_name:'ChatApp user';
+  const name=call.profile?call.profile.display_name:'MuChat user';
   const avatar=call.profile?call.profile.avatar_url:'';
   showCallScreen(name,avatar,
-    'ChatApp '+(call.type==='video'?'video':'voice')+' call',true);
+    'MuChat '+(call.type==='video'?'video':'voice')+' call',true);
   startRinging(true);}
 async function pollIncomingCall(){
   if(!token||!me||!me.id||incomingCall||!isOnline())return;
@@ -3210,7 +3210,7 @@ async function acceptIncomingCall(){
     try{await api(`/api/calls/${call.id}/reject`,{method:'POST'});}catch(_){}
     cleanupCall();return;}
   const st={id:call.id,type:call.type,direction:'incoming',
-    peerId:call.caller_id,peerName:call.profile?call.profile.display_name:'ChatApp user',
+    peerId:call.caller_id,peerName:call.profile?call.profile.display_name:'MuChat user',
     peerAvatar:call.profile?call.profile.avatar_url:'',localStream:stream,pc:null,
     pendingCandidates:[],seenCandidates:new Set(),remoteSet:false,answeredAt:null,
     muted:false,camOff:false,speaker:false,facing:'user',polling:false,flushing:false};
@@ -3316,7 +3316,7 @@ function showGroupCallScreen(st,statusText){
   $('#callTimer').textContent='';
   $('#callNote').textContent='';
   $('#callFootnote').textContent='Group call: up to '+GROUP_CALL_MAX+
-    ' people. Everyone needs good data and ChatApp open. Group calls use more data than 1-on-1 calls.';
+    ' people. Everyone needs good data and MuChat open. Group calls use more data than 1-on-1 calls.';
   $('#callRemoteVideo').srcObject=null;
   $('#callLocalVideo').classList.add('hidden');
   $('#callGrid').classList.remove('hidden');
@@ -3344,7 +3344,7 @@ function renderGroupTiles(st){
   for(const part of shown){
     const uid=part.user_id,isSelf=me&&uid===me.id;
     const prof=part.profile||{};
-    const name=isSelf?'You':(prof.display_name||'ChatApp user');
+    const name=isSelf?'You':(prof.display_name||'MuChat user');
     let tile=st.tiles.get(uid);
     if(!tile){
       tile=document.createElement('div');
@@ -3566,7 +3566,7 @@ function startGroupCallFromConv(c,type){
 function groupCallSheet(c){
   const others=(c.members||[]).filter(m=>!me||m.id!==me.id);
   sheet(`<h2>Group call — ${esc(c.title)}</h2>
-  <p class="note" style="margin-bottom:14px">${others.length+1} people in this group. A group call can have ${GROUP_CALL_MAX} people at most, including you${others.length+1>GROUP_CALL_MAX?', so you will choose who to call':''}. Everyone needs data and ChatApp open.</p>
+  <p class="note" style="margin-bottom:14px">${others.length+1} people in this group. A group call can have ${GROUP_CALL_MAX} people at most, including you${others.length+1>GROUP_CALL_MAX?', so you will choose who to call':''}. Everyone needs data and MuChat open.</p>
   <button class="actionbtn" id="gcVoiceBtn">${PHONE_ICON}Group voice call</button>
   <button class="actionbtn" id="gcVideoBtn">${VIDEO_ICON}Group video call</button>
   <button class="actionbtn" id="gcClose">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>`);
@@ -3578,7 +3578,7 @@ async function groupCallPicker(opts){
   if(!requireOnline('make a group call'))return;
   const fixedType=opts.type==='video'?'video':opts.type==='voice'?'voice':null;
   sheet(`<h2>New group call</h2>
-    <p class="note" style="margin-bottom:10px">Choose up to ${GROUP_CALL_MAX-1} people (${GROUP_CALL_MAX} in the call including you), then start the call. People in any country on ChatApp can join.</p>
+    <p class="note" style="margin-bottom:10px">Choose up to ${GROUP_CALL_MAX-1} people (${GROUP_CALL_MAX} in the call including you), then start the call. People in any country on MuChat can join.</p>
     <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="gcQ" placeholder="Search username or name"></div>
     <div id="gcResults"><p class="note">Loading…</p></div>
     <p class="note" id="gcCount" style="margin:10px 0">0 chosen</p>
@@ -3604,7 +3604,7 @@ async function groupCallPicker(opts){
         <span class="mid"><span class="name">${esc(u.display_name)}</span>
         <span class="sub" style="display:block;color:#aebac1;font-size:13px">${esc(u.about||('@'+u.username))}${u.online?' · online':''}</span></span>
       </label>`).join('')
-      :'<p class="note">No person found. Ask them to join ChatApp, then add them by phone number or username.</p>';
+      :'<p class="note">No person found. Ask them to join MuChat, then add them by phone number or username.</p>';
     out.querySelectorAll('[data-gc-user]').forEach(box=>{
       box.onchange=()=>{
         const u=users.find(x=>x.id===box.dataset.gcUser);
@@ -3646,7 +3646,7 @@ async function joinGroupCall(call,existingStream,keepSettings){
 function showIncomingGroupCall(call){
   incomingCall=call;
   const parts=(call.participants||[]).filter(x=>['ringing','joined'].includes(x.status));
-  const host=call.profile?call.profile.display_name:'ChatApp user';
+  const host=call.profile?call.profile.display_name:'MuChat user';
   showCallScreen(groupCallTitle(call),'',
     'Group '+(call.type==='video'?'video':'voice')+' call · '+host+' is calling',true);
   $('#callPeerAvatar').innerHTML='<div class="avatar-stack">'
@@ -3654,7 +3654,7 @@ function showIncomingGroupCall(call){
       x.profile?x.profile.avatar_url:'',
       x.profile?x.profile.display_name:'?')).join('')+'</div>';
   $('#callCount').textContent=parts.length+' people · max '+GROUP_CALL_MAX;
-  $('#callFootnote').textContent='Group call: everyone needs good data and ChatApp open. Group calls use more data than 1-on-1 calls.';
+  $('#callFootnote').textContent='Group call: everyone needs good data and MuChat open. Group calls use more data than 1-on-1 calls.';
   startRinging(true);}
 async function declineGroupCall(call){
   stopRinging();
@@ -3724,7 +3724,7 @@ async function inviteToCurrentCall(person){
 function groupInviteDuringCallSheet(call){
   if(groupInviteDuringCall&&groupInviteDuringCall.id===call.id)return;
   groupInviteDuringCall=call;
-  const host=call.profile?call.profile.display_name:'ChatApp user';
+  const host=call.profile?call.profile.display_name:'MuChat user';
   sheet(`<h2>Group call invite</h2>
   <p class="note" style="margin-bottom:14px">${esc(host)} is adding people to this call. Join the group ${call.type==='video'?'video':'voice'} call (up to ${GROUP_CALL_MAX} people)?</p>
   <button class="primary" id="giJoin" style="margin-bottom:10px">Join group call</button>
@@ -3773,7 +3773,7 @@ async function renderCalls(v){
     else calls=cacheGet('calls')||callHistoryCache;
   }catch(e){calls=cacheGet('calls')||callHistoryCache;}
   const rows=calls.map((c,i)=>{
-    const name=c.is_group?(c.title||'Group call'):(c.profile?c.profile.display_name:'ChatApp user');
+    const name=c.is_group?(c.title||'Group call'):(c.profile?c.profile.display_name:'MuChat user');
     const avatar=c.profile?c.profile.avatar_url:'';
     const st=callStatusLabel(c);
     const people=c.is_group?' · '+((c.participants||[]).map(x=>x.profile?x.profile.display_name:'').filter(Boolean).join(', ')):'';
@@ -3782,7 +3782,7 @@ async function renderCalls(v){
       <span class="last" style="display:block"><span class="call-dir ${st.cls}">${st.arrow}</span>${esc(st.label)}${esc(people)} · ${esc(fmtTime(c.started_at))}</span></span>
       <span class="call-type-ic" data-call-type-btn="${c.type}" role="button" aria-label="${c.type==='video'?'Video':'Voice'} call ${esc(name)}">${c.type==='video'?VIDEO_ICON:PHONE_ICON}</span>
     </button>`;}).join('');
-  v.innerHTML=`<div class="calls-head-note">Voice and video calls on ChatApp — 1-on-1 or group calls with up to ${GROUP_CALL_MAX} people, including people in other countries. Everyone needs data and ChatApp open. If ChatApp was fully closed, a call shows here as <b>Missed</b>.</div>
+  v.innerHTML=`<div class="calls-head-note">Voice and video calls on MuChat — 1-on-1 or group calls with up to ${GROUP_CALL_MAX} people, including people in other countries. Everyone needs data and MuChat open. If MuChat was fully closed, a call shows here as <b>Missed</b>.</div>
     <button class="actionbtn" id="newGroupCallBtn" style="margin:6px 14px;width:calc(100% - 28px)">${PHONE_ICON}New group call (up to ${GROUP_CALL_MAX} people)</button>`
     +(rows||`<div class="empty"><b>No calls yet</b><br>Tap the green call button to call someone, or open a chat and tap the phone/video icon.</div>`)
     +`<button class="call-fab" id="newCallBtn" aria-label="New call">${PHONE_ICON}</button>`;
@@ -3797,7 +3797,7 @@ async function renderCalls(v){
         conversationId:c.conversation_id||null,participantIds:ids});
       else toast('There is nobody else from that group call to call.');
       return;}
-    const name=c.profile?c.profile.display_name:'ChatApp user';
+    const name=c.profile?c.profile.display_name:'MuChat user';
     const avatar=c.profile?c.profile.avatar_url:'';
     startCallTo(c.other_user_id,name,avatar,type);});
   $('#newCallBtn').onclick=newCallSheet;
@@ -3805,7 +3805,7 @@ async function renderCalls(v){
 async function newCallSheet(){
   if(!requireOnline('make a call'))return;
   sheet(`<h2>New call</h2>
-    <p class="note" style="margin-bottom:10px">Choose a person, then tap voice or video. People in any country on ChatApp can be called.</p>
+    <p class="note" style="margin-bottom:10px">Choose a person, then tap voice or video. People in any country on MuChat can be called.</p>
     <button class="actionbtn" id="ncGroupCall">${PHONE_ICON}New group call (up to ${GROUP_CALL_MAX} people)</button>
     <div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="ncCallQ" placeholder="Search username or name"></div>
     <div id="ncCallResults"><p class="note">Loading…</p></div>`);
@@ -3819,7 +3819,7 @@ async function newCallSheet(){
         <button class="nc-call-ic" data-nc-voice="${i}" aria-label="Voice call ${esc(u.display_name)}">${PHONE_ICON}</button>
         <button class="nc-call-ic" data-nc-video="${i}" aria-label="Video call ${esc(u.display_name)}">${VIDEO_ICON}</button>
       </div>`).join('')
-        :'<p class="note">No person found. Ask them to join ChatApp, then add them by phone number or username.</p>';
+        :'<p class="note">No person found. Ask them to join MuChat, then add them by phone number or username.</p>';
       out.querySelectorAll('[data-nc-voice]').forEach(b=>b.onclick=()=>{
         const u=users[Number(b.dataset.ncVoice)];
         startCallTo(u.id,u.display_name,u.avatar_url,'voice');});
@@ -3854,7 +3854,7 @@ and this phone stays signed in unless Sign out. */
   }catch(e){
     if(e.status===401){/* api() already cleared session + showed sign-in */return;}
     if((e.network||e.offline||!isOnline())&&me&&me.id){enterApp();return;}
-    showAuth('Please sign in to your old ChatApp account.');}
+    showAuth('Please sign in to your old MuChat account.');}
 })();
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;

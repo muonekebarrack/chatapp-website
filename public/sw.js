@@ -1,6 +1,6 @@
-const CACHE='chatapp-v27-any-picture';
+const CACHE='muchat-v28-muchat';
 const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png'];
-/* v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
+/* v28: renamed ChatApp -> MuChat (same live link, sessions and data unchanged). v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
 the primary Google/OG image only. v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
 login); normal link keeps sign-in-once. v24: sign-in to the old account
 is the default first screen;
@@ -14,7 +14,7 @@ function isCompleteShell(txt){
   if(!/<\/html>\s*$/.test(txt))return false;
   if(txt.indexOf('id="app"')<0)return false;
   if(txt.indexOf('src="/app.js"')<0)return false;
-  if(txt.indexOf('Sign in to your old ChatApp account')<0)return false;
+  if(txt.indexOf('Sign in to your old MuChat account')<0)return false;
   if(txt.indexOf('favicon-48.png')<0)return false;
   if(txt.indexOf('id="critical"')<0)return false;
   const opens=(txt.match(/<script[\s>]/g)||[]).length;
@@ -117,10 +117,10 @@ self.addEventListener('fetch',e=>{
       if(isShell)return shellResponse(
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'+
         '<meta name="viewport" content="width=device-width,initial-scale=1">'+
-        '<title>ChatApp</title></head><body style="font-family:sans-serif;'+
+        '<title>MuChat</title></head><body style="font-family:sans-serif;'+
         'background:#0b141a;color:#e9edef;text-align:center;padding:48px 24px">'+
-        '<h1>ChatApp</h1><p>No internet connection. Turn on your data, '+
-        'then open ChatApp again.</p></body></html>');
+        '<h1>MuChat</h1><p>No internet connection. Turn on your data, '+
+        'then open MuChat again.</p></body></html>');
       throw err;
     }
   })());
