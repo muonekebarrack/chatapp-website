@@ -23,6 +23,31 @@ function saveSession(){try{localStorage.setItem(TOKEN_KEY,token);
 function clearSession(){token='';me=null;
   try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(PROFILE_KEY);}catch(e){}
   document.documentElement.classList.remove('has-session');}
+/* Hidden means hidden even if CSS fails: keep the [hidden] attribute in
+sync with the .hidden class everywhere, including sheets built later. */
+function syncHiddenAttr(el){
+  if(el&&el.classList)el.hidden=el.classList.contains('hidden');}
+function syncHiddenTree(root){
+  if(!root||!root.querySelectorAll)return;
+  syncHiddenAttr(root);
+  root.querySelectorAll('.hidden,[hidden]').forEach(syncHiddenAttr);}
+syncHiddenTree(document.body);
+if(window.MutationObserver){
+  new MutationObserver(muts=>{
+    for(const m of muts){
+      if(m.type==='attributes')syncHiddenAttr(m.target);
+      else m.addedNodes.forEach(n=>{if(n.nodeType===1)syncHiddenTree(n);});}
+  }).observe(document.body,{subtree:true,childList:true,
+    attributes:true,attributeFilter:['class']});}
+/* Desktop placeholder has inline display:none so it can never show as
+raw writing on a phone; only a wide signed-in screen turns it on. */
+function syncDesktopPlaceholder(){
+  const el=document.getElementById('desktopPlaceholder');if(!el)return;
+  const show=window.innerWidth>=900&&
+    document.documentElement.classList.contains('has-session')&&
+    !document.body.classList.contains('conv-open');
+  el.style.display=show?'flex':'none';}
+window.addEventListener('resize',syncDesktopPlaceholder);
 
 /* ---------- theme: Light / Dark / System (default Dark) ---------- */
 const THEME_KEY='chatapp_theme';
@@ -204,10 +229,7 @@ async function api(path,opts={}){
     throw e;}
   return data;}
 function sessionEnded(){cleanupCall();clearSession();clearInterval(pollTimer);currentConv=null;
-  document.body.classList.remove('conv-open');document.body.classList.add('no-session');
-  $('#main').classList.add('hidden');$('#conv').classList.add('hidden');
-  $('#auth').classList.remove('hidden');closeSheet();
-  toast('Please sign in again.');}
+  showAuth('Please sign in to your old ChatApp account again.');}
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
 function initials(name){return String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';}
 function avatarHTML(url,name,online){return `<div class="avatar">${url?`<img src="${esc(url)}" alt="">`:esc(initials(name))}${online?'<span class="dot"></span>':''}</div>`;}
@@ -684,6 +706,10 @@ $('#toForgot').onclick=()=>{showAuthPart('forgot');
   $('#forgotId').focus();};
 $('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
+  const sub=$('#authSub');
+  if(sub)sub.innerHTML=signup
+    ?'<b>Create your ChatApp account</b><br>Chat, groups, status updates, channels and calls with people in any country.'
+    :'<b>Sign in to your old ChatApp account</b><br>Welcome back. Enter your old username or phone number and password to enter your account — your chats, contacts, status and calls will come back.';
   $('#usernameLabel').textContent=signup?'Username':'Username or phone number';
   $('#username').placeholder=signup?'choose a username, e.g. yourname_1':'username, @username or 0803 123 4567';
   $('#username').maxLength=signup?24:32;
@@ -710,7 +736,24 @@ async function copyText(text,okMsg){
     ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
     ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Copied.');}
   catch(e){toast('Copy it by hand: '+text);}}
+/* First screen with no valid session is always sign-in to the old
+account. Create account stays secondary below the form. */
+function showAuth(msg){
+  document.documentElement.classList.remove('has-session');
+  document.body.classList.remove('conv-open');
+  document.body.classList.add('no-session');
+  for(const id of['#main','#conv','#selectContact','#newContact',
+    '#statusAdd','#statusEditor','#statusViewer','#callScreen',
+    '#settingsScreen','#aboutScreen']){
+    const el=$(id);if(el)el.classList.add('hidden');}
+  closeSheet();syncDesktopPlaceholder();
+  setAuthMode(false);
+  $('#auth').classList.remove('hidden');
+  updateNetUI();
+  if(msg)showAuthError(msg);}
 function finishAuth(data){
+  if(!data||!data.token||!data.profile||!data.profile.id)
+    throw new Error('Sign-in did not finish. Please sign in to your old account again.');
   token=data.token;me=data.profile;saveSession();
   document.documentElement.classList.add('has-session');enterApp();}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
@@ -759,8 +802,11 @@ $('#forgotForm').onsubmit=async e=>{e.preventDefault();
     toast('Password changed. You stay signed in on this phone.');
     finishAuth(data);
   }catch(err){fail(err.message);}};
-async function enterApp(){$('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
-  document.body.classList.remove('no-session');
+async function enterApp(){
+  if(!token||!me||!me.id){showAuth();return;} // never enter without a valid session
+  document.documentElement.classList.add('has-session');
+  $('#auth').classList.add('hidden');$('#main').classList.remove('hidden');updateHeaderAvatar();
+  document.body.classList.remove('no-session');syncDesktopPlaceholder();
   ensureE2E(); // make this device's encryption key + upload public key
   if(me&&me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
   loadCachedConversations();
@@ -777,6 +823,7 @@ function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(async()=>
 /* ---------- tabs / lists ---------- */
 function setTab(t){tab=t;showArchived=false;currentConv=null;currentConvObj=null;
   document.body.classList.remove('conv-open');$('#conv').classList.add('hidden');
+  syncDesktopPlaceholder();
   document.body.dataset.tab=t;
   const title=document.querySelector('header.top h1');
   if(title)title.textContent=t==='updates'?'Updates':t==='communities'?'Communities':t==='calls'?'Calls':'ChatApp';
@@ -2107,15 +2154,14 @@ async function logout(){ // explicit Sign out: end session on server + this phon
   clearSession();clearInterval(pollTimer);currentConv=null;conversations=[];
   try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||k.startsWith('chatapp_draft_'))
     .forEach(k=>localStorage.removeItem(k));}catch(e){}
-  document.body.classList.remove('conv-open');document.body.classList.add('no-session');
-  $('#main').classList.add('hidden');$('#conv').classList.add('hidden');$('#auth').classList.remove('hidden');closeSheet();closeSettings();closeAboutEditor();}
+  showAuth();}
 
 /* ---------- conversation ---------- */
 async function openConv(id){currentConv=id;clearReply();$('#conv').classList.remove('hidden');
-  document.body.classList.add('conv-open');
+  document.body.classList.add('conv-open');syncDesktopPlaceholder();
   restoreDraft();updateNetUI();await loadMessages(true);}
 $('#convBack').onclick=()=>{currentConv=null;currentConvObj=null;clearReply();
-  document.body.classList.remove('conv-open');$('#conv').classList.add('hidden');refresh();};
+  document.body.classList.remove('conv-open');$('#conv').classList.add('hidden');syncDesktopPlaceholder();refresh();};
 function convInfoSheet(){const c=conversations.find(x=>x.id===currentConv);if(!c)return;
   const other=c.other_user_id?(c.members||[]).find(m=>m.id===c.other_user_id):null;
   sheet(`<div class="profile-head">${avatarHTML(c.avatar_url,c.title,c.online)}
@@ -3646,24 +3692,28 @@ async function newCallSheet(){
 
 
 /* ---------- boot: sign in once, stay signed in ---------- */
-if(!token)document.body.classList.add('no-session');
+/* Fresh install / deleted app / Google link with no saved session:
+sign-in to the old account is the first screen, always. A saved token
+is validated with the server before entering; offline, a saved profile
+restores the clean app shell. 401 or a failed profile load shows
+sign-in, never a broken app. After old-account sign-in, profile,
+contacts, chats, status and call history load back from the server,
+and this phone stays signed in unless Sign out. */
 (async()=>{
-  if(!token)return; // no saved session: login screen (first time / after Sign out)
-  if(me){enterApp();} // restored profile: straight into the app, no login flash
-  // Validate/refresh in the background. Offline or server hiccup keeps the
-  // signed-in shell and polling retries; api() clears the session only on
-  // a real 401.
+  if(!token){showAuth();return;}
+  if(!isOnline()){
+    if(me&&me.id){enterApp();return;}
+    showAuth();updateNetUI();return;}
   updateNetUI();
-  try{const d=await api('/api/me');me=d.profile;
+  try{const d=await api('/api/me');
+    if(!d.profile||!d.profile.id)throw new Error('no profile');
+    me=d.profile;
     if(me.theme&&!storedGet(THEME_KEY))applyTheme(me.theme);
-    saveSession();ensureE2E();
-    if($('#main').classList.contains('hidden'))enterApp();
-    else{updateHeaderAvatar();if(tab==='updates')render();}
-  }catch(e){if(!me&&e.status!==401){
-    // Token saved but no cached profile and we are offline: keep the token
-    // and show the app shell; polling/refresh will fill it in when data
-    // returns instead of demanding login.
-    me={id:'',username:'',display_name:'ChatApp',avatar_url:'',about:''};enterApp();}}
+    saveSession();ensureE2E();enterApp();
+  }catch(e){
+    if(e.status===401){/* api() already cleared session + showed sign-in */return;}
+    if((e.network||e.offline||!isOnline())&&me&&me.id){enterApp();return;}
+    showAuth('Please sign in to your old ChatApp account.');}
 })();
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;

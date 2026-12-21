@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="LjXW59KCDydtYU5ebJuyaXaX1wE1a1exbfYZD2-K0q0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="critical">.hidden,[hidden]{display:none!important}
+html:not(.has-session) #main,html:not(.has-session) #conv,
+html:not(.has-session) #selectContact,html:not(.has-session) #newContact,
+html:not(.has-session) #statusAdd,html:not(.has-session) #statusEditor,
+html:not(.has-session) #statusViewer,html:not(.has-session) #callScreen,
+html:not(.has-session) #settingsScreen,html:not(.has-session) #aboutScreen,
+html:not(.has-session) #desktopPlaceholder{display:none!important}</style>
 <title>ChatApp — Chat, Groups, Status, Voice &amp; Video Calls</title>
 <meta name="description" content="ChatApp is a free messaging app: chat by phone number, groups, broadcast, status updates, channels, voice notes and voice/video calls with people in any country. Install it free from Chrome — no Play Store or Apple Store needed. Created by Muoneke Azubuike Barrack, a Nigerian student, Social Media Manager, AI Video Content Creator and app developer.">
 <meta name="author" content="Muoneke Azubuike Barrack">
@@ -16,12 +23,17 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://chatapp-website-production.up.railway.app/">
 <meta property="og:image" content="https://chatapp-website-production.up.railway.app/assets/icon-512.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="ChatApp app icon">
 <meta property="og:image" content="https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg">
 <meta property="og:image:alt" content="Muoneke Azubuike Barrack, creator and owner of ChatApp">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="ChatApp — Chat, Groups, Status, Voice &amp; Video Calls">
 <meta name="twitter:description" content="Chat by phone number, groups, broadcast, status, channels, voice notes and voice/video calls worldwide. Install free from Chrome.">
 <meta name="twitter:image" content="https://chatapp-website-production.up.railway.app/assets/icon-512.png">
+<meta name="twitter:image:alt" content="ChatApp app icon">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ChatApp",
 "url":"https://chatapp-website-production.up.railway.app/",
@@ -31,30 +43,37 @@
 "applicationCategory":"CommunicationApplication","operatingSystem":"Any (web browser)",
 "browserRequirements":"Requires a modern web browser and internet connection",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
-"image":"https://chatapp-website-production.up.railway.app/assets/icon-512.png"}
+"image":"https://chatapp-website-production.up.railway.app/assets/icon-512.png",
+"logo":"https://chatapp-website-production.up.railway.app/assets/icon-512.png",
+"icon":"https://chatapp-website-production.up.railway.app/assets/icon-512.png"}
 </script>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/assets/favicon.png">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>/* Sign in once: if this phone already has a saved session, show the
-app shell straight away instead of flashing the login screen. The saved
-profile is restored by the main script and validated in the background;
-only a real 401 from the server (or explicit Sign out) clears it. */
-try{if(localStorage.getItem('chatapp_token'))document.documentElement.classList.add('has-session');
-var _tc=localStorage.getItem('chatapp_theme')||'dark';
+<script>/* Sign in once: a saved token alone never opens the app. The sign-in
+screen is the default first screen (fresh install / deleted / Google
+link); the main script validates the saved session with the server (or
+restores the saved profile offline) before entering. After signing in
+to the old account once, this phone stays signed in unless Sign out. */
+try{var _tc=localStorage.getItem('chatapp_theme')||'dark';
 if(['light','dark','system'].indexOf(_tc)<0)_tc='dark';
 document.documentElement.dataset.themeChoice=_tc;
 document.documentElement.dataset.theme=_tc==='system'
   ?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):_tc;
 }catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.themeChoice='dark';}
-/* Self-heal: if a broken/mixed cached copy ever renders raw app code as
-page text (seen on a phone after an update), clear every cache, drop the
-service worker, and reload the clean live copy once. Markers are built by
-concatenation so this guard's own source can never match itself, and code
-inside a real chat message (inside #app) does not trigger it. */
+/* Self-heal: if a broken/mixed cached copy renders raw code, unstyled
+writing, or hidden screens as page text, clear every cache, drop the
+service worker, and reload the clean live copy once. Markers are built
+by concatenation so this guard's own source can never match itself, and
+code inside a real chat message (inside #app) does not trigger it. */
 document.addEventListener('DOMContentLoaded',function(){
   try{
     var bodyText=(document.body&&document.body.innerText)||'';
@@ -63,12 +82,26 @@ document.addEventListener('DOMContentLoaded',function(){
     var m1='boot: sign '+'in once',m2='start'+'CallTo(u.id';
     var leaked=bodyText.indexOf(m1)>-1&&bodyText.indexOf(m2)>-1&&
       !(appText.indexOf(m1)>-1&&appText.indexOf(m2)>-1);
-    if(!leaked){try{sessionStorage.removeItem('chatapp_code_heal');}catch(e){}return;}
+    /* CSS not applied / hidden sheets visible: these screens must be
+    display:none on first load, whatever else is happening. */
+    var brokenCss=false;
+    ['authErr','forgotForm','settingsScreen','aboutScreen','selectContact',
+     'newContact','statusAdd','statusEditor','statusViewer','callScreen']
+    .forEach(function(id){var el=document.getElementById(id);
+      if(el&&window.getComputedStyle&&getComputedStyle(el).display!=='none')
+        brokenCss=true;});
+    /* No valid session entered yet: the app screens must not show. */
+    if(!document.documentElement.classList.contains('has-session')){
+      var main=document.getElementById('main');
+      if(main&&window.getComputedStyle&&getComputedStyle(main).display!=='none')
+        brokenCss=true;}
+    if(!leaked&&!brokenCss){
+      try{sessionStorage.removeItem('chatapp_code_heal');}catch(e){}return;}
     try{
       if(sessionStorage.getItem('chatapp_code_heal'))return;
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
-    var done=function(){location.replace('/?v=23');};
+    var done=function(){location.replace('/?v=24');};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -86,8 +119,6 @@ body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;back
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,textarea{font:inherit}
 .hidden{display:none!important}
-html.has-session #auth{display:none!important}
-html.has-session #main{display:block!important}
 /* auth */
 #auth{padding:36px 24px}
 #auth .logo{width:84px;height:84px;border-radius:22px;display:block;margin:8px auto 14px}
@@ -923,18 +954,20 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   <section id="auth">
     <img class="logo" src="/assets/icon-192.png" alt="ChatApp">
     <h1>ChatApp</h1>
-    <p class="sub">Chat with people in any country.<br>Chat, groups, status updates and channels.</p>
+    <p class="sub" id="authSub"><b>Sign in to your old ChatApp account</b><br>
+    Welcome back. Enter your old username or phone number and password to
+    enter your account — your chats, contacts, status and calls will come back.</p>
     <p class="note" style="text-align:center;margin:-14px 0 20px">ChatApp by Muoneke Azubuike Barrack</p>
-    <div id="authErr" class="err hidden"></div>
+    <div id="authErr" class="err hidden" hidden></div>
     <form id="authForm">
-      <div class="field hidden" id="nameField"><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
+      <div class="field hidden" id="nameField" hidden><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
       <div class="field"><label id="usernameLabel">Username or phone number</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="32" placeholder="username, @username or 0803 123 4567" required>
         <p class="hint" id="identifierHint">Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one ChatApp account only.</p></div>
       <div class="field" id="loginCountryField"><label>Country (only if you sign in with a local phone number)</label><select id="loginCountry" aria-label="Country code for local phone number"></select></div>
       <div class="field"><label>Password</label><div class="pw-wrap"><input id="password" type="password" autocomplete="current-password" required><button class="pw-eye" id="pwEye" type="button" aria-label="Show password" title="Show password">👁</button></div>
-        <p class="hint hidden" id="pwHint" role="status"></p></div>
-      <div class="field hidden" id="phoneField"><label>Phone number (needed — people who have your number can add you and chat/call you by it, no username needed)</label><div id="authPhoneWrap"></div></div>
-      <div class="field hidden" id="securityField"><label>If you forget your password</label>
+        <p class="hint hidden" id="pwHint" role="status" hidden></p></div>
+      <div class="field hidden" id="phoneField" hidden><label>Phone number (needed — people who have your number can add you and chat/call you by it, no username needed)</label><div id="authPhoneWrap"></div></div>
+      <div class="field hidden" id="securityField" hidden><label>If you forget your password</label>
         <select id="securityQuestion" aria-label="Security question">
           <option value="favorite_color">What is your favorite color?</option>
           <option value="favorite_food">What is your favorite food?</option>
@@ -943,24 +976,24 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
         </select>
         <input id="securityAnswer" autocomplete="off" maxlength="80" placeholder="Your answer" style="margin-top:8px">
         <p class="hint">Choose an answer only you know, and do not share it. If you forget your password, ChatApp will ask this question so you can change your password. No code.</p></div>
-      <div class="field hidden" id="photoField"><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
+      <div class="field hidden" id="photoField" hidden><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
-      <p class="note" style="text-align:center;margin-top:12px">You will stay signed in on this phone. You only sign in again if you tap Sign out.</p>
-      <p class="note hidden" id="authOffline" style="text-align:center;margin-top:10px;color:#f5b301;font-weight:600">No internet connection. Turn on your data to sign in.</p>
+      <p class="note" style="text-align:center;margin-top:12px">Sign in once on this phone and stay signed in. You only sign in again if you tap Sign out, or delete and download ChatApp again.</p>
+      <p class="note hidden" id="authOffline" style="text-align:center;margin-top:10px;color:#f5b301;font-weight:600" hidden>No internet connection. Turn on your data to sign in.</p>
     </form>
     <p class="forgot-row" id="forgotRow"><button class="linkbtn" id="toForgot" type="button">Forgot password?</button></p>
     <p class="switch" id="authSwitch">New to ChatApp? <button class="linkbtn" id="toSignup">Create account</button></p>
 
     <!-- FORGOT PASSWORD: favorite color/food question, no code -->
-    <form id="forgotForm" class="hidden">
+    <form id="forgotForm" class="hidden" hidden>
       <h2 style="text-align:center;margin-bottom:8px">Reset your password</h2>
       <p class="note" style="text-align:center;margin-bottom:18px">Enter your username or phone number. ChatApp will ask your <b>favorite color or favorite food</b> question — answer it and choose a new password. No code.</p>
-      <div id="forgotErr" class="err hidden"></div>
+      <div id="forgotErr" class="err hidden" hidden></div>
       <div class="field"><label>Username or phone number</label><input id="forgotId" autocomplete="username" autocapitalize="none" placeholder="username, @username or 0803 123 4567" required>
         <p class="hint">Username in any case (@ is okay) or phone number in any format.</p></div>
       <div class="field"><label>Country (only if you use a local phone number)</label><select id="forgotCountry" aria-label="Country code for local phone number"></select></div>
       <button class="primary" id="forgotAsk" type="button" style="margin-bottom:14px">Show my question</button>
-      <div id="forgotStep2" class="hidden">
+      <div id="forgotStep2" class="hidden" hidden>
         <div class="field"><label id="forgotQuestionLabel">Your question</label><input id="forgotAnswer" autocomplete="off" maxlength="80" placeholder="Your answer"></div>
         <div class="field"><label>New password</label><input id="forgotNewPw" type="password" autocomplete="new-password"></div>
         <div class="field"><label>Repeat new password</label><input id="forgotNewPw2" type="password" autocomplete="new-password"></div>
@@ -972,7 +1005,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   </section>
 
   <!-- MAIN -->
-  <section id="main" class="hidden">
+  <section id="main" class="hidden" hidden>
     <header class="top">
       <h1>ChatApp</h1>
       <button class="iconbtn" id="searchBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
@@ -980,9 +1013,9 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
       <button class="own-avatar" id="ownAvatarBtn" title="My profile" aria-label="My profile"></button>
       <button class="iconbtn" id="menuBtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
     </header>
-    <div class="net-banner hidden" id="netBanner" role="status"></div>
-    <button class="phone-banner hidden" id="phoneBanner" type="button"><span><b>Add your phone number</b> so people can find you, add you and chat you by your number.</span><span class="pb-arrow">›</span></button>
-    <button class="phone-banner hidden" id="securityBanner" type="button"><span><b>Set your favorite color/food question</b> so you can change your password if you forget it. No code.</span><span class="pb-arrow">›</span></button>
+    <div class="net-banner hidden" id="netBanner" role="status" hidden></div>
+    <button class="phone-banner hidden" id="phoneBanner" type="button" hidden><span><b>Add your phone number</b> so people can find you, add you and chat you by your number.</span><span class="pb-arrow">›</span></button>
+    <button class="phone-banner hidden" id="securityBanner" type="button" hidden><span><b>Set your favorite color/food question</b> so you can change your password if you forget it. No code.</span><span class="pb-arrow">›</span></button>
     <nav class="tabs" id="tabs">
       <button data-tab="chats" class="active">Chats</button>
       <button data-tab="updates">Updates</button>
@@ -992,7 +1025,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
     <main id="view"></main>
     <button class="fab" id="fab" aria-label="New chat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4.5V4a1 1 0 0 1 1-1Zm7 4v3H8v2h3v3h2v-3h3V10h-3V7h-2Z"/></svg></button>
     <nav class="bottom" id="bottomNav">
-      <button data-tab="chats" class="active"><span class="ic"><span class="nav-badge hidden" id="chatsBadge"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span>Chats</button>
+      <button data-tab="chats" class="active"><span class="ic"><span class="nav-badge hidden" id="chatsBadge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span>Chats</button>
       <button data-tab="updates"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5a8.5 8.5 0 1 1-6 2.5M5.6 3.8v3h3"/></svg></span>Updates</button>
       <button data-tab="communities"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2.2.2 3.6 1.6 4 4"/></svg></span>Communities</button>
       <button data-tab="calls"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>Calls</button>
@@ -1001,7 +1034,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </div>
 
 <!-- CONVERSATION -->
-<section id="conv" class="hidden">
+<section id="conv" class="hidden" hidden>
   <header>
     <button class="iconbtn" id="convBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
     <div class="avatar" id="convAvatar"></div>
@@ -1010,16 +1043,16 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
     <button class="iconbtn" data-call="voice" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></button>
     <button class="iconbtn" id="convMenu" aria-label="Chat menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   </header>
-  <div class="net-banner hidden" id="convNetBanner" role="status"></div>
+  <div class="net-banner hidden" id="convNetBanner" role="status" hidden></div>
   <div id="msgs"></div>
-  <div class="draft-note hidden" id="draftNote">Draft saved on this phone — not sent. Turn on your data, then tap send.</div>
-  <div id="replyBar" class="hidden"><div class="rb-mid"><div class="rb-name" id="replyName"></div><div class="rb-text" id="replyText"></div></div>
+  <div class="draft-note hidden" id="draftNote" hidden>Draft saved on this phone — not sent. Turn on your data, then tap send.</div>
+  <div id="replyBar" class="hidden" hidden><div class="rb-mid"><div class="rb-name" id="replyName"></div><div class="rb-text" id="replyText"></div></div>
     <button class="iconbtn" id="replyCancel" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="recBar" class="hidden" role="status" aria-label="Recording voice note">
+  <div id="recBar" class="hidden" role="status" aria-label="Recording voice note" hidden>
     <div class="rec-top"><span class="rec-dot" id="recDot"></span><span id="recTimer">0:00</span>
       <div id="recWave"></div><span id="recLock" title="Slide up to lock">🔓</span></div>
     <div id="recHint">‹ Slide left to cancel · Slide up to lock 🔒</div>
-    <div class="rec-actions hidden" id="recActions">
+    <div class="rec-actions hidden" id="recActions" hidden>
       <button id="recDelete" type="button">🗑 Delete</button>
       <button id="recPause" type="button">⏸ Pause</button>
       <button id="recSend" type="button">Send ➤</button>
@@ -1031,7 +1064,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
       <textarea id="msgInput" rows="1" placeholder="Type a message..."></textarea>
       <button class="iconbtn" id="attachBtn" aria-label="Attach image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12.5-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.5-2.5l7.2-7.2"/></svg></button>
       <button class="iconbtn" id="cameraBtn" aria-label="Send photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>
-      <input type="file" id="imgFile" accept="image/*" class="hidden">
+      <input type="file" id="imgFile" accept="image/*" class="hidden" hidden>
     </div>
     <button class="micbtn" id="micBtn" aria-label="Voice note or send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
   </div>
@@ -1039,7 +1072,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 
 
 <!-- SELECT CONTACT (dark, like WhatsApp) -->
-<section id="selectContact" class="contact-screen hidden" aria-label="Select contact">
+<section id="selectContact" class="contact-screen hidden" aria-label="Select contact" hidden>
   <div class="cs-head">
     <button class="iconbtn" id="scBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
     <div class="titles"><h2>Select contact</h2><div class="sub" id="scCount">Contacts</div></div>
@@ -1050,7 +1083,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </section>
 
 <!-- NEW / EDIT CONTACT (dark, like WhatsApp) -->
-<section id="newContact" class="contact-screen hidden" aria-label="New contact">
+<section id="newContact" class="contact-screen hidden" aria-label="New contact" hidden>
   <div class="cs-head">
     <button class="iconbtn" id="ncBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
     <div class="titles"><h2 id="ncTitle">New contact</h2></div>
@@ -1066,19 +1099,19 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
         </div>
       </div>
       <button class="nc-pill" id="ncAddPhone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg>Add phone number</button>
-      <div id="ncPhoneWrap" class="hidden"></div>
+      <div id="ncPhoneWrap" class="hidden" hidden></div>
       <button class="nc-pill" id="ncAddUsername"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Add username (optional)</button>
-      <input class="nc-input hidden" id="ncUsername" placeholder="@username (optional)" autocapitalize="none" maxlength="25">
+      <input class="nc-input hidden" id="ncUsername" placeholder="@username (optional)" autocapitalize="none" maxlength="25" hidden>
       <p class="nc-sync">Save to<br><b>ChatApp contacts</b></p>
       <p class="note" id="ncHint" style="color:#aebac1">Phone number is the main thing — username is optional. Save this person with any name you like and their phone number: if that number is on ChatApp, you can chat and call them straight away. If not, invite them; when they join with the same phone number, this contact connects automatically.</p>
     </div>
-    <button class="nc-delete hidden" id="ncDelete">Delete contact</button>
+    <button class="nc-delete hidden" id="ncDelete" hidden>Delete contact</button>
     <button class="nc-save" id="ncSave" disabled>Save</button>
   </div>
 </section>
 
 <!-- ADD STATUS (dark, like WhatsApp) -->
-<section id="statusAdd" class="status-screen hidden" aria-label="Add status">
+<section id="statusAdd" class="status-screen hidden" aria-label="Add status" hidden>
   <div class="ss-head">
     <button class="ss-x" id="ssAddClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2>Add status</h2>
@@ -1091,14 +1124,14 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   </div>
   <div class="ss-recents">Recents <span aria-hidden="true">▾</span></div>
   <div class="ss-grid" id="ssGrid"></div>
-  <input type="file" id="ssGalleryFile" accept="image/*,video/*" class="hidden">
-  <input type="file" id="ssCameraFile" accept="image/*,video/*" capture="environment" class="hidden">
-  <input type="file" id="ssMusicFile" accept="audio/*" class="hidden">
-  <input type="file" id="ssLayoutFiles" accept="image/*" multiple class="hidden">
+  <input type="file" id="ssGalleryFile" accept="image/*,video/*" class="hidden" hidden>
+  <input type="file" id="ssCameraFile" accept="image/*,video/*" capture="environment" class="hidden" hidden>
+  <input type="file" id="ssMusicFile" accept="audio/*" class="hidden" hidden>
+  <input type="file" id="ssLayoutFiles" accept="image/*" multiple class="hidden" hidden>
 </section>
 
 <!-- STATUS EDITOR (dark) -->
-<section id="statusEditor" class="status-screen hidden" aria-label="Status editor">
+<section id="statusEditor" class="status-screen hidden" aria-label="Status editor" hidden>
   <div class="ss-editor-tools">
     <button class="ss-tool" id="ssEdClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <span class="spacer"></span>
@@ -1114,7 +1147,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
       <input id="ssCaption" placeholder="Add a caption..." maxlength="500" autocomplete="off">
       <span style="color:#aebac1;font-size:20px">@</span>
     </div>
-    <div class="ss-progress hidden" id="ssUploadProgress"><i></i></div>
+    <div class="ss-progress hidden" id="ssUploadProgress" hidden><i></i></div>
     <div class="ss-sendrow">
       <span class="ss-audience">◎ Status (Contacts)</span>
       <button class="ss-send" id="ssSend" aria-label="Post status"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button>
@@ -1123,7 +1156,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </section>
 
 <!-- STATUS VIEWER (full screen) -->
-<section id="statusViewer" class="status-screen hidden" aria-label="Status viewer">
+<section id="statusViewer" class="status-screen hidden" aria-label="Status viewer" hidden>
   <div class="sv-bars" id="svBars"></div>
   <div class="sv-head" id="svHead"></div>
   <div class="sv-media" id="svMedia">
@@ -1136,10 +1169,10 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 
 
 <!-- CALL SCREEN (Version 2 Part 1: voice + video) -->
-<section id="callScreen" class="hidden" aria-label="Call">
+<section id="callScreen" class="hidden" aria-label="Call" hidden>
   <video id="callRemoteVideo" autoplay playsinline></video>
-  <video id="callLocalVideo" autoplay playsinline muted class="hidden"></video>
-  <div id="callGrid" class="call-grid hidden" aria-label="Group call participants"></div>
+  <video id="callLocalVideo" autoplay playsinline muted class="hidden" hidden></video>
+  <div id="callGrid" class="call-grid hidden" aria-label="Group call participants" hidden></div>
   <div class="call-top">
     <div id="callPeerAvatar"></div>
     <h2 id="callPeerName"></h2>
@@ -1153,18 +1186,18 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   <div class="call-controls" id="callInControls">
     <button class="call-btn" id="callMuteBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>Mute</button>
     <button class="call-btn" id="callSpeakerBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6l-5 4H4Zm13.5-3.5a4.5 4.5 0 0 1 0 7M19.5 5a8 8 0 0 1 0 12"/></svg></span>Speaker</button>
-    <button class="call-btn hidden" id="callCameraBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/></svg></span>Camera</button>
-    <button class="call-btn hidden" id="callSwitchBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></span>Switch</button>
-    <button class="call-btn hidden" id="callAddBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M4 20c.8-3.4 3-5 6-5s5.2 1.6 6 5M18.5 5v6M15.5 8h6"/></svg></span>Add</button>
+    <button class="call-btn hidden" id="callCameraBtn" hidden><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/></svg></span>Camera</button>
+    <button class="call-btn hidden" id="callSwitchBtn" hidden><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></span>Switch</button>
+    <button class="call-btn hidden" id="callAddBtn" hidden><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M4 20c.8-3.4 3-5 6-5s5.2 1.6 6 5M18.5 5v6M15.5 8h6"/></svg></span>Add</button>
     <button class="call-btn end" id="callEndBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>End</button>
   </div>
-  <div class="call-controls hidden" id="callIncomingControls">
+  <div class="call-controls hidden" id="callIncomingControls" hidden>
     <button class="call-btn decline" id="callDeclineBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>Decline</button>
     <button class="call-btn accept" id="callAcceptBtn"><span class="cb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10 20 4 14 3.4 5.7A1.6 1.6 0 0 1 5 4Z"/></svg></span>Accept</button>
   </div>
 </section>
 
-<div id="desktopPlaceholder" aria-hidden="true">
+<div id="desktopPlaceholder" aria-hidden="true" style="display:none">
   <img src="/assets/icon-192.png" alt="">
   <h2>ChatApp on your computer</h2>
   <p>Your chats, contacts, status and call history sync with your phone.<br>
@@ -1174,12 +1207,12 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </div>
 
 <!-- SETTINGS (full screen, WhatsApp-style) -->
-<section id="settingsScreen" class="contact-screen hidden" aria-label="Settings">
+<section id="settingsScreen" class="contact-screen hidden" aria-label="Settings" hidden>
   <div class="set-scroll" id="settingsBody"></div>
 </section>
 
 <!-- ABOUT EDITOR (full screen) -->
-<section id="aboutScreen" class="contact-screen hidden" aria-label="About">
+<section id="aboutScreen" class="contact-screen hidden" aria-label="About" hidden>
   <div class="set-scroll" id="aboutBody"></div>
 </section>
 

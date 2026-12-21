@@ -1,6 +1,7 @@
-const CACHE='chatapp-v23-external-js';
-const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/assets/favicon.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
-/* v23: the main app code lives in external /app.js, NOT inline in the
+const CACHE='chatapp-v24-signin-once';
+const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
+/* v24: sign-in to the old account is the default first screen;
+the shell must carry that copy + Google icons to be trusted. v23: the main app code lives in external /app.js, NOT inline in the
 page. Even a truncated/mixed cached HTML shell therefore has no app
 code in it to render as page text. A cached shell is only trusted when
 it is a COMPLETE page that loads /app.js; a cached /app.js is only
@@ -10,6 +11,9 @@ function isCompleteShell(txt){
   if(!/<\/html>\s*$/.test(txt))return false;
   if(txt.indexOf('id="app"')<0)return false;
   if(txt.indexOf('src="/app.js"')<0)return false;
+  if(txt.indexOf('Sign in to your old ChatApp account')<0)return false;
+  if(txt.indexOf('favicon-48.png')<0)return false;
+  if(txt.indexOf('id="critical"')<0)return false;
   const opens=(txt.match(/<script[\s>]/g)||[]).length;
   const closes=(txt.match(/<\/script>/g)||[]).length;
   return opens>0&&opens===closes;
@@ -18,7 +22,8 @@ function isValidAppJs(txt){
   if(!txt||txt.length<10000)return false;
   if(txt.indexOf('</html>')>-1||txt.indexOf('<!DOCTYPE')>-1)return false;
   return txt.indexOf("'use strict'")>-1&&
-    txt.indexOf('serviceWorker')>-1;
+    txt.indexOf('serviceWorker')>-1&&
+    txt.indexOf('showAuth')>-1;
 }
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});
