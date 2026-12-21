@@ -407,7 +407,11 @@ Safari: Share → Add to Home Screen.
 
 For Google Search, the page carries title/description/canonical/Open Graph
 tags, `robots.txt`, `sitemap.xml`, and schema.org WebApplication structured
-data naming the author/creator as Muoneke Azubuike Barrack. After deployment the owner
+data naming the author/creator as Muoneke Azubuike Barrack, with his
+picture (`/assets/owner-muoneke.jpg`) as the primary OG/Twitter/JSON-LD
+and sitemap image for Google; the app icon is favicon/manifest/install
+only, and no owner picture/bio section is shown inside the app (v26).
+After deployment the owner
 submits the sitemap in Google Search Console; whether and when ChatApp
 appears in Google Search, and how it is displayed, is Google's decision —
 indexing can take days or weeks and is not guaranteed.
@@ -425,6 +429,6 @@ is secondary). Signing in restores profile, contacts, chats, status and
 call history from the server, then that phone stays signed in unless
 Sign out. Google icon assets: `/favicon.ico`,
 `/assets/favicon-48.png`, `/assets/favicon-96.png`,
-`/assets/favicon-192.png`, `/assets/icon-512.png` (also OG/Twitter and
-JSON-LD logo/icon), `/assets/icon-maskable-512.png`, and
+`/assets/favicon-192.png`, `/assets/icon-512.png` (favicon/manifest/
+install only), `/assets/icon-maskable-512.png`, and
 `/assets/apple-touch-icon.png`.
