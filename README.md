@@ -432,3 +432,5 @@ Sign out. Google icon assets: `/favicon.ico`,
 `/assets/favicon-192.png`, `/assets/icon-512.png` (favicon/manifest/
 install only), `/assets/icon-maskable-512.png`, and
 `/assets/apple-touch-icon.png`.
+
+Profile, signup, chat, channel and status pictures: any picture from gallery/camera is accepted; the phone resizes and compresses it automatically (profile to at most 512×512 JPEG) instead of refusing large files. Only a picture the phone itself cannot decode (for example some HEIC files on some browsers) asks for a screenshot instead.

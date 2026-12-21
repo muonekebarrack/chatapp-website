@@ -445,7 +445,7 @@ const server=http.createServer(async(req,res)=>{
      if(!/^[a-z0-9_]{3,24}$/.test(username))return json(res,400,{error:'Username must be 3-24 letters, numbers or underscore, for example yourname_1.',code:'bad_username'});
      if(!display)return json(res,400,{error:'Enter your display name.'});
      if(pw.length<6)return json(res,400,{error:'Password is too short. Use at least 6 characters.',code:'password_too_short'});
-     if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))return json(res,400,{error:'Profile photo is too large or not an image.'});
+     if(!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],1000000))return json(res,400,{error:'That profile picture could not be saved. Please try again.'});
      if(db.profiles.some(x=>String(x.username||'').toLowerCase()===username))return json(res,409,{error:'That username is already taken. Choose another username, or sign in if it is yours.',code:'username_taken'});
      // Phone number is the main identity (like WhatsApp): it is required
      // at signup so anyone who has your number can add you by that number
@@ -615,8 +615,8 @@ const server=http.createServer(async(req,res)=>{
        return json(res,400,{error:'Read receipts must be true or false.'});
        pending.read_receipts=rr;}
      if(b.avatar_url!==undefined){
-       if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],700000))
-         return json(res,400,{error:'Profile photo is too large or not an image.'});
+       if(b.avatar_url!==''&&!validDataUrl(b.avatar_url,['image/png','image/jpeg','image/webp'],1000000))
+         return json(res,400,{error:'That profile picture could not be saved. Please try again.'});
        pending.avatar_url=b.avatar_url||'';}
      let linkPhone=null;
      if(b.phone!==undefined){if(!String(b.phone||'').trim()){
@@ -1093,7 +1093,7 @@ const server=http.createServer(async(req,res)=>{
        const content=type==='e2e'?'':String(b.content||'').trim().slice(0,4000);
        if(type==='text'&&!content)return json(res,400,{error:'Write a message first.'});
        if(type==='image'&&!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],2000000)||type==='image'&&!b.media_url)
-         return json(res,400,{error:'Image is too large or not an image.'});
+         return json(res,400,{error:'That picture could not be sent. Please try again.'});
        if(type==='voice'&&(!b.media_url||!validDataUrl(b.media_url,['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav','audio/x-m4a'],2000000)))
          return json(res,400,{error:'Voice note is too large or not audio.'});
        let replyToId=null;
@@ -1503,7 +1503,7 @@ const server=http.createServer(async(req,res)=>{
        const b=await body(req);const content=String(b.content||'').trim().slice(0,4000);
        if(!content&&!b.media_url)return json(res,400,{error:'Write an announcement first.'});
        if(!validDataUrl(b.media_url,['image/png','image/jpeg','image/webp','image/gif'],2000000))
-         return json(res,400,{error:'Photo is too large or not an image.'});
+         return json(res,400,{error:'That picture could not be posted. Please try again.'});
        const post={id:id(),channel_id:ch.id,author_id:me.id,content,media_url:b.media_url||'',created_at:now()};
        db.channel_posts.push(post);save();
        return json(res,201,{post:{...post,author:publicProfile(me,me.id)}});}
@@ -1549,6 +1549,6 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream',
     'Cache-Control':['/index.html','/sw.js','/app.js','/manifest.webmanifest'].includes(file)?'no-store, no-cache, must-revalidate':'public, max-age=604800'});
   fs.createReadStream(full).pipe(res);
- }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That one is too big to send here. Please choose a smaller one.':'Something went wrong. Please try again.'});}
+ }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That could not be sent. Please try again.':'Something went wrong. Please try again.'});}
 });
 server.listen(PORT,()=>console.log(`ChatApp listening on ${PORT}`));
