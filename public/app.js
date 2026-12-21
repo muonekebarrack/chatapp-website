@@ -90,9 +90,9 @@ function applyTheme(choice,save){
     b.classList.toggle('active',b.dataset.themeChoice===choice));}
 function themeHTML(){
   const btn=(v,label)=>`<button type="button" class="theme-btn ${themeChoice===v?'active':''}" data-theme-choice="${v}">${label}</button>`;
-  return `<div class="field"><label>Theme — app background</label>
-    <div class="theme-row">${btn('light','☀ Light')}${btn('dark','☾ Dark')}${btn('system','System')}</div>
-    <p class="note" style="margin-top:-8px">System follows your phone light/dark setting.</p></div>`;}
+  return `<div class="field theme-field"><label class="theme-label">Theme — app background</label>
+    <div class="theme-row" role="group" aria-label="Theme">${btn('light','☀ Light')}${btn('dark','☾ Dark')}${btn('system','System')}</div>
+    <p class="note theme-note">System follows your phone light/dark setting.</p></div>`;}
 function bindThemeButtons(root){
   (root||document).querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=async()=>{
     applyTheme(b.dataset.themeChoice);
@@ -1206,7 +1206,7 @@ function healBrokenStyle(){
   try{if(sessionStorage.getItem('chatapp_code_heal'))return;
     sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
   const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-    location.replace('/?v=34'+(force?'&login=1':''));};
+    location.replace('/?v=35'+(force?'&login=1':''));};
   const jobs=[];
   if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
     Promise.all(ks.map(k=>caches.delete(k)))));
@@ -1253,7 +1253,22 @@ function screenStyleOk(el){
       if(!row||!title||!head||!photo)return false;
       if(getComputedStyle(row).display!=='flex')return false;
       if(getComputedStyle(title).display!=='block')return false;
-      if(getComputedStyle(head).position!=='relative')return false;}
+      if(getComputedStyle(head).position!=='relative')return false;
+      /* SETTINGS_ARRANGED v35: arranged layout, not scattered —
+         20px row padding, 120px photo, bubble centred in head,
+         camera badge attached to the photo's bottom-right. */
+      if(parseFloat(getComputedStyle(row).paddingLeft)<20)return false;
+      const pr=photo.getBoundingClientRect();
+      if(pr.width<110||pr.width>130)return false;
+      const bubble=el.querySelector('.set-about-bubble'),
+        cam=el.querySelector('.pf-camera');
+      if(!bubble||!cam)return false;
+      const br=bubble.getBoundingClientRect(),hr=head.getBoundingClientRect(),
+        cr=cam.getBoundingClientRect();
+      if(br.left<hr.left||br.right>hr.right)return false;
+      if(Math.abs((br.left+br.width/2)-(hr.left+hr.width/2))>24)return false;
+      if(cr.right<pr.left||cr.left>pr.right||cr.bottom<pr.top||cr.top>pr.bottom)
+        return false;}
     if(el.id==='aboutScreen'){
       const head=el.querySelector('.about-head');
       if(!head||getComputedStyle(head).display!=='flex')return false;}
