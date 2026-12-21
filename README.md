@@ -411,3 +411,14 @@ data naming the author/creator as Muoneke Azubuike Barrack. After deployment the
 submits the sitemap in Google Search Console; whether and when ChatApp
 appears in Google Search, and how it is displayed, is Google's decision —
 indexing can take days or weeks and is not guaranteed.
+
+Reinstall sign-in (v24): deleting the home-screen app and downloading
+again from the Google/Chrome link shows **Sign in to your old ChatApp
+account** first (old username or phone number + password; Create account
+is secondary). Signing in restores profile, contacts, chats, status and
+call history from the server, then that phone stays signed in unless
+Sign out. Google icon assets: `/favicon.ico`,
+`/assets/favicon-48.png`, `/assets/favicon-96.png`,
+`/assets/favicon-192.png`, `/assets/icon-512.png` (also OG/Twitter and
+JSON-LD logo/icon), `/assets/icon-maskable-512.png`, and
+`/assets/apple-touch-icon.png`.
