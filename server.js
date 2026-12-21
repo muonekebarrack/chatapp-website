@@ -430,7 +430,7 @@ function endGroupRoom(room,reason){
     if(part.status==='ringing'){part.status='missed';part.left_at=now();}
     else if(part.status==='joined'){part.status='left';part.left_at=now();}}
   groupSignals.delete(room.id);}
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.xml':'application/xml'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain','.xml':'application/xml'};
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' stun: turn: turns:");
@@ -1547,7 +1547,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':MIME['.html'],'Cache-Control':'no-store, no-cache, must-revalidate'});
     return res.end(fs.readFileSync(path.join(PUB,'index.html')));}
   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream',
-    'Cache-Control':['/index.html','/sw.js','/manifest.webmanifest'].includes(file)?'no-store, no-cache, must-revalidate':'public, max-age=604800'});
+    'Cache-Control':['/index.html','/sw.js','/app.js','/manifest.webmanifest'].includes(file)?'no-store, no-cache, must-revalidate':'public, max-age=604800'});
   fs.createReadStream(full).pipe(res);
  }catch(e){json(res,e.message==='too large'?413:400,{error:e.message==='too large'?'That one is too big to send here. Please choose a smaller one.':'Something went wrong. Please try again.'});}
 });
