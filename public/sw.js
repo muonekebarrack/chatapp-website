@@ -1,6 +1,7 @@
-const CACHE='chatapp-v25-login-link';
-const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
-/* v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
+const CACHE='chatapp-v26-owner-google-only';
+const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png'];
+/* v26: owner picture/bio removed from app UI; owner picture is
+the primary Google/OG image only. v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
 login); normal link keeps sign-in-once. v24: sign-in to the old account
 is the default first screen;
 the shell must carry that copy + Google icons to be trusted. v23: the main app code lives in external /app.js, NOT inline in the

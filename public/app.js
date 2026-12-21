@@ -2018,7 +2018,6 @@ function settingsScreen(){
     'Help','How ChatApp works')}
   ${row('setLogout',svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>'),
     'Sign out / Use another account','You will type your username/phone and password again','danger')}
-  <div style="padding:18px 22px 4px;text-align:center"><img src="/assets/owner-muoneke.jpg" alt="Muoneke Azubuike Barrack, creator and owner of ChatApp" width="96" height="96" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px"><p class="note" style="font-weight:700;color:inherit">About the owner</p><p class="note" style="margin-top:6px;line-height:1.6">Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.</p><p class="note" style="margin-top:8px">ChatApp by Muoneke Azubuike Barrack<br>Owner: Muoneke Azubuike Barrack</p></div>
   <div style="height:26px"></div>`;
   $('#setBack').onclick=closeSettings;
   $('#setSearchBtn').onclick=()=>{const w=$('#setSearchWrap');
@@ -2101,8 +2100,6 @@ function helpSheet(){
   • ChatApp works online only: without data you can enter and read, but you cannot send.<br>
   • Voice/video calls and group calls (up to 5 people) work with people in other countries. Everyone needs data and ChatApp open.<br>
   • Tap your picture in Settings to change it. Tap the About bubble to write what you are up to.</p>
-  <div style="text-align:center;margin-bottom:10px"><img src="/assets/owner-muoneke.jpg" alt="Muoneke Azubuike Barrack, creator and owner of ChatApp" width="84" height="84" style="width:84px;height:84px;border-radius:50%;object-fit:cover"></div>
-  <p class="note" style="line-height:1.6;margin-bottom:14px"><b>About the owner:</b> Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.</p>
   <button class="primary" id="helpInstall" style="margin-bottom:10px">Install app</button>
   <button class="primary" id="helpClose" style="background:#1f2c34;color:#e9edef">Close</button>`);
   $('#helpInstall').onclick=installSheet;

@@ -6,10 +6,6 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://chatapp-website-production.up.railway.app/assets/icon-512.png</image:loc>
-      <image:title>ChatApp app icon</image:title>
-    </image:image>
-    <image:image>
       <image:loc>https://chatapp-website-production.up.railway.app/assets/owner-muoneke.jpg</image:loc>
       <image:title>Muoneke Azubuike Barrack, creator and owner of ChatApp</image:title>
     </image:image>
