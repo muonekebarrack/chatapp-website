@@ -1,6 +1,6 @@
-const CACHE='chatapp-v26-owner-google-only';
+const CACHE='chatapp-v27-any-picture';
 const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png'];
-/* v26: owner picture/bio removed from app UI; owner picture is
+/* v27: any picture accepted — profile/signup/chat/channel/status photos are resized+compressed on the phone, never refused for size. v26: owner picture/bio removed from app UI; owner picture is
 the primary Google/OG image only. v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
 login); normal link keeps sign-in-once. v24: sign-in to the old account
 is the default first screen;
@@ -27,7 +27,8 @@ function isValidAppJs(txt){
   return txt.indexOf("'use strict'")>-1&&
     txt.indexOf('serviceWorker')>-1&&
     txt.indexOf('showAuth')>-1&&
-    txt.indexOf('FORCE_MANUAL_LOGIN')>-1;
+    txt.indexOf('FORCE_MANUAL_LOGIN')>-1&&
+    txt.indexOf('ANY_PICTURE')>-1;
 }
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});

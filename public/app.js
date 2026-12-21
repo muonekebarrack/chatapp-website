@@ -290,8 +290,74 @@ function updatePhoneBanner(){const el=$('#phoneBanner');
   if(sb)sb.onclick=()=>securityQuestionSheet();})();
 function fileToDataUrl(file,maxBytes){return new Promise((resolve,reject)=>{
   if(!file)return resolve('');
-  if(file.size>maxBytes)return reject(new Error('That file is too large. Choose a smaller one.'));
-  const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Could not read that file.'));r.readAsDataURL(file);});}
+  if(maxBytes&&file.size>maxBytes)return reject(new Error('That recording is too long. Record a shorter one.'));
+  const r=new FileReader();r.onload=()=>resolve(r.result);
+  r.onerror=()=>reject(new Error('Could not read that file. Please try again.'));
+  r.readAsDataURL(file);});}
+/* ANY_PICTURE: a picture is never refused for being large. Whatever the
+phone gives us (big camera photo, PNG screenshot, WebP, HEIC/HEIF or
+AVIF where this browser can decode it) is decoded, resized and
+compressed here until it fits, so the person never sees a
+"file is large / choose another picture" message. The only failure
+left is a file this phone truly cannot open as a picture. */
+const IMAGE_ACCEPT='image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif';
+function looksLikePicture(file){
+  if(!file)return false;
+  if(file.type&&file.type.startsWith('image/'))return true;
+  return /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|jfif)$/i.test(file.name||'');}
+async function decodePicture(file){
+  // createImageBitmap handles orientation and, on phones that support
+  // it, HEIC/HEIF/AVIF; the <img> path is the fallback.
+  if(window.createImageBitmap){
+    try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}
+    try{return await createImageBitmap(file);}catch(e){}}
+  const url=URL.createObjectURL(file);
+  try{return await new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);img.onerror=reject;img.src=url;});}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),4000);}}
+function pictureSize(src){
+  return{w:src.naturalWidth||src.width||0,h:src.naturalHeight||src.height||0};}
+/* Encode a canvas as JPEG, stepping quality down first and then the
+pixel size, until the data URL fits targetChars. Always succeeds for
+a real picture: a 512px canvas at low quality is only a few tens of KB. */
+function canvasToJpegDataUrl(canvas,targetChars){
+  let cur=canvas;
+  for(let round=0;round<8;round++){
+    for(const q of [0.92,0.85,0.78,0.7,0.62,0.54,0.46,0.38,0.3]){
+      const out=cur.toDataURL('image/jpeg',q);
+      if(out.length<=targetChars)return out;}
+    const w=Math.max(96,Math.round(cur.width*0.75));
+    const h=Math.max(96,Math.round(cur.height*0.75));
+    if(w===cur.width&&h===cur.height)break;
+    const next=document.createElement('canvas');next.width=w;next.height=h;
+    const x=next.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,w,h);
+    x.drawImage(cur,0,0,w,h);cur=next;}
+  return cur.toDataURL('image/jpeg',0.3);}
+async function compressImageToDataUrl(file,opts){
+  const o=opts||{};const maxDim=o.maxDim||1600;
+  const targetChars=o.targetChars||1350000;
+  if(!file)return'';
+  let src;
+  try{src=await decodePicture(file);}
+  catch(e){throw new Error('This phone could not open that picture. If it is a special camera format, open it in your gallery, take a screenshot, and choose the screenshot.');}
+  const{w:sw,h:sh}=pictureSize(src);
+  if(!sw||!sh)throw new Error('This phone could not open that picture. Please try a screenshot of it.');
+  const c=document.createElement('canvas');const x=c.getContext('2d');
+  if(o.square){
+    const side=Math.min(maxDim,512);c.width=side;c.height=side;
+    const scale=Math.max(side/sw,side/sh);
+    const w=sw*scale,h=sh*scale;
+    x.fillStyle='#ffffff';x.fillRect(0,0,side,side);
+    x.drawImage(src,(side-w)/2,(side-h)/2,w,h);
+  }else{
+    const scale=Math.min(1,maxDim/Math.max(sw,sh));
+    c.width=Math.max(1,Math.round(sw*scale));
+    c.height=Math.max(1,Math.round(sh*scale));
+    x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);
+    x.drawImage(src,0,0,c.width,c.height);}
+  if(src.close)try{src.close();}catch(e){}
+  return canvasToJpegDataUrl(c,targetChars);}
 
 /* ---------- Version 2 Part 2: end-to-end encryption (1-on-1) ----------
 Each device (phone or computer browser) makes its own ECDH P-256
@@ -798,7 +864,7 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add
     if(signupMode&&$('#securityAnswer').value.trim().length<2){const el=$('#authErr');
       el.textContent='Answer your favorite color/food question. Choose an answer only you know, and do not share it — it is how you change your password if you forget it.';
       el.classList.remove('hidden');$('#securityAnswer').focus();return;}
-    if(signupMode){const avatar=await fileToDataUrl($('#photo').files[0],500000);
+    if(signupMode){const avatar=await compressImageToDataUrl($('#photo').files[0],{square:true,maxDim:512,targetChars:450000});
       data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),security_question:$('#securityQuestion').value,security_answer:$('#securityAnswer').value,device_label:clientDeviceLabel()}});}
     else data=await api('/api/auth/login',{method:'POST',body:{identifier:$('#username').value.trim(),country_code:$('#loginCountry').value,password:$('#password').value,device_label:clientDeviceLabel()}});
     rememberIdentifier(signupMode?$('#username').value.trim():$('#username').value.trim());
@@ -1115,8 +1181,40 @@ async function renderCommunities(v){
     v.querySelectorAll('[data-channel]').forEach(el=>el.onclick=()=>openChannel(el.dataset.channel));
   }catch(e){v.innerHTML=`<div class="empty">${esc(e.message)}</div>`;}}
 /* ---------- sheets ---------- */
+/* If a mixed/broken cached copy ever loses its styling, a sheet must
+never pop up as raw code/writing: check the sheet really is a fixed
+overlay card, and if not, clear caches + service worker and reload the
+clean live copy once (same heal as the head guard). */
+let sheetHealTried=false;
+function healBrokenStyle(){
+  if(sheetHealTried)return;sheetHealTried=true;
+  try{if(sessionStorage.getItem('chatapp_code_heal'))return;
+    sessionStorage.setItem('chatapp_code_heal','1');}catch(e){}
+  const done=()=>{const force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
+    location.replace('/?v=27'+(force?'&login=1':''));};
+  const jobs=[];
+  if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>
+    Promise.all(ks.map(k=>caches.delete(k)))));
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)
+    jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>
+      Promise.all(rs.map(r=>r.unregister()))));
+  Promise.all(jobs).then(done,done);}
+function sheetStyleOk(){
+  const bg=$('#sheetBg');if(!bg)return true;
+  const card=bg.querySelector('.card');if(!card)return false;
+  try{const a=getComputedStyle(bg),b=getComputedStyle(card);
+    return a.position==='fixed'&&a.display==='flex'&&
+      b.backgroundColor!=='rgba(0, 0, 0, 0)'&&b.backgroundColor!=='transparent';
+  }catch(e){return true;}}
+function screenStyleOk(el){
+  if(!el)return true;
+  try{const a=getComputedStyle(el);
+    return a.position==='fixed'&&a.display!=='none'&&
+      a.backgroundColor!=='rgba(0, 0, 0, 0)'&&a.backgroundColor!=='transparent';
+  }catch(e){return true;}}
 function sheet(html){$('#sheetRoot').innerHTML=`<div class="sheet" id="sheetBg"><div class="card">${html}</div></div>`;
-  $('#sheetBg').onclick=e=>{if(e.target.id==='sheetBg')closeSheet();};}
+  $('#sheetBg').onclick=e=>{if(e.target.id==='sheetBg')closeSheet();};
+  if(!sheetStyleOk()){closeSheet();healBrokenStyle();}}
 function closeSheet(){$('#sheetRoot').innerHTML='';}
 $('#fab').onclick=()=>openSelectContact();
 async function userSearchHTML(idPrefix){return `<div class="searchbar" style="margin:0 0 8px">${SEARCH_ICON}<input id="${idPrefix}Q" placeholder="Search username or name"></div><div id="${idPrefix}Results"></div>`;}
@@ -1188,36 +1286,48 @@ $('#ssLayoutFiles').onchange=async e=>{const files=[...e.target.files].slice(0,4
   if(files.length<2){toast('Choose 2 to 4 photos for a layout status.');return;}
   try{const blob=await makeCollage(files);
     openStatusEditor({kind:'image',file:new File([blob],'layout.jpg',{type:'image/jpeg'}),layout:true});
-  }catch(err){toast('Those photos could not be joined. Please try other photos.');}};
+  }catch(err){toast('This phone could not open one of those pictures. Try screenshots of them.');}};
 function loadImageEl(src){return new Promise((res,rej)=>{const i=new Image();
   i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
 async function makeCollage(files){const W=1080,H=1350,c=document.createElement('canvas');
   c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#111b21';x.fillRect(0,0,W,H);
-  const imgs=[];for(const f of files)imgs.push(await loadImageEl(URL.createObjectURL(f)));
+  const imgs=[];for(const f of files)imgs.push(await decodePicture(f));
   const cells=imgs.length===2?[[0,0,W,H/2],[0,H/2,W,H/2]]
     :imgs.length===3?[[0,0,W,H/2],[0,H/2,W/2,H/2],[W/2,H/2,W/2,H/2]]
     :[[0,0,W/2,H/2],[W/2,0,W/2,H/2],[0,H/2,W/2,H/2],[W/2,H/2,W/2,H/2]];
   imgs.forEach((img,i)=>{const[cx,cy,cw,ch]=cells[i];
-    const scale=Math.max(cw/img.width,ch/img.height);
-    const w=img.width*scale,h=img.height*scale;
+    const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+    const scale=Math.max(cw/iw,ch/ih);
+    const w=iw*scale,h=ih*scale;
     x.save();x.beginPath();x.rect(cx,cy,cw,ch);x.clip();
     x.drawImage(img,cx+(cw-w)/2,cy+(ch-h)/2,w,h);x.restore();});
   return new Promise(res=>c.toBlob(res,'image/jpeg',0.88));}
-/* compress/resize a photo so normal phone photos always post */
+/* compress/resize a photo so any phone photo always posts */
 async function prepareImageFile(file,rotate){
-  if(file.type==='image/gif'&&!rotate)return file;
-  try{const img=await loadImageEl(URL.createObjectURL(file));
-    const max=1600;let w=img.width,h=img.height;
-    const scale=Math.min(1,max/Math.max(w,h));w=Math.round(w*scale);h=Math.round(h*scale);
-    const rot=((rotate||0)%360+360)%360;
+  if(file.type==='image/gif'&&!rotate&&file.size<=2400000)return file;
+  let src;
+  try{src=await decodePicture(file);}
+  catch(e){throw new Error('This phone could not open that picture. If it is a special camera format, open it in your gallery, take a screenshot, and choose the screenshot.');}
+  const{w:sw,h:sh}=pictureSize(src);
+  if(!sw||!sh)throw new Error('This phone could not open that picture. Please try a screenshot of it.');
+  const rot=((rotate||0)%360+360)%360;
+  let max=1600;
+  for(let round=0;round<7;round++){
+    const scale=Math.min(1,max/Math.max(sw,sh));
+    const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
     const c=document.createElement('canvas');
     c.width=(rot===90||rot===270)?h:w;c.height=(rot===90||rot===270)?w:h;
-    const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);
-    x.drawImage(img,-w/2,-h/2,w,h);
-    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.86));
-    if(blob)return new File([blob],'status.jpg',{type:'image/jpeg'});
-  }catch{}
-  return file;}
+    const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);
+    x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);
+    x.drawImage(src,-w/2,-h/2,w,h);
+    for(const q of [0.9,0.84,0.78,0.72,0.64,0.56,0.48,0.4]){
+      const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',q));
+      if(blob&&blob.size<=2400000){
+        if(src.close)try{src.close();}catch(e){}
+        return new File([blob],'status.jpg',{type:'image/jpeg'});}}
+    max=Math.round(max*0.75);}
+  if(src.close)try{src.close();}catch(e){}
+  throw new Error('That picture could not be prepared. Please try a screenshot of it.');}
 function openStatusEditor(draft){ssDraft={overlay:'',rotate:0,cover:false,...draft};
   closeAddStatus();closeSheet();
   $('#statusEditor').classList.remove('hidden');
@@ -1550,7 +1660,7 @@ async function openChannel(id){
     sheet(`<h2>${esc(ch.title)}</h2><p class="note">${esc(ch.description||'')}</p>
       <p class="note" style="margin:8px 0">${ch.followers} follower${ch.followers===1?'':'s'} · by ${esc(ch.owner?ch.owner.display_name:'')}</p>
       ${ch.owner_id===me.id?`<textarea id="postText" rows="3" placeholder="Write an announcement…" maxlength="4000"></textarea>
-        <div class="field"><label>Add a photo (optional)</label><input type="file" id="postPhoto" accept="image/*"></div>
+        <div class="field"><label>Add a photo (optional)</label><input type="file" id="postPhoto" accept="${IMAGE_ACCEPT}"></div>
         <button class="primary" id="postBtn">Post to channel</button>`:''}
       <div style="margin-top:14px">${d.posts.length?d.posts.slice().reverse().map(pst=>`
         <div class="post" style="margin:10px 0"><b>${esc(pst.author?pst.author.display_name:'')}</b>
@@ -1559,7 +1669,7 @@ async function openChannel(id){
         <div class="when">${fmtTime(pst.created_at)}</div></div>`).join('')
         :'<p class="note">No announcements yet.</p>'}</div>`);
     const pb=$('#postBtn');if(pb)pb.onclick=async()=>{if(!requireOnline('post to this channel'))return;try{
-      const media=await fileToDataUrl($('#postPhoto').files[0],1400000);
+      const media=await compressImageToDataUrl($('#postPhoto').files[0],{maxDim:1600,targetChars:1350000});
       await api(`/api/channels/${id}/posts`,{method:'POST',body:{content:$('#postText').value,media_url:media}});
       openChannel(id);}catch(e){toast(e.message);}};
   }catch(e){if(cachedCh&&!isOnline()){sheet(`<h2>${esc(cachedCh.channel.title)}</h2>
@@ -1626,8 +1736,8 @@ function profilePhotoOptions(draft){sheet(`<h2>Profile picture</h2>
   <button class="actionbtn" id="pfChoosePhoto">${svgIcon('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/>')}Choose from gallery</button>
   ${me.avatar_url?`<button class="actionbtn danger" id="pfRemovePhoto">${svgIcon('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7M10 11v6M14 11v6"/>')}Remove photo</button>`:''}
   <button class="actionbtn" id="pfPhotoCancel">${svgIcon('<path d="M6 6l12 12M18 6L6 18"/>')}Cancel</button>
-  <input id="pfCameraInput" type="file" accept="image/*" capture="user" class="hidden">
-  <input id="pfGalleryInput" type="file" accept="image/*" class="hidden">`);
+  <input id="pfCameraInput" type="file" accept="${IMAGE_ACCEPT}" capture="user" class="hidden">
+  <input id="pfGalleryInput" type="file" accept="${IMAGE_ACCEPT}" class="hidden">`);
   const wire=(btn,input)=>{$(btn).onclick=()=>{if(!requireOnline('change your profile picture'))return;$(input).click();};
     $(input).onchange=()=>{const f=$(input).files[0];if(f)profilePhotoCrop(f,draft);};};
   wire('#pfTakePhoto','#pfCameraInput');wire('#pfChoosePhoto','#pfGalleryInput');
@@ -1636,10 +1746,14 @@ function profilePhotoOptions(draft){sheet(`<h2>Profile picture</h2>
     if(!confirm('Remove your profile picture?'))return;
     try{await saveProfilePhoto('',draft,'Profile picture removed.');}catch(e){toast(e.message);backToProfile(draft);}};
   $('#pfPhotoCancel').onclick=()=>backToProfile(draft);}
-function profilePhotoCrop(file,draft){
-  if(!file.type||!file.type.startsWith('image/')){toast('That is not a picture. Choose a photo.');backToProfile(draft);return;}
-  const url=URL.createObjectURL(file);const img=new Image();
-  img.onload=()=>{sheet(`<div class="pf-crop-wrap"><h2>Move and zoom your picture</h2>
+async function profilePhotoCrop(file,draft){
+  if(!looksLikePicture(file)){toast('That is not a picture. Choose a photo from your gallery or camera.');backToProfile(draft);return;}
+  let img;
+  try{img=await decodePicture(file);}
+  catch(e){toast('This phone could not open that picture. If it is a special camera format, open it in your gallery, take a screenshot, and choose the screenshot.');backToProfile(draft);return;}
+  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  if(!iw||!ih){toast('This phone could not open that picture. Please try a screenshot of it.');backToProfile(draft);return;}
+  {sheet(`<div class="pf-crop-wrap"><h2>Move and zoom your picture</h2>
     <p class="note">Your profile picture will be the circle. Drag the sliders to fit your face in the circle.</p>
     <canvas id="pfCropCanvas" class="pf-crop" width="512" height="512"></canvas>
     <div class="field" style="text-align:left"><label>Zoom</label>
@@ -1652,24 +1766,19 @@ function profilePhotoCrop(file,draft){
     <button class="primary" id="pfCropCancel" style="background:#1f2c34;color:#e9edef">Cancel</button></div>`);
     const canvas=$('#pfCropCanvas'),ctx=canvas.getContext('2d');
     const draw=()=>{const zoom=Number($('#pfCropZoom').value)/100;
-      const scale=Math.max(512/img.naturalWidth,512/img.naturalHeight)*zoom;
-      const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      const scale=Math.max(512/iw,512/ih)*zoom;
+      const w=iw*scale,h=ih*scale;
       const maxX=Math.max(0,(w-512)/2),maxY=Math.max(0,(h-512)/2);
       const x=(512-w)/2+(Number($('#pfCropX').value)/100)*maxX;
       const y=(512-h)/2+(Number($('#pfCropY').value)/100)*maxY;
       ctx.fillStyle='#1f2c34';ctx.fillRect(0,0,512,512);ctx.drawImage(img,x,y,w,h);};
     ['#pfCropZoom','#pfCropX','#pfCropY'].forEach(id=>$(id).oninput=draw);draw();
-    $('#pfCropCancel').onclick=()=>{URL.revokeObjectURL(url);backToProfile(draft);};
+    $('#pfCropCancel').onclick=()=>backToProfile(draft);
     $('#pfCropSave').onclick=async()=>{if(!requireOnline('change your profile picture'))return;
-      try{let dataUrl=canvas.toDataURL('image/jpeg',0.85);
-        // Compress client-side so the photo is small and fast for everyone.
-        for(const q of [0.75,0.65,0.55]){if(dataUrl.length<=450000)break;dataUrl=canvas.toDataURL('image/jpeg',q);}
-        if(dataUrl.length>650000)throw new Error('That picture is too large. Choose a smaller one.');
-        URL.revokeObjectURL(url);
+      try{// Any picture fits: quality and then size step down until small.
+        const dataUrl=canvasToJpegDataUrl(canvas,450000);
         await saveProfilePhoto(dataUrl,draft,'Profile picture saved.');
-      }catch(e){toast(e.message);}};};
-  img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that picture. Choose another photo.');backToProfile(draft);};
-  img.src=url;}
+      }catch(e){toast(e.message);}};}}
 function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_name;
   const aboutVal=draft?draft.about:(me.about||'');
   const phoneVal=draft?draft.phone:(me.phone||'');
@@ -1683,14 +1792,14 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
     ${me.about?`<p style="margin-top:8px">${esc(me.about)}</p>`:''}
   </div>
   <div class="pf-edit-row"><span class="pf-ic">${PERSON_ICON}</span>
-    <div class="field"><label for="pfName">Name</label><input id="pfName" maxlength="60" autocomplete="name" placeholder="Write your name" value="${esc(nameVal)}">
+    <div class="field"><label for="pfName">Name</label><input id="pfName" type="text" maxlength="60" autocomplete="name" placeholder="Write your name" value="${esc(nameVal)}">
     <div class="hint">This is the name people see on ChatApp.</div></div>
     <button class="pf-pencil" id="pfNamePencil" aria-label="Edit your name" title="Edit your name">${PENCIL_ICON}</button></div>
   <div class="pf-edit-row"><span class="pf-ic">${INFO_ICON}</span>
-    <div class="field"><label for="pfAbout">About</label><input id="pfAbout" maxlength="200" placeholder="Write a short line about yourself" value="${esc(aboutVal)}"></div>
+    <div class="field"><label for="pfAbout">About</label><input id="pfAbout" type="text" maxlength="200" placeholder="Write a short line about yourself" value="${esc(aboutVal)}"></div>
     <button class="pf-pencil" id="pfAboutPencil" aria-label="Edit your About" title="Edit your About">${PENCIL_ICON}</button></div>
   <div class="field"><label>${me.phone?'Phone number (people can add and chat/call you by it)':'Add your phone number so people can find you and chat you by your number'}</label><div id="pfPhoneWrap"></div></div>
-  <div class="field"><label>Username</label><input id="pfUsername" value="@${esc(me.username)}" disabled>
+  <div class="field"><label>Username</label><input id="pfUsername" type="text" value="@${esc(me.username)}" disabled>
     <div class="hint">Username cannot be changed. People can contact you by phone number — username is optional for contacts.</div></div>
   ${themeHTML()}
   <button class="primary" id="pfSave" style="margin-bottom:14px">Save profile</button>
@@ -1733,7 +1842,7 @@ function securityQuestionSheet(){if(!requireOnline('set your favorite question')
     ${opt('favorite_animal','What is your favorite animal?')}
     ${opt('favorite_city','What is your favorite city?')}
   </select></div>
-  <div class="field"><label>Your answer</label><input id="sqAnswer" autocomplete="off" maxlength="80" placeholder="Your answer"></div>
+  <div class="field"><label>Your answer</label><input id="sqAnswer" type="text" autocomplete="off" maxlength="80" placeholder="Your answer"></div>
   <div class="field"><label>Current password</label><input id="sqPw" type="password" autocomplete="current-password"></div>
   <button class="primary" id="sqSave" style="margin-bottom:10px">Save favorite question</button>
   <button class="primary" id="sqCancel" style="background:#f0f2f5;color:#111b21">Cancel</button>`);
@@ -2042,7 +2151,8 @@ function settingsScreen(){
   // Always open Settings at the very top so the profile picture, name and
   // About bubble are the first thing seen (never reopen at the bottom).
   const body=$('#settingsBody');body.scrollTop=0;
-  requestAnimationFrame(()=>{body.scrollTop=0;});}
+  requestAnimationFrame(()=>{body.scrollTop=0;});
+  if(!screenStyleOk(scr))healBrokenStyle();}
 function closeSettings(){settingsOpen=false;$('#settingsScreen').classList.add('hidden');
   const b=$('#settingsBody');if(b)b.scrollTop=0;}
 function accountSheet(){
@@ -2172,7 +2282,8 @@ function aboutEditor(){
       closeAboutEditor();
       if(settingsOpen)settingsScreen();
       refresh(false);
-    }catch(e){toast(e.message);}};}
+    }catch(e){toast(e.message);}};
+  if(!screenStyleOk(scr))healBrokenStyle();}
 function closeAboutEditor(){$('#aboutScreen').classList.add('hidden');}
 async function logout(){ // explicit Sign out: end session on server + this phone
   if(callState||incomingCall)await endCurrentCall(true);
@@ -2636,7 +2747,7 @@ $('#attachBtn').onclick=()=>{if(requireOnline('send a photo'))$('#imgFile').clic
 $('#cameraBtn').onclick=()=>{if(!requireOnline('send a photo'))return;$('#imgFile').setAttribute('capture','environment');$('#imgFile').click();};
 $('#imgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';$('#imgFile').removeAttribute('capture');
   if(!f)return;if(!requireOnline('send a photo'))return;
-  try{const media=await fileToDataUrl(f,1400000);
+  try{const media=await compressImageToDataUrl(f,{maxDim:1600,targetChars:1350000});
     const caption=input.value.trim();
     await sendMessage({type:'image',content:caption,media_url:media});
     input.value='';$('#micBtn').innerHTML=MIC_ICON;clearDraft();}catch(err){toast(err.message);}};

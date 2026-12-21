@@ -5,6 +5,20 @@
 <meta name="google-site-verification" content="LjXW59KCDydtYU5ebJuyaXaX1wE1a1exbfYZD2-K0q0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style id="critical">.hidden,[hidden]{display:none!important}
+/* Critical sheet/screen styling lives here, before everything else, so
+profile/settings/about sheets can never pop up as raw unstyled writing
+even if the main stylesheet below is missing from a mixed cache. */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{background:#111b21;color:#e9edef;width:min(520px,100%);max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html[data-theme="light"] .sheet .card{background:#fff;color:#111b21}
+.sheet .card input,.sheet .card textarea,.sheet .card select{width:100%;padding:12px;border:1px solid #2a3942;border-radius:10px;background:#1f2c34;color:#e9edef;margin-bottom:12px;font:inherit;box-sizing:border-box}
+html[data-theme="light"] .sheet .card input,html[data-theme="light"] .sheet .card textarea,html[data-theme="light"] .sheet .card select{background:#fff;border-color:#cfd8dc;color:#111b21}
+.sheet .card input[type=file]{border:0;background:none;padding:6px 0}
+.sheet .card input[type=range]{padding:0;border:0;background:none}
+.sheet .card input[type=checkbox],.sheet .card input[type=radio]{width:auto}
+.contact-screen{position:fixed;inset:0;max-width:520px;margin:0 auto;background:#0b141a;color:#e9edef;z-index:40;display:flex;flex-direction:column}
+html[data-theme="light"] .contact-screen{background:#fff;color:#111b21}
+#sheetRoot:empty{display:none}
 html:not(.has-session) #main,html:not(.has-session) #conv,
 html:not(.has-session) #selectContact,html:not(.has-session) #newContact,
 html:not(.has-session) #statusAdd,html:not(.has-session) #statusEditor,
@@ -102,7 +116,7 @@ document.addEventListener('DOMContentLoaded',function(){
       sessionStorage.setItem('chatapp_code_heal','1');
     }catch(e){}
     var done=function(){var force=/[?&](login|fresh)=1(?:&|$)/.test(location.search);
-      location.replace('/?v=26'+(force?'&login=1':''));};
+      location.replace('/?v=27'+(force?'&login=1':''));};
     var jobs=[];
     if(window.caches&&caches.keys)jobs.push(caches.keys().then(function(ks){
       return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
@@ -976,7 +990,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
         </select>
         <input id="securityAnswer" autocomplete="off" maxlength="80" placeholder="Your answer" style="margin-top:8px">
         <p class="hint">Choose an answer only you know, and do not share it. If you forget your password, ChatApp will ask this question so you can change your password. No code.</p></div>
-      <div class="field hidden" id="photoField" hidden><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
+      <div class="field hidden" id="photoField" hidden><label>Profile photo (optional)</label><input id="photo" type="file" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif"></div>
       <button class="primary" id="authBtn" type="submit">Sign in</button>
       <p class="note" style="text-align:center;margin-top:12px">Sign in once on this phone and stay signed in. You only sign in again if you tap Sign out, or delete and download ChatApp again.</p>
       <p class="note hidden" id="authOffline" style="text-align:center;margin-top:10px;color:#f5b301;font-weight:600" hidden>No internet connection. Turn on your data to sign in.</p>
@@ -1064,7 +1078,7 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
       <textarea id="msgInput" rows="1" placeholder="Type a message..."></textarea>
       <button class="iconbtn" id="attachBtn" aria-label="Attach image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 12.5-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.5-2.5l7.2-7.2"/></svg></button>
       <button class="iconbtn" id="cameraBtn" aria-label="Send photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l1.8-2.5h7.4L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>
-      <input type="file" id="imgFile" accept="image/*" class="hidden" hidden>
+      <input type="file" id="imgFile" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif" class="hidden" hidden>
     </div>
     <button class="micbtn" id="micBtn" aria-label="Voice note or send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
   </div>
@@ -1124,10 +1138,10 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
   </div>
   <div class="ss-recents">Recents <span aria-hidden="true">▾</span></div>
   <div class="ss-grid" id="ssGrid"></div>
-  <input type="file" id="ssGalleryFile" accept="image/*,video/*" class="hidden" hidden>
-  <input type="file" id="ssCameraFile" accept="image/*,video/*" capture="environment" class="hidden" hidden>
+  <input type="file" id="ssGalleryFile" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif,video/*" class="hidden" hidden>
+  <input type="file" id="ssCameraFile" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif,video/*" capture="environment" class="hidden" hidden>
   <input type="file" id="ssMusicFile" accept="audio/*" class="hidden" hidden>
-  <input type="file" id="ssLayoutFiles" accept="image/*" multiple class="hidden" hidden>
+  <input type="file" id="ssLayoutFiles" accept="image/*,.heic,.heif,.avif,.bmp,.tif,.tiff,.jfif" multiple class="hidden" hidden>
 </section>
 
 <!-- STATUS EDITOR (dark) -->
