@@ -4,6 +4,8 @@
 
 Renamed from ChatApp to **MuChat** in v28 for Google search (same live link, same accounts/sessions/data; `alternateName: ChatApp` is kept in structured data).
 
+**Profile layer (v31):** profile/settings/about sheets are direct body-level fixed overlays, one at a time, with a solid opaque backdrop above the app/nav — the outer layer cannot show through or mix into the inner profile card; Back/close/Escape return to the previous screen.
+
 **Contacts privacy (v29):** a fresh account starts with no contacts and nobody is auto-discovered. Select contact, New chat, New group, broadcast, forward and call pickers show only contacts the signed-in user manually added by phone number/username (plus existing chats/group members where relevant), with a “No contacts yet — Add contact” empty state. `/api/users` is an exact phone/username lookup for adding only; empty, partial and display-name searches return nobody. Local caches are account-scoped.
 
 Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of MuChat — built to help people chat, call and connect with family and friends in any country.
