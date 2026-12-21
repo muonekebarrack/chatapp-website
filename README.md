@@ -437,4 +437,13 @@ Sign out. Google icon assets: `/favicon.ico`,
 install only), `/assets/icon-maskable-512.png`, and
 `/assets/apple-touch-icon.png`.
 
+
+Icon (v30): the green two-bubble app icon now reads **MuChat** (the old
+ChatApp word was removed from the artwork; same design). All icon sizes
+(favicon.ico 16/32/48, favicon 48/96/192, icon 192/512, maskable 512,
+apple-touch 180, logo 512) were regenerated and referenced with `?v=30`
+cache-bust in the page, manifest, sitemap and service worker
+(`muchat-v30-muchat-icon`), so Chrome/Google/home-screen installs pick up
+the MuChat icon. Owner picture remains the primary Google image.
+
 Profile, signup, chat, channel and status pictures: any picture from gallery/camera is accepted; the phone resizes and compresses it automatically (profile to at most 512×512 JPEG) instead of refusing large files. Only a picture the phone itself cannot decode (for example some HEIC files on some browsers) asks for a screenshot instead.
