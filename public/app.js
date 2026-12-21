@@ -10,9 +10,12 @@ const CHAN_COLORS=['#7c5cd6','#1d7fd1','#0aa37e','#e07b39','#d64570','#54656f'];
 function chanColor(title){let h=0;for(const ch of String(title||''))h=(h*31+ch.charCodeAt(0))>>>0;return CHAN_COLORS[h%CHAN_COLORS.length];}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Persistent login: token + profile live in localStorage, so closing the
-app/PWA and coming back goes straight into ChatApp. They are cleared ONLY
-by explicit Sign out or a real 401 from the server — never by a network
-error, going offline, hiding the page, or a service-worker update. */
+app/PWA and coming back goes straight into ChatApp (sign in once). They
+are cleared ONLY by explicit Sign out, a real 401 from the server, or the
+manual-login link (?login=1 / ?fresh=1, used after deleting the app and
+downloading it back) — never by a network error, going offline, hiding
+the page, or a service-worker update. The normal link (no login param)
+keeps sign-in-once and opens chats automatically. */
 const TOKEN_KEY='chatapp_token',PROFILE_KEY='chatapp_profile';
 function storedGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 let token=storedGet(TOKEN_KEY)||'';
@@ -23,6 +26,25 @@ function saveSession(){try{localStorage.setItem(TOKEN_KEY,token);
 function clearSession(){token='';me=null;
   try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(PROFILE_KEY);}catch(e){}
   document.documentElement.classList.remove('has-session');}
+/* Manual-login link: ?login=1 (or ?fresh=1) forces sign-out of the saved
+session on THIS browser and shows "Sign in to your old ChatApp account",
+so the person types username/phone + password themselves — no automatic
+login. This is the link to send after the app was deleted/downloaded
+back. Without the param, sign-in-once auto-opens chats as before. */
+const FORCE_MANUAL_LOGIN=(()=>{try{
+  const q=new URLSearchParams(location.search);
+  return q.get('login')==='1'||q.get('fresh')==='1';}catch(e){return false;}})();
+if(FORCE_MANUAL_LOGIN){
+  const oldToken=token;
+  clearSession();
+  try{Object.keys(localStorage).filter(k=>k.startsWith('chatapp_cache_')||
+      k.startsWith('chatapp_draft_')||k==='chatapp_last_identifier')
+    .forEach(k=>localStorage.removeItem(k));}catch(e){}
+  /* End that saved session on the server too (best effort: the local
+  sign-out above already guarantees no automatic login here). */
+  if(oldToken){try{fetch('/api/auth/logout',{method:'POST',
+    headers:{'Content-Type':'application/json',
+      Authorization:'Bearer '+oldToken}}).catch(()=>{});}catch(e){}}}
 /* Hidden means hidden even if CSS fails: keep the [hidden] attribute in
 sync with the .hidden class everywhere, including sheets built later. */
 function syncHiddenAttr(el){
@@ -675,7 +697,7 @@ function fillCountrySelect(sel){if(!sel)return;
   sel.innerHTML=COUNTRIES.map(([name,code])=>
     `<option value="${code}" ${code==='+234'?'selected':''}>${esc(name)} ${code}</option>`).join('');}
 fillCountrySelect($('#loginCountry'));fillCountrySelect($('#forgotCountry'));
-try{const last=storedGet(LAST_ID_KEY);if(last&&!$('#username').value)$('#username').value=last;}catch(e){}
+try{const last=storedGet(LAST_ID_KEY);if(!FORCE_MANUAL_LOGIN&&last&&!$('#username').value)$('#username').value=last;}catch(e){}
 function rememberIdentifier(v){try{localStorage.setItem(LAST_ID_KEY,String(v||'').trim());}catch(e){}}
 function showAuthError(msg,code){const el=$('#authErr');
   el.innerHTML=esc(msg)+((code==='phone_taken'||code==='username_taken')
@@ -717,7 +739,7 @@ function setAuthMode(signup){signupMode=signup;
     ?'Username is yours alone (big/small letters are the same). Your phone number below is for one account only.'
     :'Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one ChatApp account only.';
   $('#loginCountryField').classList.toggle('hidden',signup);
-  if(!signup){try{const last=storedGet(LAST_ID_KEY);
+  if(!signup&&!FORCE_MANUAL_LOGIN){try{const last=storedGet(LAST_ID_KEY);
     if(last&&!$('#username').value)$('#username').value=last;}catch(e){}}
   $('#nameField').classList.toggle('hidden',!signup);
   $('#phoneField').classList.toggle('hidden',!signup);
@@ -748,6 +770,10 @@ function showAuth(msg){
     const el=$(id);if(el)el.classList.add('hidden');}
   closeSheet();syncDesktopPlaceholder();
   setAuthMode(false);
+  if(FORCE_MANUAL_LOGIN){/* person types everything themselves */
+    const u=$('#username'),p=$('#password');
+    if(u){u.value='';u.setAttribute('autocomplete','off');}
+    if(p){p.value='';p.setAttribute('autocomplete','off');}}
   $('#auth').classList.remove('hidden');
   updateNetUI();
   if(msg)showAuthError(msg);}
@@ -755,6 +781,11 @@ function finishAuth(data){
   if(!data||!data.token||!data.profile||!data.profile.id)
     throw new Error('Sign-in did not finish. Please sign in to your old account again.');
   token=data.token;me=data.profile;saveSession();
+  if(FORCE_MANUAL_LOGIN){try{const q=new URLSearchParams(location.search);
+    q.delete('login');q.delete('fresh');
+    const qs=q.toString();
+    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+  }catch(e){}}
   document.documentElement.classList.add('has-session');enterApp();}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
   if(!isOnline()){const el=$('#authErr');
@@ -1676,7 +1707,7 @@ function profileSheet(draft){const nameVal=draft?draft.display_name:me.display_n
   <button class="actionbtn" id="pfBlocked">${BLOCK_ICON}Blocked contacts</button>
   <button class="actionbtn" id="pfDevices">${svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')}Linked devices</button>
   <button class="primary" id="mInstall" style="margin:12px 0 10px;background:#e7f6ec;color:var(--teal)">Install app</button>
-  <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out</button>`);
+  <button class="primary" id="mLogout" style="background:#f0f2f5;color:#b3261e">Sign out / Use another account</button>`);
   $('#pfStarred').onclick=starredSheet;$('#pfPrivacy').onclick=privacySheet;$('#pfBlocked').onclick=blockedSheet;
   $('#pfDevices').onclick=linkedDevicesSheet;
   bindThemeButtons();$('#mInstall').onclick=installSheet;$('#mLogout').onclick=logout;
@@ -1986,7 +2017,7 @@ function settingsScreen(){
   ${row('setHelp',svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17.5v.5"/>'),
     'Help','How ChatApp works')}
   ${row('setLogout',svgIcon('<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/>'),
-    'Sign out','You will sign in again next time','danger')}
+    'Sign out / Use another account','You will type your username/phone and password again','danger')}
   <div style="padding:18px 22px 4px;text-align:center"><img src="/assets/owner-muoneke.jpg" alt="Muoneke Azubuike Barrack, creator and owner of ChatApp" width="96" height="96" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px"><p class="note" style="font-weight:700;color:inherit">About the owner</p><p class="note" style="margin-top:6px;line-height:1.6">Muoneke Azubuike Barrack is a Nigerian student, Social Media Manager, AI Video Content Creator and app developer, and the creator/owner of ChatApp — built to help people chat, call and connect with family and friends in any country.</p><p class="note" style="margin-top:8px">ChatApp by Muoneke Azubuike Barrack<br>Owner: Muoneke Azubuike Barrack</p></div>
   <div style="height:26px"></div>`;
   $('#setBack').onclick=closeSettings;
@@ -3700,7 +3731,9 @@ sign-in, never a broken app. After old-account sign-in, profile,
 contacts, chats, status and call history load back from the server,
 and this phone stays signed in unless Sign out. */
 (async()=>{
-  if(!token){showAuth();return;}
+  /* ?login=1 / ?fresh=1 already signed this browser out above, so boot
+  lands on manual old-account sign-in; normal link auto-opens chats. */
+  if(FORCE_MANUAL_LOGIN||!token){showAuth();return;}
   if(!isOnline()){
     if(me&&me.id){enterApp();return;}
     showAuth();updateNetUI();return;}

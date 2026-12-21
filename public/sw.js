@@ -1,6 +1,8 @@
-const CACHE='chatapp-v24-signin-once';
+const CACHE='chatapp-v25-login-link';
 const ASSETS=['/manifest.webmanifest','/assets/icon-192.png','/assets/icon-512.png','/assets/icon-maskable-512.png','/assets/apple-touch-icon.png','/favicon.ico','/assets/favicon.png','/assets/favicon-48.png','/assets/favicon-96.png','/assets/favicon-192.png','/assets/logo.png','/assets/owner-muoneke.jpg'];
-/* v24: sign-in to the old account is the default first screen;
+/* v25: ?login=1 / ?fresh=1 forces manual old-account sign-in (no auto
+login); normal link keeps sign-in-once. v24: sign-in to the old account
+is the default first screen;
 the shell must carry that copy + Google icons to be trusted. v23: the main app code lives in external /app.js, NOT inline in the
 page. Even a truncated/mixed cached HTML shell therefore has no app
 code in it to render as page text. A cached shell is only trusted when
@@ -23,7 +25,8 @@ function isValidAppJs(txt){
   if(txt.indexOf('</html>')>-1||txt.indexOf('<!DOCTYPE')>-1)return false;
   return txt.indexOf("'use strict'")>-1&&
     txt.indexOf('serviceWorker')>-1&&
-    txt.indexOf('showAuth')>-1;
+    txt.indexOf('showAuth')>-1&&
+    txt.indexOf('FORCE_MANUAL_LOGIN')>-1;
 }
 function shellResponse(txt){
   return new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}});
