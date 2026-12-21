@@ -533,6 +533,9 @@ const server=http.createServer(async(req,res)=>{
      presence.set(prof.id,Date.now());prof.last_seen_at=now();
      return json(res,200,{token:makeSession(prof.id,req,b.device_label),profile:publicProfile(prof,prof.id),
        message:'Password changed. You stay signed in on this phone.'});}
+   // Mubot internet gate: lightweight public ping so the app can
+   // confirm a real server connection before Mubot replies.
+   if(p==='/api/ping'&&req.method==='GET')return json(res,200,{ok:true,service:'muchat',time:now()});
    const me=authUser(req);
    if(!me)return json(res,401,{error:'Login needed.'});
    if(p==='/api/auth/logout'&&req.method==='POST'){const t=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
