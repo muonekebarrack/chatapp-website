@@ -791,7 +791,11 @@ function pwWarn(e){const pw=$('#password'),hint=$('#pwHint');if(!hint)return;
 $('#password').addEventListener('keyup',pwWarn);
 $('#password').addEventListener('keydown',pwWarn);
 $('#password').addEventListener('input',()=>pwWarn(null));
-$('#toSignup').onclick=()=>setAuthMode(true);
+/* SIGNUP_TAP v38: the inline handler in index.html owns the
+Create account / Sign in tap (works before this file loads); it calls
+window.__muchatSetAuthMode once app.js is ready. No onclick here, so
+one tap can never toggle twice. */
+window.__muchatSetAuthMode=(signup)=>setAuthMode(signup);
 $('#toForgot').onclick=()=>{showAuthPart('forgot');
   $('#forgotErr').classList.add('hidden');
   $('#forgotStep2').classList.add('hidden');$('#forgotAnswer').value='';
@@ -799,6 +803,7 @@ $('#toForgot').onclick=()=>{showAuthPart('forgot');
   $('#forgotId').focus();};
 $('#forgotBack').onclick=()=>setAuthMode(false);
 function setAuthMode(signup){signupMode=signup;
+  try{window.__muchatPendingSignup=signup;}catch(e){}
   const sub=$('#authSub');
   if(sub)sub.innerHTML=signup
     ?'<b>Create your MuChat account</b><br>Chat, groups, status updates, channels and calls with people in any country.'
@@ -818,10 +823,12 @@ function setAuthMode(signup){signupMode=signup;
   $('#photoField').classList.toggle('hidden',!signup);
   $('#authBtn').textContent=signup?'Create account':'Sign in';
   $('#password').setAttribute('autocomplete',signup?'new-password':'current-password');
-  $('#authSwitch').innerHTML=signup?'Already have an account? <button class="linkbtn" id="toLogin">Sign in</button>'
-    :'New to MuChat? <button class="linkbtn" id="toSignup">Create account</button>';
-  const b=$('#toLogin')||$('#toSignup');if(b)b.onclick=()=>setAuthMode(!signup);
-  showAuthPart('form');}
+  $('#authSwitch').innerHTML=signup?'Already have an account?<button type="button" class="auth-switch-btn" id="toLogin">Sign in</button>'
+    :'New to MuChat?<button type="button" class="auth-switch-btn" id="toSignup">Create account</button>';
+  showAuthPart('form');
+  /* The switch sits below the form; scroll up so the person sees the
+  signup fields open instead of thinking nothing happened. */
+  try{window.scrollTo(0,0);}catch(e){}}
 async function copyText(text,okMsg){
   try{await navigator.clipboard.writeText(text);toast(okMsg||'Copied.');return;}
   catch(e){}
@@ -841,7 +848,10 @@ function showAuth(msg){
     '#settingsScreen','#aboutScreen']){
     const el=$(id);if(el)el.classList.add('hidden');}
   closeSheet();syncDesktopPlaceholder();
-  setAuthMode(false);
+  /* SIGNUP_TAP v38: if the person tapped Create account before app.js
+  finished loading, open signup, not sign-in. A message (session
+  ended) always lands on sign-in. */
+  setAuthMode(!msg&&!!window.__muchatPendingSignup);
   if(FORCE_MANUAL_LOGIN){/* person types everything themselves */
     const u=$('#username'),p=$('#password');
     if(u){u.value='';u.setAttribute('autocomplete','off');}
@@ -858,6 +868,7 @@ function finishAuth(data){
     const qs=q.toString();
     history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
   }catch(e){}}
+  try{window.__muchatPendingSignup=false;}catch(e){}
   document.documentElement.classList.add('has-session');enterApp();}
 $('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
   if(!isOnline()){const el=$('#authErr');
