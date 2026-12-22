@@ -216,6 +216,12 @@ if('serviceWorker' in navigator){
   let swReloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!hadController||swReloading)return;
+    /* SIGNUP_ENTER v39: never reload in the middle of creating an
+    account / signing in, or just after entering chats — that dropped
+    new people back on the sign-in screen. The new worker already
+    controls the page; the next natural open gets the fresh shell. */
+    if(window.__muchatAuthBusy)return;
+    if(window.__muchatEnteredAt&&Date.now()-window.__muchatEnteredAt<20000)return;
     try{
       const last=Number(localStorage.getItem('chatapp_sw_reload_at')||0);
       if(Date.now()-last<60000)return;
@@ -233,10 +239,11 @@ async function api(path,opts={}){
     if(silent)return{ok:true,offline:true};
     throw offlineError(opts.offlineWhat||'do that');}
   let r;
+  const sentToken=token; // SIGNUP_ENTER v39: remember whose session this was
   const ctrl=('AbortController' in window)?new AbortController():null;
   const timer=ctrl?setTimeout(()=>ctrl.abort(),15000):null;
   try{r=await fetch(path,{method,
-    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+    headers:{'Content-Type':'application/json',...(sentToken?{Authorization:'Bearer '+sentToken}:{})},
     body:opts.body?JSON.stringify(opts.body):undefined,
     signal:ctrl?ctrl.signal:undefined});}
   catch(netErr){
@@ -252,7 +259,10 @@ async function api(path,opts={}){
   if(netState!=='online')setNetState('online');
   const data=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;e.code=data.code||'';e.data=data;
-    if(r.status===401&&token&&!path.startsWith('/api/auth/'))sessionEnded();
+    /* A late 401 for an OLD saved session (e.g. boot check still in
+    flight while the person just created a new account) must never
+    end the NEW session and bounce them back to sign-in. */
+    if(r.status===401&&sentToken&&token===sentToken&&!path.startsWith('/api/auth/'))sessionEnded();
     throw e;}
   return data;}
 function sessionEnded(){cleanupCall();if(typeof closeMubot==='function')closeMubot();clearSession();clearInterval(pollTimer);currentConv=null;
@@ -859,34 +869,51 @@ function showAuth(msg){
   $('#auth').classList.remove('hidden');
   updateNetUI();
   if(msg)showAuthError(msg);}
+/* SIGNUP_ENTER v39: a successful signup (or sign-in) goes STRAIGHT
+into chats and stays signed in. finishAuth saves the session first,
+clears any manual-login flag from the address so a later reload can
+never force sign-in again, then enterApp hides auth and shows chats
+synchronously before any network refresh. */
 function finishAuth(data){
   if(!data||!data.token||!data.profile||!data.profile.id)
     throw new Error('Sign-in did not finish. Please sign in to your old account again.');
   token=data.token;me=data.profile;saveSession();
-  if(FORCE_MANUAL_LOGIN){try{const q=new URLSearchParams(location.search);
-    q.delete('login');q.delete('fresh');
-    const qs=q.toString();
-    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
-  }catch(e){}}
-  try{window.__muchatPendingSignup=false;}catch(e){}
+  try{const q=new URLSearchParams(location.search);
+    if(q.has('login')||q.has('fresh')){q.delete('login');q.delete('fresh');
+      const qs=q.toString();
+      history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);}
+  }catch(e){}
+  try{window.__muchatPendingSignup=false;
+    window.__muchatPendingAuthSubmit=false;
+    window.__muchatAuthBusy=false;
+    window.__muchatEnteredAt=Date.now();}catch(e){}
   document.documentElement.classList.add('has-session');enterApp();}
-$('#authForm').onsubmit=async e=>{e.preventDefault();$('#authErr').classList.add('hidden');
+let authBusy=false;
+$('#authForm').onsubmit=async e=>{e.preventDefault();
+  if(authBusy)return; // one tap only: no double signup, no second error
+  $('#authErr').classList.add('hidden');
   if(!isOnline()){const el=$('#authErr');
     el.textContent='No internet connection. Turn on your data to '+(signupMode?'create your account':'sign in')+'.';
     el.classList.remove('hidden');updateNetUI();return;}
+  authBusy=true;try{window.__muchatAuthBusy=true;}catch(err){}
+  const btn=$('#authBtn');btn.disabled=true;
+  btn.textContent=signupMode?'Creating your account…':'Signing in…';
+  const done=()=>{authBusy=false;try{window.__muchatAuthBusy=false;}catch(err){}
+    btn.disabled=false;btn.textContent=signupMode?'Create account':'Sign in';};
   try{let data;
     if(signupMode&&!getPhoneValue('authPhone')){const el=$('#authErr');
       el.textContent='Enter your phone number with country code. People who have your number can add you and chat you by it.';
-      el.classList.remove('hidden');const f=$('#authPhoneNumber');if(f)f.focus();return;}
+      el.classList.remove('hidden');const f=$('#authPhoneNumber');if(f)f.focus();done();return;}
     if(signupMode&&$('#securityAnswer').value.trim().length<2){const el=$('#authErr');
       el.textContent='Answer your favorite color/food question. Choose an answer only you know, and do not share it — it is how you change your password if you forget it.';
-      el.classList.remove('hidden');$('#securityAnswer').focus();return;}
+      el.classList.remove('hidden');$('#securityAnswer').focus();done();return;}
     if(signupMode){const avatar=await compressImageToDataUrl($('#photo').files[0],{square:true,maxDim:512,targetChars:450000});
       data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),security_question:$('#securityQuestion').value,security_answer:$('#securityAnswer').value,device_label:clientDeviceLabel()}});}
     else data=await api('/api/auth/login',{method:'POST',body:{identifier:$('#username').value.trim(),country_code:$('#loginCountry').value,password:$('#password').value,device_label:clientDeviceLabel()}});
     rememberIdentifier(signupMode?$('#username').value.trim():$('#username').value.trim());
-    finishAuth(data);
-  }catch(err){showAuthError(err.message,err.code);
+    finishAuth(data); // straight into chats; button stays as-is behind app
+    authBusy=false;
+  }catch(err){done();showAuthError(err.message,err.code);
     // Keep the identifier filled; put the cursor where the fix is.
     if(err.code==='wrong_password'){$('#password').focus();$('#password').select();}
     else if(err.code==='no_account')$('#username').focus();}};
@@ -1557,9 +1584,9 @@ async function toggleStatusVoice(){
 /* posting: optimistic, caption optional, progress + retry */
 function uploadStatusFile(file,caption,overlay,background,onProgress){
   return new Promise((resolve,reject)=>{
-    const xhr=new XMLHttpRequest();
+    const xhr=new XMLHttpRequest();const sentToken=token;
     xhr.open('POST','/api/statuses/upload');
-    xhr.setRequestHeader('Authorization','Bearer '+token);
+    xhr.setRequestHeader('Authorization','Bearer '+sentToken);
     xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');
     xhr.setRequestHeader('X-Status-Caption',encodeURIComponent(caption||''));
     xhr.setRequestHeader('X-Status-Text-Overlay',encodeURIComponent(overlay||''));
@@ -1568,7 +1595,7 @@ function uploadStatusFile(file,caption,overlay,background,onProgress){
     xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100));};
     xhr.onload=()=>{let d={};try{d=JSON.parse(xhr.responseText);}catch{}
       if(xhr.status>=200&&xhr.status<300)resolve(d);
-      else{if(xhr.status===401&&token)sessionEnded();
+      else{if(xhr.status===401&&sentToken&&token===sentToken)sessionEnded();
         const e=new Error(d.error||'Status did not post. Please tap retry.');e.status=xhr.status;reject(e);}};
     xhr.onerror=()=>{setNetState('offline');
       const e=offlineError('post your status');
@@ -4051,6 +4078,19 @@ document.addEventListener('visibilitychange',()=>{
   if(navigator.onLine===false){setNetState('offline');return;}
   if(token&&me&&isOnline())refresh(false);});
 applyTheme(themeChoice,false);updateNetUI();
+/* SIGNUP_ENTER v39: app.js is ready now. If the person already tapped
+Create account / Sign in while this file was still loading (the inline
+guard in index.html held the tap instead of letting the form reload
+the page back to sign-in), run that tap now in the mode they chose,
+with everything they typed still in the fields. */
+try{window.__muchatAppReady=true;
+  if(window.__muchatPendingAuthSubmit&&!token){
+    window.__muchatPendingAuthSubmit=false;
+    setAuthMode(!!window.__muchatPendingSignup);
+    const f=$('#authForm');
+    if(f&&f.requestSubmit)f.requestSubmit();
+    else if(f)f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));}
+}catch(e){}
 
 /* ---------- MUBOT_MEDIA v34: pictures + voice notes to Mubot ----------
 Like Muse on WhatsApp: attach/camera a picture (any size, compressed

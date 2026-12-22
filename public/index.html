@@ -1601,6 +1601,25 @@ form itself and remembers the choice so app.js opens in that mode. */
     if(typeof window.__muchatSetAuthMode==='function')window.__muchatSetAuthMode(signup);
     else manual(signup);
   });
+  /* SIGNUP_ENTER v39: if the person fills the form and taps Create
+  account / Sign in before app.js has loaded (slow data), the browser
+  would submit the form itself and reload the page back to the
+  sign-in screen — the account never gets created and it looks like
+  MuChat refused to enter. Hold the tap instead: keep everything
+  typed, show Loading, and app.js runs the tap the moment it is
+  ready, taking the person straight into chats after signup. */
+  document.addEventListener('submit',function(e){
+    if(window.__muchatAppReady)return;
+    var f=e.target;
+    if(!f||(f.id!=='authForm'&&f.id!=='forgotForm'))return;
+    e.preventDefault();
+    if(f.id==='authForm'){
+      window.__muchatPendingAuthSubmit=true;
+      var btn=document.getElementById('authBtn');
+      if(btn){btn.disabled=true;
+        btn.textContent=window.__muchatPendingSignup
+          ?'Loading… creating your account':'Loading… signing in';}}
+  },true);
 })();</script>
 <script src="/app.js" defer></script>
 </body>
