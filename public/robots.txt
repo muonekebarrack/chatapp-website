@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
+Allow: /about.html
+Allow: /download.html
 Allow: /assets/
 Allow: /favicon.ico
 Disallow: /api/
+Disallow: /media/
 
 Sitemap: https://chatapp-website-production.up.railway.app/sitemap.xml
