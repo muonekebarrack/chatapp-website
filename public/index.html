@@ -459,6 +459,11 @@ html[data-theme="dark"] #auth h2{color:#e9edef}
 .phone-row select{flex:0 0 42%;min-width:0;padding:12px 8px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;color:#111b21;font:inherit}
 .phone-row input{flex:1;min-width:0}
 .phone-custom{margin-top:8px}
+/* SIGNUP_PHONE v40: phone number is required on signup and must be
+clearly seen near the top of the form on any phone. */
+#phoneField .phone-row select{flex:0 0 40%;min-height:54px;font-size:16px}
+#phoneField .phone-row input{min-height:54px;font-size:16px}
+#phoneField>label{font-size:16px;font-weight:800}
 .field .phone-row input{width:auto}
 .sheet .card .phone-row select{padding:12px 8px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;color:#111b21}
 .nc-form .phone-row select{background:#0b141a;color:#e9edef;border:1px solid #2a3942;border-radius:12px;padding:14px 8px}
@@ -1269,12 +1274,12 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
     <div id="authErr" class="err hidden" hidden></div>
     <form id="authForm">
       <div class="field hidden" id="nameField" hidden><label>Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
+      <div class="field hidden" id="phoneField" hidden><label for="authPhoneNumber">Phone number (needed)</label><div id="authPhoneWrap"><div class="phone-row"><select id="authPhoneCode" aria-label="Country code"><option value="+234" selected>Nigeria +234</option><option value="custom">Other country…</option></select><input id="authPhoneNumber" type="tel" autocomplete="tel" inputmode="tel" placeholder="Phone number, e.g. 0803 123 4567"></div><input id="authPhoneCustom" class="phone-custom hidden" type="tel" inputmode="tel" placeholder="Country code, e.g. +353" hidden></div><p class="hint">People who have your number can add you and chat/call you by it — no username needed. One phone number is for one MuChat account only.</p></div>
       <div class="field"><label id="usernameLabel">Username or phone number</label><input id="username" autocomplete="username" autocapitalize="none" maxlength="32" placeholder="username, @username or 0803 123 4567" required>
         <p class="hint" id="identifierHint">Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one MuChat account only.</p></div>
       <div class="field" id="loginCountryField"><label>Country (only if you sign in with a local phone number)</label><select id="loginCountry" aria-label="Country code for local phone number"></select></div>
       <div class="field"><label>Password</label><div class="pw-wrap"><input id="password" type="password" autocomplete="current-password" required><button class="pw-eye" id="pwEye" type="button" aria-label="Show password" title="Show password">👁</button></div>
         <p class="hint hidden" id="pwHint" role="status" hidden></p></div>
-      <div class="field hidden" id="phoneField" hidden><label>Phone number (needed — people who have your number can add you and chat/call you by it, no username needed)</label><div id="authPhoneWrap"></div></div>
       <div class="field hidden" id="securityField" hidden><label>If you forget your password</label>
         <select id="securityQuestion" aria-label="Security question">
           <option value="favorite_color">What is your favorite color?</option>
@@ -1563,7 +1568,8 @@ html[data-theme="light"] .about-preview .p-text{color:#111b21}
 </section>
 
 <div id="sheetRoot"></div>
-<script>/* SIGNUP_TAP v38: Create account / Sign in switch works the instant
+<script>/* SIGNUP_PHONE v40: phone field (with static inputs in the HTML) shows
+on signup even before app.js loads. SIGNUP_TAP v38: Create account / Sign in switch works the instant
 the page shows, even while the big app.js is still loading on slow
 data or from an old cache. Once app.js is ready it takes over through
 window.__muchatSetAuthMode; before that this handler switches the

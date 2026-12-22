@@ -126,7 +126,7 @@ function updateNetUI(){
     el.innerHTML=netBannerHTML();
     el.classList.toggle('hidden',netState==='online');
     el.classList.toggle('connecting',netState==='connecting');}
-  const ao=$('#authOffline');if(ao)ao.classList.toggle('hidden',netState==='online');
+  const ao=$('#authOffline');if(ao){ao.classList.toggle('hidden',netState==='online');ao.hidden=netState==='online';}
   const sub=$('#convSub');
   if(sub&&currentConv&&netState==='offline')sub.textContent='Waiting for network…';
   updateDraftNote();}
@@ -730,13 +730,26 @@ function phoneFieldHTML(prefix,value,inputClass){
 function bindPhoneField(prefix,onChange){
   const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
   if(!sel||!num)return;
-  const fire=()=>{if(custom)custom.classList.toggle('hidden',sel.value!=='custom');
+  const fire=()=>{if(custom)setHidden(custom,sel.value!=='custom');
     if(onChange)onChange();};
   sel.onchange=fire;num.oninput=fire;if(custom)custom.oninput=fire;}
 function mountPhoneField(wrapId,prefix,value,onChange,inputClass){
   const wrap=$('#'+wrapId);if(!wrap)return;
+  /* SIGNUP_PHONE v40: index.html ships static phone inputs so the
+  field is visible before app.js loads; keep anything already typed
+  (and the chosen country) when upgrading to the full country list. */
+  const oldNum=$('#'+prefix+'Number'),oldCode=$('#'+prefix+'Code'),oldCustom=$('#'+prefix+'Custom');
+  const typed=oldNum?oldNum.value:'';
+  const typedCode=oldCode?oldCode.value:'';
+  const typedCustom=oldCustom?oldCustom.value:'';
   wrap.innerHTML=phoneFieldHTML(prefix,value,inputClass);
-  bindPhoneField(prefix,onChange);}
+  if(typed){const n=$('#'+prefix+'Number');if(n)n.value=typed;}
+  if(typedCode){const s=$('#'+prefix+'Code');
+    if(s&&[...s.options].some(o=>o.value===typedCode))s.value=typedCode;}
+  if(typedCustom){const c=$('#'+prefix+'Custom');if(c)c.value=typedCustom;}
+  bindPhoneField(prefix,onChange);
+  const sel=$('#'+prefix+'Code'),cust=$('#'+prefix+'Custom');
+  if(sel&&cust)setHidden(cust,sel.value!=='custom');}
 function setPhoneValue(prefix,value){
   const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
   if(!sel||!num)return;
@@ -744,7 +757,7 @@ function setPhoneValue(prefix,value){
   const known=COUNTRIES.some(c=>c[1]===parts.code)&&!parts.custom;
   sel.value=known?parts.code:'custom';
   if(custom){custom.value=known?'':parts.code;
-    custom.classList.toggle('hidden',known);}
+    setHidden(custom,known);}
   num.value=parts.national;}
 function getPhoneValue(prefix){
   const sel=$('#'+prefix+'Code'),num=$('#'+prefix+'Number'),custom=$('#'+prefix+'Custom');
@@ -763,13 +776,18 @@ mountPhoneField('authPhoneWrap','authPhone','');
 mountPhoneField('ncPhoneWrap','ncPhone','',()=>{if(typeof ncValidate==='function')ncValidate();},'nc-input');
 
 /* ---------- auth: sign up once, sign in once, favorite question ---------- */
+/* SIGNUP_PHONE v40: signup fields carry BOTH class="hidden" and the
+hidden attribute, and critical CSS hides [hidden] with !important.
+Toggling only the class left phone/name/security/photo invisible on
+signup once app.js had loaded. Always sync both. */
+function setHidden(el,hide){if(!el)return;el.classList.toggle('hidden',!!hide);el.hidden=!!hide;}
 function showAuthPart(part){ // 'form' | 'forgot'
-  $('#authForm').classList.toggle('hidden',part!=='form');
-  $('#forgotForm').classList.toggle('hidden',part!=='forgot');
-  $('#forgotRow').classList.toggle('hidden',part!=='form'||signupMode);
-  $('#authSwitch').classList.toggle('hidden',part!=='form');
+  setHidden($('#authForm'),part!=='form');
+  setHidden($('#forgotForm'),part!=='forgot');
+  setHidden($('#forgotRow'),part!=='form'||signupMode);
+  setHidden($('#authSwitch'),part!=='form');
   const sub=document.querySelector('#auth p.sub');
-  if(sub)sub.classList.toggle('hidden',part!=='form');}
+  if(sub)setHidden(sub,part!=='form');}
 /* Login knows everything: username any case/@/spaces, or phone in any
 format (+ country selector for local numbers). Remember the last
 identifier on this device so sign-in is prefilled. */
@@ -783,7 +801,7 @@ function rememberIdentifier(v){try{localStorage.setItem(LAST_ID_KEY,String(v||''
 function showAuthError(msg,code){const el=$('#authErr');
   el.innerHTML=esc(msg)+((code==='phone_taken'||code==='username_taken')
     ?'<button type="button" class="err-action" id="errSignIn">Sign in instead</button>':'');
-  el.classList.remove('hidden');
+  el.classList.remove('hidden');el.hidden=false;
   const b=$('#errSignIn');if(b)b.onclick=()=>{const typed=$('#username').value;
     setAuthMode(false);
     if(code==='phone_taken'){const ph=getPhoneValue('authPhone');if(ph)$('#username').value=ph;}
@@ -797,7 +815,7 @@ function pwWarn(e){const pw=$('#password'),hint=$('#pwHint');if(!hint)return;
   let msg='';
   if(e&&e.getModifierState&&e.getModifierState('CapsLock'))msg='Caps Lock is ON — password letters will be CAPITAL.';
   else if(pw.value&&pw.value!==pw.value.trim())msg='Your password starts or ends with a space. Spaces count in a password — remove them if they were a mistake.';
-  hint.textContent=msg;hint.classList.toggle('hidden',!msg);}
+  hint.textContent=msg;setHidden(hint,!msg);}
 $('#password').addEventListener('keyup',pwWarn);
 $('#password').addEventListener('keydown',pwWarn);
 $('#password').addEventListener('input',()=>pwWarn(null));
@@ -807,8 +825,8 @@ window.__muchatSetAuthMode once app.js is ready. No onclick here, so
 one tap can never toggle twice. */
 window.__muchatSetAuthMode=(signup)=>setAuthMode(signup);
 $('#toForgot').onclick=()=>{showAuthPart('forgot');
-  $('#forgotErr').classList.add('hidden');
-  $('#forgotStep2').classList.add('hidden');$('#forgotAnswer').value='';
+  setHidden($('#forgotErr'),true);
+  setHidden($('#forgotStep2'),true);$('#forgotAnswer').value='';
   const u=$('#username').value.trim();if(u)$('#forgotId').value=u;
   $('#forgotId').focus();};
 $('#forgotBack').onclick=()=>setAuthMode(false);
@@ -824,13 +842,13 @@ function setAuthMode(signup){signupMode=signup;
   $('#identifierHint').textContent=signup
     ?'Username is yours alone (big/small letters are the same). Your phone number below is for one account only.'
     :'Sign in with your username (big or small letters, @ is okay) or your phone number in any format. One phone number is for one MuChat account only.';
-  $('#loginCountryField').classList.toggle('hidden',signup);
+  setHidden($('#loginCountryField'),signup);
   if(!signup&&!FORCE_MANUAL_LOGIN){try{const last=storedGet(LAST_ID_KEY);
     if(last&&!$('#username').value)$('#username').value=last;}catch(e){}}
-  $('#nameField').classList.toggle('hidden',!signup);
-  $('#phoneField').classList.toggle('hidden',!signup);
-  $('#securityField').classList.toggle('hidden',!signup);
-  $('#photoField').classList.toggle('hidden',!signup);
+  setHidden($('#nameField'),!signup);
+  setHidden($('#phoneField'),!signup);
+  setHidden($('#securityField'),!signup);
+  setHidden($('#photoField'),!signup);
   $('#authBtn').textContent=signup?'Create account':'Sign in';
   $('#password').setAttribute('autocomplete',signup?'new-password':'current-password');
   $('#authSwitch').innerHTML=signup?'Already have an account?<button type="button" class="auth-switch-btn" id="toLogin">Sign in</button>'
@@ -891,10 +909,10 @@ function finishAuth(data){
 let authBusy=false;
 $('#authForm').onsubmit=async e=>{e.preventDefault();
   if(authBusy)return; // one tap only: no double signup, no second error
-  $('#authErr').classList.add('hidden');
+  setHidden($('#authErr'),true);
   if(!isOnline()){const el=$('#authErr');
     el.textContent='No internet connection. Turn on your data to '+(signupMode?'create your account':'sign in')+'.';
-    el.classList.remove('hidden');updateNetUI();return;}
+    el.classList.remove('hidden');el.hidden=false;updateNetUI();return;}
   authBusy=true;try{window.__muchatAuthBusy=true;}catch(err){}
   const btn=$('#authBtn');btn.disabled=true;
   btn.textContent=signupMode?'Creating your account…':'Signing in…';
@@ -903,10 +921,10 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();
   try{let data;
     if(signupMode&&!getPhoneValue('authPhone')){const el=$('#authErr');
       el.textContent='Enter your phone number with country code. People who have your number can add you and chat you by it.';
-      el.classList.remove('hidden');const f=$('#authPhoneNumber');if(f)f.focus();done();return;}
+      el.classList.remove('hidden');el.hidden=false;const f=$('#authPhoneNumber');if(f)f.focus();done();return;}
     if(signupMode&&$('#securityAnswer').value.trim().length<2){const el=$('#authErr');
       el.textContent='Answer your favorite color/food question. Choose an answer only you know, and do not share it — it is how you change your password if you forget it.';
-      el.classList.remove('hidden');$('#securityAnswer').focus();done();return;}
+      el.classList.remove('hidden');el.hidden=false;$('#securityAnswer').focus();done();return;}
     if(signupMode){const avatar=await compressImageToDataUrl($('#photo').files[0],{square:true,maxDim:512,targetChars:450000});
       data=await api('/api/auth/signup',{method:'POST',offlineWhat:'create your account',body:{username:$('#username').value,display_name:$('#displayName').value,password:$('#password').value,avatar_url:avatar,phone:getPhoneValue('authPhone'),security_question:$('#securityQuestion').value,security_answer:$('#securityAnswer').value,device_label:clientDeviceLabel()}});}
     else data=await api('/api/auth/login',{method:'POST',body:{identifier:$('#username').value.trim(),country_code:$('#loginCountry').value,password:$('#password').value,device_label:clientDeviceLabel()}});
@@ -918,18 +936,18 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();
     if(err.code==='wrong_password'){$('#password').focus();$('#password').select();}
     else if(err.code==='no_account')$('#username').focus();}};
 $('#forgotAsk').onclick=async()=>{
-  const errEl=$('#forgotErr');errEl.classList.add('hidden');
+  const errEl=$('#forgotErr');setHidden(errEl,true);
   const fail=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
   if(!isOnline()){fail('No internet connection. Turn on your data to reset your password.');updateNetUI();return;}
   if(!$('#forgotId').value.trim())return fail('Enter your username or phone number.');
   try{const d=await api('/api/auth/forgot-password/question',{method:'POST',offlineWhat:'reset your password',
       body:{identifier:$('#forgotId').value.trim(),country_code:$('#forgotCountry').value}});
     $('#forgotQuestionLabel').textContent=d.question;
-    $('#forgotStep2').classList.remove('hidden');
+    setHidden($('#forgotStep2'),false);
     $('#forgotAnswer').focus();
   }catch(err){fail(err.message);}};
 $('#forgotForm').onsubmit=async e=>{e.preventDefault();
-  const errEl=$('#forgotErr');errEl.classList.add('hidden');
+  const errEl=$('#forgotErr');setHidden(errEl,true);
   const fail=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
   if(!isOnline()){fail('No internet connection. Turn on your data to reset your password.');updateNetUI();return;}
   if($('#forgotStep2').classList.contains('hidden'))return $('#forgotAsk').click();
